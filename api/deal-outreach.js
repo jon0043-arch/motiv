@@ -96,58 +96,116 @@ module.exports = async function(req, res) {
   }
 
   // --- Compose the dealer email (buyer's numbers only, nothing invented). ---
+  // Voice matches the in-app draft (buildDealerEmail in the Moetiv app):
+  // Moe introduces himself honestly as the buyer's AI assistant, everything
+  // the dealer needs is in this one email, the buyer's terms are background
+  // — never demands — and the ask is one polite "when you have a moment".
+  // No grading, no lowballing, no urgency, no deadlines anywhere in
+  // dealer-facing text.
   const carLabel = [car.year, car.make, car.model, car.trim].filter(Boolean).join(' ');
   const money = (n) => (n === undefined || n === null || n === '') ? '—'
     : '$' + Number(n).toLocaleString('en-US');
   const deal = body.deal || {};
   const trade = body.tradeIn || {};
-  const tradeLabel = trade.hasTrade
-    ? [trade.year, trade.make, trade.model].filter(Boolean).join(' ') : null;
+  const first = String(buyer.name).split(' ')[0] || 'The buyer';
+  const vinLabel = (/^[A-HJ-NPR-Z0-9]{17}$/.test(String(car.vin || ''))
+    ? 'VIN ' + car.vin : 'Listing ref ' + car.vin);
+
+  // How they'd like to buy — background, not demands.
+  const termsLines = [];
+  const structure = deal.type === 'cash' ? 'Cash'
+    : (deal.type === 'lease' ? 'Lease' : 'Finance');
+  if (structure === 'Cash') {
+    termsLines.push(first + ' is paying cash'
+      + (deal.cash ? ', with a budget of ' + money(deal.cash) : '') + '.');
+  } else {
+    const parts = [];
+    if (deal.monthlyTarget) parts.push('about ' + money(deal.monthlyTarget) + '/mo');
+    if (deal.down !== undefined && deal.down !== '' && deal.down !== null) parts.push(money(deal.down) + ' down');
+    if (deal.termMonths) parts.push('over ' + deal.termMonths + ' months');
+    if (parts.length) {
+      termsLines.push('They’re hoping to ' + structure.toLowerCase() + ' at ' + parts.join(', ')
+        + ' — sharing this only so your numbers land in the right ballpark.');
+    } else if (deal.type) {
+      termsLines.push('They’d like to ' + structure.toLowerCase()
+        + ' and are open on the exact terms — your numbers will help them decide.');
+    } else {
+      termsLines.push('They haven’t locked in terms yet — your numbers will help them decide.');
+    }
+  }
+  if (deal.maxOtd) {
+    termsLines.push('For context, their out-the-door budget is around ' + money(deal.maxOtd) + '.');
+  }
+
+  // Trade-in, in the buyer's own numbers — no value put on it by us.
+  const tradeLines = [];
+  if (trade.hasTrade) {
+    const tradeLabel = [trade.year, trade.make, trade.model].filter(Boolean).join(' ') || 'Vehicle';
+    tradeLines.push(tradeLabel + ' · VIN ' + (trade.vin || '—') + ' · '
+      + (trade.mileage === undefined || trade.mileage === null ? '—' : Number(trade.mileage).toLocaleString('en-US')) + ' mi');
+    tradeLines.push('Still owed: ' + (trade.owed ? money(trade.owed) : 'Not provided'));
+    if (trade.condition) tradeLines.push('Condition, in the buyer’s words: ' + trade.condition);
+    const photoCount = Array.isArray(trade.photos)
+      ? trade.photos.filter(function (p) { return p && typeof p.dataUrl === 'string'; }).slice(0, 10).length : 0;
+    if (photoCount) tradeLines.push(photoCount + ' photo(s) of the trade-in are attached to this email for your appraisal.');
+    tradeLines.push('They haven’t put a value on it — that’s yours to set.');
+  }
+
+  // The one polite ask.
+  const askLines = ['your best out-the-door price'];
+  if (structure !== 'Cash') {
+    askLines.push((deal.monthlyTarget || deal.down || deal.termMonths)
+      ? 'the monthly payment on the terms above' : 'the monthly payment for financing');
+  }
+  if (trade.hasTrade) askLines.push('your appraisal of the trade-in');
+  askLines.push('confirmation that the car is still available');
 
   const lines = [];
   lines.push('Hi ' + dealer.name + ' team,');
   lines.push('');
-  lines.push('I am writing on behalf of ' + buyer.name + ', who is interested in the following vehicle you have listed:');
+  lines.push('I’m Moe — I’m the AI assistant who helps ' + buyer.name
+    + ' with their car search. ' + first + ' found the car below on your lot, liked it, and asked me to reach out with everything in one email, so you don’t have to chase down a single detail.');
   lines.push('');
-  lines.push('  ' + carLabel);
-  lines.push('  Price: ' + money(car.price) + '  |  Mileage: '
-    + (car.mileage === undefined || car.mileage === null ? '—' : Number(car.mileage).toLocaleString('en-US') + ' miles'));
-  lines.push('  VIN: ' + car.vin);
-  lines.push('  Listing: ' + car.url);
+  lines.push('THE CAR');
+  lines.push(carLabel);
+  lines.push('Listed at ' + money(car.price) + ' · '
+    + (car.mileage === undefined || car.mileage === null ? 'Mileage: see listing' : Number(car.mileage).toLocaleString('en-US') + ' mi'));
+  lines.push(vinLabel);
+  lines.push('Listing: ' + car.url);
   lines.push('');
-  if (deal.type) {
-    lines.push('What ' + buyer.name + ' is looking for:');
-    lines.push('  ' + (deal.type === 'lease' ? 'Lease' : 'Finance')
-      + (deal.monthlyTarget ? (' — target around ' + money(deal.monthlyTarget) + '/month') : '')
-      + (deal.down !== undefined && deal.down !== '' ? (' with ' + money(deal.down) + ' down') : '')
-      + (deal.termMonths ? (' over ' + deal.termMonths + ' months') : '') + '.');
-    if (deal.type === 'finance' && deal.maxOtd) {
-      lines.push('  Max out-the-door price: ' + money(deal.maxOtd) + '.');
-    }
+  lines.push('THE BUYER');
+  lines.push(buyer.name + ' · ' + buyer.email + (buyer.phone ? ' · ' + buyer.phone : ''));
+  if (body.timeline) lines.push('Looking to buy: ' + body.timeline);
+  lines.push('');
+  lines.push('HOW THEY’D LIKE TO BUY — BACKGROUND, NOT DEMANDS');
+  termsLines.forEach(function (x) { lines.push(x); });
+  lines.push('');
+  if (tradeLines.length) {
+    lines.push('TRADE-IN');
+    tradeLines.forEach(function (x) { lines.push(x); });
+    lines.push('');
+  } else {
+    lines.push('No trade-in — a clean, simple deal.');
     lines.push('');
   }
-  if (trade.hasTrade) {
-    lines.push('Trade-in:');
-    lines.push('  ' + (tradeLabel || 'Vehicle') + (trade.vin ? (' — VIN ' + trade.vin) : ''));
-    lines.push('  Mileage: ' + (trade.mileage === undefined || trade.mileage === null ? '—' : Number(trade.mileage).toLocaleString('en-US') + ' miles')
-      + '  |  Amount owed / payoff: ' + money(trade.owed));
-    if (trade.condition) lines.push('  Condition notes: ' + trade.condition);
-    lines.push('  Photos of the trade-in are attached to this email.');
-    lines.push('  Please note: no trade-in value has been agreed — please give us your appraisal.');
+  if (body.notes) {
+    lines.push('A NOTE FROM ' + first.toUpperCase());
+    lines.push(body.notes);
     lines.push('');
   }
-  if (body.notes) { lines.push('Anything else: ' + body.notes); lines.push(''); }
-  lines.push('Could you please confirm the car is still available, and send your best out-the-door price'
-    + (deal.type === 'lease' ? ' / monthly' : '')
-    + (trade.hasTrade ? ', plus your trade-in appraisal' : '') + '?');
+  lines.push('WHEN YOU HAVE A MOMENT');
+  lines.push('Could you send ' + first + ':');
+  askLines.forEach(function (a, i) { lines.push((i + 1) + '. ' + a.charAt(0).toUpperCase() + a.slice(1) + '.'); });
   lines.push('');
-  lines.push('Please reply directly to ' + buyer.name + ' at ' + buyer.email
-    + (buyer.phone ? (' (phone ' + buyer.phone + ')') : '') + '.');
+  lines.push('No rush at all — whenever suits you. Just reply to this email and it goes straight to ' + first
+    + ' at ' + buyer.email + '; you don’t need to go through me. ' + first
+    + ' is happy to talk by phone' + (buyer.phone ? ' at ' + buyer.phone : '') + ' or come in, whichever is easiest for you.');
   lines.push('');
-  lines.push('Thanks,');
-  lines.push('Motiv — on behalf of ' + buyer.name);
+  lines.push('Thanks for your time — I hope this one’s an easy sale.');
+  lines.push('Moe');
+  lines.push(buyer.name + '’s AI assistant, via Moetiv');
   const text = lines.join('\n');
-  const subject = 'Interested buyer: ' + carLabel + ' (VIN ' + car.vin + ')';
+  const subject = 'A buyer for your ' + carLabel + ' (' + vinLabel + ') — meet ' + buyer.name;
 
   // --- Trade-in photo attachments (data URLs -> base64), capped. ---
   const attachments = [];
