@@ -28,13 +28,29 @@
 //       "dryRun": false                           // true => compose + return, do not send
 //     }
 //
+// CRM lead path (ADF/XML): when the dealer's CRM intake address is known
+// (api/crm-directory.js — verified addresses only, never guessed), the
+// lead goes into their CRM as a proper ADF/XML internet lead instead of
+// a plain email. The ADF is composed by api/adf-lead.js and sent as an
+// application/xml attachment (the ADF 1.0 spec's multipart transfer
+// method) with a short human-readable body; trade-in photos ride along
+// as attachments for the appraiser. Reply-To is still the buyer, the
+// buyer is still CC'd, and the consent gate still applies. The response
+// reports channel: "crm" (with crmEmail and the composed adf in dryRun)
+// or channel: "email" for the plain path. Follow-ups always use the
+// plain path — a follow-up is not a new lead, and re-sending ADF would
+// duplicate it. When no CRM address is on file, the flow is exactly the
+// plain email it has always been — never fail, never guess an address.
+//
 // Responses:
-//   200 { ok: true, sent: true, messageId, dealerEmail, sentAt }
-//   200 { ok: true, dryRun: true, email: { to, from, replyTo, subject, text } }
+//   200 { ok: true, sent: true, channel: "email"|"crm", messageId, dealerEmail, sentAt }
+//   200 { ok: true, dryRun: true, channel: "email"|"crm", email: { to, from, replyTo, subject, text } }
+//       (crm dryRun also returns crmEmail and adf: the composed ADF/XML lead)
 //   400 { ok: false, error: "Missing required field(s): …" }
 //   422 { ok: false, error: "no_dealer_email", dealerPhone, callScript }
-//         — no email address is known for this dealer; do NOT guess one.
-//         The app shows the dealer phone + call script instead.
+//         — no email address AND no CRM intake address is known for this
+//         dealer; do NOT guess one. The app shows the dealer phone +
+//         call script instead.
 //   503 { ok: false, error: "Deal outreach is not configured yet (RESEND_API_KEY missing)" }
 //
 // Rules baked in: no invented trade-in value (only user-entered numbers are
@@ -42,6 +58,12 @@
 // a deal is closed — the email asks the dealer for their best price, a
 // trade-in appraisal, and availability, and asks them to reply to the buyer.
 // Trade-in photos are attached as files, capped at 10 photos / 10 MB total.
+//
+// CRM lead path: api/adf-lead.js composes the ADF/XML lead,
+// api/crm-directory.js holds the verified CRM intake addresses.
+const { buildAdfLead } = require('./adf-lead');
+const { findCrmAddress } = require('./crm-directory');
+
 module.exports = async function(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -77,9 +99,15 @@ module.exports = async function(req, res) {
     return res.status(400).json({ ok: false, error: 'Missing required field(s): ' + missing.join(', ') });
   }
 
-  // --- Dealer email: never guess one. ---
+  // --- Dealer destination: a plain email address, a CRM intake
+  // address, or neither. A known CRM intake address is a destination
+  // on its own — the lead goes into their CRM and no general email is
+  // needed. Follow-ups always take the plain path (see header).
   const dealerEmail = (body.dealerEmail || '').trim();
-  if (!dealerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dealerEmail)) {
+  const crmEntry = (body.type === 'followup') ? null
+    : findCrmAddress({ name: dealer.name, email: dealerEmail });
+  const channel = crmEntry ? 'crm' : 'email';
+  if ((!dealerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dealerEmail)) && !crmEntry) {
     const carLabel = [car.year, car.make, car.model, car.trim].filter(Boolean).join(' ');
     return res.status(422).json({
       ok: false,
@@ -95,7 +123,7 @@ module.exports = async function(req, res) {
     });
   }
 
-  // --- Compose the dealer email (buyer's numbers only, nothing invented). ---
+  // --- Compose what goes out. Two channels, one destination each. ---
   // Voice matches the in-app draft (buildDealerEmail in the Moetiv app):
   // Moe introduces himself honestly as the buyer's AI assistant, everything
   // the dealer needs is in this one email, the buyer's terms are background
@@ -110,6 +138,37 @@ module.exports = async function(req, res) {
   const first = String(buyer.name).split(' ')[0] || 'The buyer';
   const vinLabel = (/^[A-HJ-NPR-Z0-9]{17}$/.test(String(car.vin || ''))
     ? 'VIN ' + car.vin : 'Listing ref ' + car.vin);
+
+  let subject;
+  let text;
+  let adfXml = null;
+
+  // --- CRM lead path: the ADF/XML lead goes to the dealer's CRM intake
+  // address as an application/xml attachment, with a short human-readable
+  // body (the ADF 1.0 spec's multipart transfer method). One lead, one
+  // destination — the plain email is NOT also sent.
+  if (channel === 'crm') {
+    try {
+      adfXml = buildAdfLead(body);
+    } catch (e) {
+      return res.status(400).json({ ok: false, error: 'Could not build CRM lead: ' + e.message });
+    }
+    subject = 'Internet Lead: ' + buyer.name + ' — ' + carLabel;
+    const crmLines = [];
+    crmLines.push('Internet lead from Moetiv for ' + dealer.name + ' — ' + buyer.name
+      + ' is interested in ' + carLabel + ' (' + vinLabel + ', listed at ' + money(car.price) + ').');
+    crmLines.push('');
+    crmLines.push('The ADF/XML lead is attached — please import it into your CRM. It carries the buyer’s contact details, the vehicle, their terms as background, and trade-in details.');
+    const crmPhotoCount = Array.isArray(trade.photos)
+      ? trade.photos.filter(function (p) { return p && typeof p.dataUrl === 'string'; }).slice(0, 10).length : 0;
+    if (crmPhotoCount) crmLines.push('Trade-in photos are attached to this email for your appraisal.');
+    crmLines.push('');
+    crmLines.push('Reply to this email and it goes straight to ' + first + ' at ' + buyer.email
+      + (buyer.phone ? ' — or call them at ' + buyer.phone : '') + '.');
+    crmLines.push('');
+    crmLines.push('— Moe, ' + buyer.name + '’s AI assistant, via Moetiv');
+    text = crmLines.join('\n');
+  } else {
 
   // How they'd like to buy — background, not demands.
   const termsLines = [];
@@ -140,7 +199,8 @@ module.exports = async function(req, res) {
   // Trade-in, in the buyer's own numbers — no value put on it by us.
   const tradeLines = [];
   if (trade.hasTrade) {
-    const tradeLabel = [trade.year, trade.make, trade.model].filter(Boolean).join(' ') || 'Vehicle';
+    const tradeLabel = [trade.year, trade.make, trade.model].filter(Boolean).join(' ')
+      || trade.description || 'Vehicle';
     tradeLines.push(tradeLabel + ' · VIN ' + (trade.vin || '—') + ' · '
       + (trade.mileage === undefined || trade.mileage === null ? '—' : Number(trade.mileage).toLocaleString('en-US')) + ' mi');
     tradeLines.push('Still owed: ' + (trade.owed ? money(trade.owed) : 'Not provided'));
@@ -204,11 +264,32 @@ module.exports = async function(req, res) {
   lines.push('Thanks for your time — I hope this one’s an easy sale.');
   lines.push('Moe');
   lines.push(buyer.name + '’s AI assistant, via Moetiv');
-  const text = lines.join('\n');
-  const subject = 'A buyer for your ' + carLabel + ' (' + vinLabel + ') — meet ' + buyer.name;
+  text = lines.join('\n');
+  subject = 'A buyer for your ' + carLabel + ' (' + vinLabel + ') — meet ' + buyer.name;
+
+  // --- Follow-up: the app sends its own follow-up draft (followupDraft).
+  // Send that text, not a second copy of the first email. ---
+  if (body.type === 'followup' && body.followupDraft
+    && typeof body.followupDraft.subject === 'string'
+    && typeof body.followupDraft.body === 'string'
+    && body.followupDraft.subject.trim() && body.followupDraft.body.trim()) {
+    subject = body.followupDraft.subject;
+    text = body.followupDraft.body;
+  }
+  } // end plain-email branch
 
   // --- Trade-in photo attachments (data URLs -> base64), capped. ---
   const attachments = [];
+  // CRM lead path: the ADF/XML lead rides first, as an application/xml
+  // part (the ADF 1.0 spec's multipart transfer method). Trade-in photos
+  // follow for the appraiser; the CRM parser reads the XML part.
+  if (channel === 'crm' && adfXml) {
+    attachments.push({
+      filename: 'lead.xml',
+      content: Buffer.from(adfXml, 'utf8').toString('base64'),
+      content_type: 'application/xml',
+    });
+  }
   const photos = Array.isArray(trade.photos) ? trade.photos.slice(0, 10) : [];
   let photoBytes = 0;
   for (const p of photos) {
@@ -222,9 +303,10 @@ module.exports = async function(req, res) {
   }
 
   const from = process.env.MOTIV_FROM_EMAIL || 'Motiv <deals@motiv.app>';
+  const destination = channel === 'crm' ? crmEntry.crmEmail : dealerEmail;
   const emailPayload = {
     from: from,
-    to: [dealerEmail],
+    to: [destination],
     reply_to: buyer.email,
     cc: [buyer.email],
     subject: subject,
@@ -237,14 +319,17 @@ module.exports = async function(req, res) {
     return res.status(200).json({
       ok: true,
       dryRun: true,
+      channel: channel,
+      ...(channel === 'crm' ? { crmEmail: crmEntry.crmEmail } : {}),
       email: {
-        to: dealerEmail,
+        to: destination,
         from: from,
         replyTo: buyer.email,
         cc: [buyer.email],
         subject: subject,
         text: text,
         attachmentCount: attachments.length,
+        ...(channel === 'crm' ? { adf: adfXml } : {}),
       },
     });
   }
@@ -271,8 +356,10 @@ module.exports = async function(req, res) {
     return res.status(200).json({
       ok: true,
       sent: true,
+      channel: channel,
       messageId: j.id || null,
-      dealerEmail: dealerEmail,
+      dealerEmail: dealerEmail || null,
+      ...(channel === 'crm' ? { crmEmail: crmEntry.crmEmail } : {}),
       sentAt: new Date().toISOString(),
     });
   } catch (e) {

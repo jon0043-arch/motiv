@@ -6,6 +6,45 @@ dealer on the buyer's behalf. No firm offers, no invented trade-in values,
 no claim a deal is closed — the email asks the dealer for their best price,
 a trade-in appraisal, and availability, and asks them to reply to the buyer.
 
+## CRM lead path (ADF/XML) — added 2026-11-28
+
+Dealers will send an estimate, but only if the customer is in their
+CRM — so Moe's real job is putting the buyer INTO the CRM, not just
+emailing. The mechanism is ADF/XML, the automotive industry's standard
+internet-lead format (ADF 1.0, final May 3, 2000; spec at adfxml.info):
+the lead is emailed to the per-rooftop intake address the dealer's CRM
+gives the store, and the CRM files it as an internet lead for the BDC
+to work.
+
+- `api/adf-lead.js` composes the ADF lead from the deal packet — buyer
+  contact, vehicle of interest (year/make/model/VIN/stock/trim/mileage/
+  listed price + finance terms as background), trade-in vehicle,
+  timeline, vendor (dealer), provider (Moetiv). Only real packet data,
+  never invented; missing required data throws instead of guessing.
+  Element order and tags follow the ADF 1.0 DTD exactly.
+- `api/crm-directory.js` holds the verified CRM intake addresses and
+  the lookup. **Seed state: ZERO verified addresses.** Intake addresses
+  are provisioned per store by the CRM vendor (VinSolutions: Settings >
+  Lead Sources > ADF/XML Email; eLead: Administration > Lead Routing >
+  Email Address; DealerSocket: Admin > Lead Sources > Intake Email) and
+  are NOT published anywhere — no intake address was found publicly
+  documented for any top-20 dealer. An address enters the directory
+  only when the dealer (or Jon, working with the dealer) supplies it.
+  Never guess one.
+- Sending method (ADF spec transfer option 1): multipart MIME email
+  with the lead as an `application/xml` attachment (`lead.xml`) plus a
+  short human-readable body. The plain-body method is NOT used (the
+  spec warns it does not support UTF-8). Trade-in photos ride along
+  for the appraiser. Reply-To is the buyer; the buyer is CC'd.
+- `POST /api/deal-outreach` resolves the channel server-side: CRM
+  intake address on file → `channel: "crm"` (dryRun returns `crmEmail`
+  and the composed `adf`); otherwise the plain helpful email,
+  `channel: "email"`. One lead, one destination — the plain email is
+  NOT also sent on the CRM path. Follow-ups always use the plain path
+  (a follow-up is not a new lead). If neither a dealer email nor a CRM
+  address is known, the endpoint still returns 422 `no_dealer_email`
+  with the call script.
+
 ## Server endpoint
 
 `POST /api/deal-outreach` — see the header comment in `api/deal-outreach.js`
