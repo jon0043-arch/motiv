@@ -2452,6 +2452,76 @@
     #view-home .dh-quick svg{width:29px;height:29px;}
   }
 
+
+  /* Desktop homepage refresh — Nov 30. Existing mobile markup and behavior
+     remain intact; new desktop-only controls use current keyword search and Moe. */
+  @media (min-width:1024px){
+    .app:has(#view-home.active) .desknav{height:68px;background:rgba(255,255,255,.96);border-bottom:1px solid #e0eaf2;gap:clamp(14px,2.5vw,40px);}
+    .app:has(#view-home.active) .desknav-links button.active{background:#e7f3ff;color:#0067ca;}
+    #view-home{--home-gutter:clamp(32px,4.2vw,80px);--home-hero-height:clamp(490px,37vw,630px);color:#142332;}
+    #view-home .home-inner,#view-home .home-lower{max-width:1600px;}
+    #view-home .home-bg-photo{background-size:cover;background-position:right 54%;}
+    #view-home .home-bg-shade{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 58%,rgba(255,255,255,.5) 81%,#fff 100%),linear-gradient(90deg,#f9fcff 0%,rgba(249,252,255,.97) 24%,rgba(249,252,255,.8) 43%,rgba(249,252,255,.08) 68%,transparent 82%);}
+    #view-home .home-inner{padding-top:clamp(32px,3vw,50px);padding-bottom:24px;}
+    #view-home h1.find{max-width:73%;font-size:clamp(39px,4.2vw,68px);line-height:1.05;letter-spacing:-.052em;}
+    #view-home h1.find em{color:#0079ed;font-style:normal;}
+    #view-home .sub{max-width:53%;font-size:clamp(15px,1.25vw,20px);line-height:1.5;font-weight:500;color:#42576c;margin-top:12px;}
+    #view-home .home-lower{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto auto minmax(30px,2.8vw) auto auto;gap:12px;align-items:start;align-content:start;padding-bottom:36px;}
+    #view-home .home-lower::before{content:none;}
+    #view-home .dh-assist{grid-area:1/1/2/8;display:grid;grid-template-columns:clamp(95px,10vw,155px) minmax(0,1fr);gap:0;align-items:center;min-width:0;}
+    #view-home .dh-mascot{width:100%;height:clamp(90px,10vw,155px);filter:brightness(1.13) saturate(1.03) drop-shadow(0 8px 10px rgba(0,130,228,.17));position:relative;z-index:1;}
+    #view-home .dh-assist-panel{position:relative;border:1px solid #cbdff0;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(229,244,255,.93));box-shadow:0 12px 30px rgba(27,89,149,.13);border-radius:22px;padding:18px;min-width:0;}
+    #view-home .dh-assist-panel::before{content:"";position:absolute;left:-24px;top:-14px;width:56px;height:34px;background:url("data:image/webp;base64,UklGRswCAABXRUJQVlA4WAoAAAAQAAAAQwAAJwAAQUxQSNkAAAARL0AmYBlbpOETEcGSC7ixbTutzgUVgM1lc9zLsQVIvNN/MZh3r76JI/o/AfjHp7d7JhZJPXmSc/fIRCepZ56cc43rxMBn2NUzuAhJPBWjgJGaTk5V1F2iE4lX4uvEQPX4IPF67mCgoex5ixhIBD0tS6C6wJs4oH9VtBW83WoUY6V1DG+X0K7aLKtJT9JJZSFv0gkSk5VOAHws2lYAoLLAfqLncPzRcdMiJyqVRSA4+wnwmwsCk71555VMpEPwsFmwklwi4H6PwuBJxriSLKCdNLMDkNatqP1gAFZQOCDMAQAAkAwAnQEqRAAoAD8ZdrRTrKakoqq5nAGQIwlsAMNt0VbeRo0rnf0cbdLnnNNN3lT/ShWr+A5Gc1NH+mQO+nB72oW7qmLpS/0lXZG1bosX2H+NjUFqPRnbGCm9YMF9bfzw2pSvT1np9090k1tuAAD++2Vv/vIEGqMDYAa6oWsOLkQuM/TNIPikDUZsmBeTcGjls0vSTccqlzLY0QAedkKAl/GubdMX4T1rrDbvftzyrRV2D9uchJMtz8yToWQaD/ZOHzkmRUiYvJZuP7Vu0vY/62eEFLsfDDV1lJkNxepPNIOO0jxFZitwyYi0ANvRKSDywzc/o0gMDRAw5tP/U7RCIRGWDSuxgWUo62sdg16xup4Yae809AReVOAb0XiC/uV0slSegCsszC8kBbNdc2EQVkqVOrDXINFBvNz/1xWfWGVnr5hP+WLnW+dGEsEgPV6G2uTgAIUJgv2td7r2XKgMzDvH+Ygkf1MToqhzLUChPRL2yIL7pkzxb/yqnI3n0wYiPp0ZFr5eNFp1m1JrbxghLVgsjyILRKmA7sDanqlNA/6lMN+QYzVn5Jz04G5sPeTWNz4wr1tf1nk1X6rsf/B5nJmTJTJSxVUPbgAAAA==") center/contain no-repeat;pointer-events:none;z-index:2;}
+    #view-home .dh-assist-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px;}
+    #view-home .dh-assist-heading b{font-size:clamp(20px,1.9vw,28px);letter-spacing:-.035em;color:#142332;}
+    #view-home .dh-assist-heading p{font-size:12px;line-height:1.35;color:#536a7e;margin:3px 0 0;}
+    #view-home .dh-assist-heading button{flex:none;border:0;background:#e1efff;color:#0065bf;font:700 13px Inter,sans-serif;border-radius:12px;padding:10px;cursor:pointer;}
+    #view-home .dh-search-form{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #c9dceb;border-radius:14px;padding:5px 5px 5px 12px;min-height:51px;}
+    #view-home .dh-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+    #view-home .dh-search-form svg{flex:none;width:19px;height:19px;fill:none;stroke:#64788b;stroke-width:1.8;stroke-linecap:round;}
+    #view-home .dh-search-form input{flex:1;min-width:0;border:0;background:transparent;font:500 14px Inter,sans-serif;color:#142332;outline:none;padding:8px 0;}
+    #view-home .dh-search-form:focus-within{outline:2px solid #74baff;outline-offset:2px;}
+    #view-home .dh-search-form button{flex:none;border:0;background:var(--grad);color:#fff;border-radius:10px;padding:11px 13px;font:700 13px Inter,sans-serif;cursor:pointer;}
+    #view-home .fcard-wrap{grid-area:2/1/3/8;margin:0;min-width:0;}
+    #view-home .fcard{gap:9px;}
+    #view-home .fcol,#view-home .fcol + .fcol{border:1px solid #d4e1ec;border-radius:14px;background:rgba(255,255,255,.96);min-height:58px;}
+    #view-home .cta{grid-area:3/1/4/5;margin:0;width:100%;min-height:48px;border-radius:13px;}
+    #view-home .more-filters-link{grid-area:3/5/4/8;margin:0;width:100%;min-height:48px;border-radius:13px;justify-self:stretch;}
+    #view-home .trustline{grid-area:4/1/5/5;margin:0;align-self:center;}
+    #view-home .psetup-prompt{grid-area:4/5/5/8;margin:0;justify-self:end;}
+    #view-home .dh-cats{display:none;}
+    #view-home .dh-picks{grid-area:6/1/7/10;margin:0;min-width:0;}
+    #view-home .dh-picks-title .bars{display:none;}
+    #view-home .dh-picks-head{margin-bottom:16px;}
+    #view-home .dh-picks h2{font-size:clamp(23px,2.2vw,32px);}
+    #view-home .dh-pickgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+    #view-home .dh-pick{border-color:#dce5ed;border-radius:16px;box-shadow:0 5px 18px rgba(24,74,123,.07);}
+    #view-home .dh-pick .dh-photo,#view-home .dh-pick .nophoto{height:auto;aspect-ratio:1.55;object-fit:cover;}
+    #view-home .dh-pick-meta{flex-wrap:wrap;gap:5px;}
+    #view-home .dh-pick-meta span{max-width:100%;}
+    #view-home .dh-quick{grid-area:6/10/7/13;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:55px;}
+    #view-home .dh-quick button[data-dh-action="find"],#view-home .dh-quick button[data-dh-action="garage"]{display:none;}
+    #view-home .dh-quick button{min-height:92px;grid-template-columns:30px minmax(0,1fr) 12px;padding:12px;gap:9px;box-shadow:none;}
+    #view-home .dh-quick button[data-dh-action="compare"]{background:#eef6ff;}
+    #view-home .dh-quick svg{width:28px;height:28px;}
+    #view-home .dh-how{grid-area:7/1/8/13;display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:18px;align-items:center;background:#f4f9fe;border:1px solid #e2ebf3;border-radius:19px;margin-top:22px;padding:24px;}
+    #view-home .dh-how h2{font-size:21px;letter-spacing:-.035em;margin:0;color:#142332;}
+    #view-home .dh-how p{margin:5px 0 0;font-size:13px;color:#536a7e;line-height:1.4;}
+    #view-home .dh-how button{border:0;background:none;text-align:left;display:flex;align-items:center;gap:10px;padding:5px;cursor:pointer;color:#142332;font-family:inherit;}
+    #view-home .dh-how b{display:block;font-size:15px;}
+    #view-home .dh-how small{display:block;margin-top:4px;font-size:12px;color:#536a7e;line-height:1.35;}
+    #view-home .dh-step{flex:none;background:#dfedff;color:#086dcc;border-radius:12px;padding:12px 9px;font-weight:800;font-size:15px;}
+    #view-home :is(.dh-assist,.dh-how) button:focus-visible{outline:3px solid #80caff;outline-offset:3px;}
+  }
+  @media (min-width:1024px) and (max-width:1199px){
+    #view-home .dh-assist,#view-home .fcard-wrap{grid-column-end:9;}
+    #view-home .more-filters-link,#view-home .psetup-prompt{grid-column-end:9;}
+    #view-home .sub{max-width:61%;}
+    #view-home .dh-picks{grid-column-end:13;}
+    #view-home .dh-quick{grid-area:7/1/8/13;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;}
+    #view-home .dh-how{grid-row:8;padding:18px;gap:10px;}
+  }
+
 </style>
 </head>
 <body>
@@ -2489,14 +2559,21 @@
         <button class="brand brand-btn" id="homeBrand" type="button" aria-label="Moetiv — back to Home"><span class="bars"><i></i><i></i></span><span class="wordmark">Moetiv</span></button>
         <button class="you-btn bell-btn" id="bellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>
       </div>
-      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Your next car starts here.</span></h1>
-      <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Meet Moe, your personal car-shopping companion.</span></p>
+      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find the right car. <em>Faster.</em></span></h1>
+      <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Discover cars that fit your life, compare your favorites, and get personalized help from Moe.</span></p>
     </div>
     <div class="home-bg" aria-hidden="true">
       <div class="home-bg-photo"></div>
       <div class="home-bg-shade"></div>
     </div>
     <div class="home-lower">
+      <div class="desk-home-only dh-assist" aria-label="Search vehicles with Moetiv">
+        <span class="moe dh-mascot" aria-hidden="true"></span>
+        <div class="dh-assist-panel">
+          <div class="dh-assist-heading"><div><b>Meet Moe</b><p>Your personal car-shopping companion.</p></div><button type="button" id="dhAskMoe">Ask Moe <span aria-hidden="true">↗</span></button></div>
+          <form id="dhSearchForm" class="dh-search-form" role="search"><label class="dh-search-label" for="dhSearchInput">Search vehicles by keyword</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="dhSearchInput" type="search" placeholder="Search make, model or keyword…" autocomplete="off"><button type="submit" aria-label="Search vehicles">Search <span aria-hidden="true">→</span></button></form>
+        </div>
+      </div>
 
       <!-- Profile first (Nov 27, 2026): Moe's pop-up guide is the
            ONE profile flow — there is no second setup form on Home.
@@ -2564,6 +2641,7 @@
         <div class="dh-picks-head"><div class="dh-picks-title"><span class="bars" aria-hidden="true"><i></i><i></i></span><div><h2 id="dhPicksTitle">Moe’s Picks For You</h2><p id="dhPicksSub">Find cars that match your preferences.</p></div></div><button type="button" id="dhPicksMore">See More Picks →</button></div>
         <div class="dh-pickgrid" id="dhPickGrid"></div>
       </section>
+      <section class="desk-home-only dh-how" aria-label="How Moetiv works"><div class="dh-how-intro"><h2>How Moetiv works</h2><p>A simpler way to shop for your next car.</p></div><button type="button" data-dh-action="find"><span class="dh-step">01</span><span><b>Discover</b><small>Explore cars that fit your preferences.</small></span></button><button type="button" data-dh-action="compare"><span class="dh-step">02</span><span><b>Compare</b><small>See your favorites side by side.</small></span></button><button type="button" id="dhHowMoe"><span class="dh-step">03</span><span><b>Ask Moe</b><small>Get personalized shopping help.</small></span></button></section>
     </div>
   </section>
 
@@ -11483,6 +11561,19 @@ var _wheelDoneDesktop = $('wheelDone');
 if(_wheelDoneDesktop) _wheelDoneDesktop.addEventListener('click', function(){
   setTimeout(function(){ try { renderDeskSide(); } catch(e){} }, 60);
 });
+
+/* Desktop-only Home controls; no new chat or voice service. */
+$('dhSearchForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  if(!deskIsWide()) return;
+  var query=$('dhSearchInput').value.trim();
+  if(!query){ $('findBtn').click(); return; }
+  $('deskSearch').value=query;
+  deskDoSearch();
+});
+$('dhAskMoe').addEventListener('click',function(){if(deskIsWide()) moeButtonTap();});
+$('dhHowMoe').addEventListener('click',function(){if(deskIsWide()) moeButtonTap();});
+
 renderDesktop();
 /* The desktop layer renders lazily by width: if the window crosses
    INTO desktop width after load (rotation, a resized window, the
