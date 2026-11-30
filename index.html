@@ -1134,46 +1134,6 @@
   .moesheet-card .btn-grad{width:100%;}
   .moesheet-card .btn-ghost{width:100%;margin-top:9px;}
 
-  /* Talk to Moe — inline bar on Home (Nov 28, 2026). The card
-     sits right under Find My Matches: blue Moe, "Talk to Moe /
-     Your personal AI car expert.", and an input pill with the
-     mic and a blue send button inside it. Typing + send — or the
-     mic, using the phone/browser's own speech recognition (free,
-     no key) — runs the same parser; what Moe heard comes back
-     as removable chips under the pill and nothing is applied
-     until "Find cars". This bar is the ONLY Talk to Moe entry:
-     the old button-and-sheet is gone. */
-  .talkcard{position:relative;z-index:1;margin-top:10px;border:1px solid rgba(255,255,255,.9);border-radius:24px;background:linear-gradient(160deg,rgba(244,250,255,.94),rgba(219,238,253,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 26px rgba(16,34,50,.14);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);padding:14px 14px 13px;color:var(--ink);}
-  .talkcard-head{display:flex;align-items:center;gap:12px;}
-  .talkcard-moe{width:72px;height:64px;flex:none;filter:drop-shadow(0 6px 10px rgba(1,129,236,.35));}
-  .talkcard-t b{display:block;font-size:21px;font-weight:800;letter-spacing:-.3px;line-height:1.15;}
-  .talkcard-t span{display:block;font-size:13.5px;color:#5c6871;margin-top:2px;}
-  .talk-pill{margin-top:12px;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e2edf5;border-radius:999px;padding:5px 5px 5px 16px;box-shadow:0 4px 14px rgba(16,34,50,.07);}
-  .talk-pill:focus-within{border-color:#1798f6;}
-  .talk-input{flex:1;min-width:0;border:0;background:none;font-family:inherit;font-size:15px;color:var(--ink);outline:none;padding:8px 0;}
-  .talk-input::placeholder{color:#84919c;}
-  .talk-micbtn{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:none;color:#2177b6;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-  .talk-micbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-  .talk-micbtn.listening{background:linear-gradient(135deg,#e02434,#f0566a);color:#fff;animation:talkPulse 1.5s ease-in-out infinite;}
-  .talk-send{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--grad);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(1,129,236,.4);}
-  .talk-send svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-  .talk-send:active,.talk-micbtn:active{transform:scale(.94);}
-  @keyframes talkPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
-  .talk-status{font-size:13.5px;font-weight:700;color:#465460;min-height:19px;text-align:center;}
-  .talk-status.live{color:#b3261e;}
-  .talk-note{font-size:13px;line-height:1.5;color:#7a5b08;background:#fdf6e3;border-radius:12px;padding:9px 12px;margin:0 0 12px;text-align:left;}
-  .talkcard .talk-status{text-align:left;margin-top:9px;}
-  .talkcard .talk-status:empty{display:none;margin-top:0;}
-  .talkcard .talk-note{margin:10px 0 0;}
-  .talk-heard{margin-top:14px;text-align:left;}
-  .talk-heard h4{margin:0 0 3px;font-size:15px;font-weight:800;color:var(--ink);}
-  .talk-heard .talk-quote{font-size:13px;line-height:1.5;color:#5c6871;font-style:italic;margin:0 0 10px;}
-  .talk-chips{display:flex;flex-wrap:wrap;gap:7px;}
-  .heardchip{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--grad);color:#fff;font-family:inherit;font-size:13.5px;font-weight:700;padding:8px 8px 8px 13px;cursor:pointer;min-height:38px;box-shadow:0 4px 14px rgba(1,129,236,.35);}
-  .heardchip .hx{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.28);display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;flex:none;}
-  .heardchip.excl{background:linear-gradient(135deg,#5c6871,#374450);box-shadow:0 4px 14px rgba(16,34,50,.25);}
-  .talk-none{font-size:13.5px;line-height:1.55;color:#465460;margin:0;}
-  .talk-find{margin-top:14px;}
   /* Exterior colour dot on chips + the colour line on the card */
   .cdot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(16,34,50,.25);}
   .scar-color{font-size:12.5px;font-weight:600;color:#5c6871;margin-top:1px;}
@@ -1260,7 +1220,6 @@
     .moetab-circle,.moetab-circle .moe,.moetab-circle::before{animation:none;}
     .moesheet-moe{animation:none;}
     .moesheet-card{animation:none;}
-    .talk-micbtn.listening{animation:none;}
     .moeguide-card,.moeguide-moe,.moeguide-bubble.say{animation:none;}
     .tour-photos,.tour-badge.save,.tour-badge.pass,.tour-arrow.save,.tour-arrow.pass,.tour-arrow.save path,.tour-arrow.pass path,.tour-steps li,.swipetour .moesheet-moe,.swipetour .btn-grad{animation:none;}
     .tour-steps li{opacity:1;}
@@ -1586,7 +1545,7 @@
   .ppill .yi{color:#3da3f0;}
   .ppill .yi svg{width:14px;height:14px;}
   .ppill:active{transform:scale(.97);}
-  .ycard.insights{display:flex;gap:12px;align-items:center;cursor:pointer;background:linear-gradient(150deg,#eff8ff 0%,#dff0fc 55%,#d2eafb 100%);border-color:#b4d1e8;}
+  .ycard.insights{display:flex;gap:12px;align-items:center;background:linear-gradient(150deg,#eff8ff 0%,#dff0fc 55%,#d2eafb 100%);border-color:#b4d1e8;}
   .ycard.insights .moe{display:block;width:92px;height:82px;flex:none;}
   .ins-main{flex:1;min-width:0;}
   .ins-main h3{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.2px;color:var(--ink);}
@@ -2583,33 +2542,6 @@
       </div>
 
       <button class="cta" id="findBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg>Find My Matches<span class="cta-arrow" aria-hidden="true">→</span></button>
-      <!-- Talk to Moe — inline bar (Nov 28, 2026): Moe, the
-           heading, and the input pill with mic + send inside it.
-           Typing + send, or the mic (the phone/browser's own
-           speech recognition), runs the Talk parser; what Moe
-           heard comes back as removable chips under the pill and
-           nothing applies until "Find cars". This bar replaced
-           the button-and-sheet — it is the only way in. -->
-      <div class="talkcard" id="talkCard">
-        <div class="talkcard-head">
-          <span class="moe talkcard-moe" aria-hidden="true"></span>
-          <div class="talkcard-t"><b>Talk to Moe</b><span class="mobile-home-copy">Your personal AI car expert.</span><span class="desktop-home-copy">Tell Moe what you&rsquo;re looking for to find your matches.</span></div>
-        </div>
-        <div class="talk-note" id="talkNoVoice" hidden>Voice isn&rsquo;t available in this browser — type it instead.</div>
-        <div class="talk-pill">
-          <input class="talk-input" id="talkText" type="text" placeholder="Tell Moe what you&rsquo;re looking for…" aria-label="Tell Moe what you're looking for" autocomplete="off">
-          <button class="talk-micbtn" id="talkMicBtn" type="button" aria-label="Start listening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
-          <button class="talk-send" id="talkSendBtn" type="button" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10.2 13.8M21 3l-6.9 18-3.9-7.2L3 9.9 21 3z"/></svg></button>
-        </div>
-        <div class="talk-status" id="talkStatus" role="status"></div>
-        <div class="talk-heard" id="talkHeard" hidden>
-          <h4>Here&rsquo;s what I heard</h4>
-          <p class="talk-quote" id="talkQuote"></p>
-          <div class="talk-chips" id="talkChips"></div>
-          <p class="talk-none" id="talkNone" hidden>I didn&rsquo;t catch any filters in that — try &ldquo;white SUV under $30k with heated seats&rdquo;, or add a color, a budget, or a must-have.</p>
-          <button class="btn-grad talk-find" id="talkFindBtn" type="button">Find cars</button>
-        </div>
-      </div>
       <p class="trustline" id="homeTrustLine" aria-live="polite"></p>
 
       <button class="more-filters-link" id="prefsLink" type="button">More Filters<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M18 7.5h2M4 16.5h2.5M12 16.5h8"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="9.2" cy="16.5" r="2.3"/></svg></button>
@@ -3055,8 +2987,7 @@
        in Home's top row. Only destinations that already exist —
        Your Garage, Moe's Picks, Saved, Compare, the Shape Moetiv
        section of the Garage, Privacy Policy, Terms — each wired
-       to its real view in the script. (Talk to Moe lives inline
-       on Home now; its sheet used to sit here.) -->
+       to its real view in the script. -->
   <div class="drawer" id="homeDrawer" hidden>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <nav class="drawer-panel" aria-label="Menu">
@@ -4100,9 +4031,10 @@ $('moePop').addEventListener('click', hideMoePop);
 $('prefsBack').addEventListener('click', function(){ go('home'); });
 $('prefsLink').addEventListener('click', function(){ go('prefs'); });
 $('prefsDone').addEventListener('click', function(){ go('home'); });
-/* The "Hi, I'm Moe" intro sheet — still opened from the Garage's
-   Moe's Insights row. It no longer opens from the footer Moe
-   button (see moeButtonTap below). */
+/* The "Hi, I'm Moe" intro sheet. It no longer opens from the
+   footer Moe button (see moeButtonTap below), and since Nov 28
+   2026 the Garage's Moe's Insights card is display-only and does
+   not open it either — the card shows the full insights itself. */
 function openMoeSheet(){
   if(!profileComplete()){ openMoeGuide(1); return; }
   $('moeSheet').hidden = false;
@@ -4146,435 +4078,10 @@ $('moeSheetStart').addEventListener('click', function(){ closeMoeSheet(); startW
    Garage (You) to view / edit — never back through the guide. */
 $('moeSheetProfile').addEventListener('click', function(){ closeMoeSheet(); if(profileComplete()){ go('more'); return; } openMoeGuide(1); });
 
-/* ================= Talk to Moe (Nov 28, 2026) =================
-   Say it (or type it) and Moe turns it into a search — through
-   the SAME stores every other front door writes: the hidden
-   #vtype select, the #stockChips / #featChips / #fuelChips /
-   #transChips groups, the colour chip groups, budgetSel, the
-   "Anything else?" keyword and the packet's monthly target.
-   Nothing is applied silently: the words are parsed into
-   criteria, shown back as "Here's what I heard" chips, and only
-   "Find cars" writes anything. Voice is the browser's own
-   speech recognition — free, no key, no server; where it does
-   not exist the card says so and the type-in pill carries it.
-   Negation is handled FIRST and by removal: a negated word is
-   cut out of the text before the positive pass runs, so
-   "no black" can never be read back as "black". */
-var talkCriteria = null;
-var talkRecog = null, talkListening = false, talkFinalText = '';
-var TalkSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-function rxEsc(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-var TALK_COLOR_WORDS = [
-  ['White', ['white']], ['Black', ['black']], ['Silver', ['silver']],
-  ['Gray', ['gray', 'grey']], ['Blue', ['blue']], ['Red', ['red']],
-  ['Brown', ['brown']], ['Green', ['green']], ['Orange', ['orange']],
-  ['Yellow', ['yellow']], ['Gold', ['gold']], ['Purple', ['purple']],
-  ['Beige', ['beige', 'tan']]
-];
-function talkColorOfWord(w){
-  for(var i = 0; i < TALK_COLOR_WORDS.length; i++){
-    if(TALK_COLOR_WORDS[i][1].indexOf(w) > -1) return TALK_COLOR_WORDS[i][0];
-  }
-  return null;
-}
-var TALK_FEATS = [
-  ['Heated Steering Wheel', ['heated steering wheel']],
-  ['Heated Seats', ['heated seats', 'heated seat', 'seat heaters', 'seat heater']],
-  ['Cooled Seats', ['cooled seats', 'cooled seat', 'ventilated seats', 'ventilated seat', 'air conditioned seats', 'air-conditioned seats']],
-  ['AWD', ['awd', 'all-wheel drive', 'all wheel drive', '4wd', 'four-wheel drive', 'four wheel drive']],
-  ['Apple CarPlay', ['apple carplay', 'carplay']],
-  ['3rd Row', ['3 row', '3-row', '3rd row', '3rd-row', 'third row', 'third-row', 'three-row', 'three row', '3 rows', 'three rows', '7-seat', '7 seat', '7 passenger', 'seven seats', 'seven passenger']],
-  ['Sunroof', ['sunroof', 'moonroof', 'panoramic roof']]
-];
-var TALK_NUMWORDS = { ten:10, fifteen:15, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
-function parseTalk(rawText){
-  var original = String(rawText || '').trim();
-  var t = ' ' + original.toLowerCase().replace(/[‘’]/g, "'") + ' ';
-  var c = { raw: original, type: null, cond: null, feats: null, extColors: [], exclColors: [], exclFeats: [],
-    intColor: null, maxPrice: null, minPrice: null, monthly: null, down: null, fuel: null, trans: null, keyword: null, make: null, timeline: null };
-  /* Timeline phrases land in the same value the guide question
-     saves ("need a car this month" → Within a month; "just
-     looking around" → Just browsing). Checked most-urgent
-     first; browsing last so an explicit pace beats a shrug. */
-  if(/\b(as soon as possible|asap|right away|immediately|this week|need a car now|need one now|urgently)\b/.test(t)) c.timeline = 'As soon as possible';
-  else if(/\b(this month|within a month|in a month|in the next month|by the end of the month|need a car this month|next few weeks)\b/.test(t)) c.timeline = 'Within a month';
-  else if(/\b(1-3 months|one to three months|next few months|couple of months|couple months|in a few months)\b/.test(t)) c.timeline = '1\u20133 months';
-  else if(/\b(3-6 months|three to six months|later this year)\b/.test(t)) c.timeline = '3\u20136 months';
-  else if(/\b(just browsing|just looking|just looking around|just researching|no rush|not in a hurry|no hurry)\b/.test(t)) c.timeline = 'Just browsing';
-  /* Interior first: "black interior" / "tan leather" is the
-     cabin, not the paint — those spans are claimed here and cut
-     out before the exterior pass can see them. */
-  [/([a-z]+)\s+interior/g, /interior\s+(?:in\s+|color\s+|colour\s+)?([a-z]+)/g, /([a-z]+)\s+leather/g].forEach(function(re){
-    t = t.replace(re, function(m0, w){
-      var cn = talkColorOfWord(w);
-      if(cn && !c.intColor) c.intColor = cn;
-      return ' interior ';
-    });
-  });
-  /* Negation, by removal: each negated colour / feature span is
-     cut from the text, so the positive pass below can never
-     resurrect it as a match. */
-  var NEG = "(?:no|not|never|don't want|do not want|dont want|avoid|anything but|except|without)";
-  TALK_COLOR_WORDS.forEach(function(pair){
-    pair[1].forEach(function(w){
-      var re = new RegExp('\\b' + NEG + '\\s+(?:a\\s+|an\\s+|the\\s+)?(?:cars?\\s+in\\s+)?' + w + '\\b', 'g');
-      var nt = t.replace(re, ' ');
-      if(nt !== t){ if(c.exclColors.indexOf(pair[0]) === -1) c.exclColors.push(pair[0]); t = nt; }
-    });
-  });
-  TALK_FEATS.forEach(function(pair){
-    pair[1].forEach(function(w){
-      var re = new RegExp('\\b' + NEG + '\\s+(?:a\\s+|an\\s+|the\\s+)?' + rxEsc(w) + '\\b', 'g');
-      var nt = t.replace(re, ' ');
-      if(nt !== t){ if(c.exclFeats.indexOf(pair[0]) === -1) c.exclFeats.push(pair[0]); t = nt; }
-    });
-  });
-  /* Money — and the one distinction that matters: "$500 a month"
-     is a monthly target, "under $30k" is a car price. The words
-     around each figure decide, monthly first. */
-  var hits = [], m;
-  var mre = /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k|grand|thousand)?/g;
-  while((m = mre.exec(t))){ var v = parseFloat(m[1].replace(/,/g, '')); if(m[2]) v *= 1000; hits.push({ v: v, i: m.index, end: m.index + m[0].length }); }
-  var wre = /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|fifteen|ten|\d+(?:\.\d+)?)\s*(k|grand|thousand)\b/g;
-  while((m = wre.exec(t))){ if(m.index > 0 && t[m.index - 1] === '$') continue; var wv = isNaN(+m[1]) ? TALK_NUMWORDS[m[1]] : +m[1]; if(wv) hits.push({ v: wv * 1000, i: m.index, end: m.index + m[0].length }); }
-  hits.sort(function(a, b){ return a.i - b.i; });
-  hits.forEach(function(h, hj){
-    /* Each figure is judged only by the words between it and the
-       neighbouring figures: a later "$450 a month" must never
-       brand an earlier "under $30k" as the monthly target, and
-       an earlier "a month" must never brand a later price. The
-       windows also end exactly at the figure, so a qualifier
-       right before it ("under", "around") is always seen. */
-    var prevEnd = hj > 0 ? hits[hj - 1].end : 0;
-    var nextStart = hj < hits.length - 1 ? hits[hj + 1].i : t.length;
-    var bStart = Math.max(prevEnd, h.i - 22);
-    var after = t.substr(h.end, Math.min(26, Math.max(0, nextStart - h.end)));
-    var before = t.substr(bStart, h.i - bStart);
-    /* Words before the last comma belong to an earlier clause
-       ("$450 a month, under $30k" — the "a month" is the first
-       figure's, not this one's). */
-    var bCut = Math.max(before.lastIndexOf(','), before.lastIndexOf(';'));
-    if(bCut > -1) before = before.substr(bCut + 1);
-    if(/month|monthly|\/mo\b|per mo/.test(after) || /monthly|per month|a month/.test(before)){ if(c.monthly == null) c.monthly = Math.round(h.v); return; }
-    /* A down payment is its own figure, never a car price:
-       "$5k down", "put $5,000 down", "down payment of $5,000".
-       Without this pass a spoken down payment fell through to
-       the default below and was misread as a max price. */
-    if(/\bdown\b/.test(before) || /^\s*(?:a\s+|the\s+)?down\b/.test(after)){ if(c.down == null) c.down = Math.round(h.v); return; }
-    if(/(under|below|less than|up to|max|at most|no more than|within|around|about|near|roughly)\s*$/.test(before) || /^\s*or less/.test(after)){ if(c.maxPrice == null) c.maxPrice = Math.round(h.v); return; }
-    if(/(over|above|at least|min|starting|from)\s*$/.test(before)){ if(c.minPrice == null) c.minPrice = Math.round(h.v); return; }
-    if(c.maxPrice == null) c.maxPrice = Math.round(h.v);
-  });
-  /* Body type — the earliest mention wins. */
-  var TYPES = [['SUV', ['suv', 'crossover', 'sport utility']], ['Truck', ['truck', 'pickup', 'pick-up']],
-    ['Sedan', ['sedan']], ['Coupe', ['coupe']], ['Convertible', ['convertible', 'drop top', 'droptop']],
-    ['Hatchback', ['hatchback', 'hatch']], ['Van', ['minivan', 'mini van', 'van']], ['Wagon', ['wagon', 'estate']]];
-  var bestType = null, bestIdx = Infinity;
-  TYPES.forEach(function(pair){
-    pair[1].forEach(function(w){
-      var ix = t.search(new RegExp('\\b' + rxEsc(w) + '\\b'));
-      if(ix > -1 && ix < bestIdx){ bestIdx = ix; bestType = pair[0]; }
-    });
-  });
-  c.type = bestType;
-  /* Condition, fuel, transmission — only when actually said. */
-  if(/\b(certified|certified pre-owned|cpo)\b/.test(t)) c.cond = 'cpo';
-  else if(/\b(used|pre-owned|preowned|second hand|secondhand)\b/.test(t)) c.cond = 'used';
-  else if(/\b(brand new|new)\b/.test(t)) c.cond = 'new';
-  if(/\b(plug-in|plug in|phev)\b/.test(t)) c.fuel = 'plug-in hybrid';
-  else if(/\b(electric|ev|battery electric)\b/.test(t)) c.fuel = 'electric';
-  else if(/\bhybrid\b/.test(t)) c.fuel = 'hybrid';
-  else if(/\bdiesel\b/.test(t)) c.fuel = 'diesel';
-  else if(/\b(gas|gasoline|petrol)\b/.test(t)) c.fuel = 'gas';
-  if(/\b(manual|stick shift|stick)\b/.test(t)) c.trans = 'manual';
-  else if(/\bautomatic\b/.test(t)) c.trans = 'automatic';
-  /* Features — the positive pass over what is left of the text. */
-  var feats = [];
-  TALK_FEATS.forEach(function(pair){
-    pair[1].forEach(function(w){
-      if(new RegExp('\\b' + rxEsc(w) + '\\b').test(t) && feats.indexOf(pair[0]) === -1 && c.exclFeats.indexOf(pair[0]) === -1) feats.push(pair[0]);
-    });
-  });
-  if(feats.length || c.exclFeats.length) c.feats = feats;
-  /* Exterior colours — the positive pass. A colour that was
-     negated is already gone from the text AND on the exclusion
-     list, so it can never land here. */
-  TALK_COLOR_WORDS.forEach(function(pair){
-    pair[1].forEach(function(w){
-      if(new RegExp('\\b' + w + '\\b').test(t) && c.extColors.indexOf(pair[0]) === -1 && c.exclColors.indexOf(pair[0]) === -1) c.extColors.push(pair[0]);
-    });
-  });
-  /* Make and model, from the cars actually in the pool — longest
-     names first so "Land Rover" beats "Rover"-length fragments,
-     and a model is only claimed under a make that was heard. */
-  var makes = {};
-  allPool().forEach(function(car){ if(car.make) makes[car.make] = 1; });
-  var candidates = [];
-  Object.keys(makes).forEach(function(mk){ candidates.push({ say: mk.toLowerCase(), make: mk }); });
-  [['mercedes-benz', 'Mercedes-Benz'], ['mercedes', 'Mercedes-Benz'], ['benz', 'Mercedes-Benz'],
-   ['vw', 'Volkswagen'], ['chevy', 'Chevrolet'], ['alfa', 'Alfa Romeo']].forEach(function(a){
-    if(makes[a[1]]) candidates.push({ say: a[0], make: a[1] });
-  });
-  candidates.sort(function(a, b){ return b.say.length - a.say.length; });
-  var foundMake = null;
-  for(var ci = 0; ci < candidates.length; ci++){
-    if(new RegExp('\\b' + rxEsc(candidates[ci].say) + '\\b').test(t)){ foundMake = candidates[ci].make; break; }
-  }
-  if(foundMake){
-    c.make = foundMake;
-    var models = {};
-    allPool().forEach(function(car){ if(car.make === foundMake && car.model) models[car.model] = 1; });
-    var modelNames = Object.keys(models).sort(function(a, b){ return b.length - a.length; });
-    var foundModel = null;
-    for(var mi = 0; mi < modelNames.length; mi++){
-      if(new RegExp('\\b' + rxEsc(modelNames[mi].toLowerCase()) + '\\b').test(t)){ foundModel = modelNames[mi]; break; }
-    }
-    c.keyword = foundModel ? foundMake + ' ' + foundModel : foundMake;
-  }
-  return c;
-}
-function talkChipsFor(c){
-  var chips = [];
-  if(c.type) chips.push({ k: 'type', label: c.type });
-  if(c.keyword) chips.push({ k: 'keyword', label: c.keyword });
-  if(c.cond) chips.push({ k: 'cond', label: c.cond === 'new' ? 'New' : c.cond === 'used' ? 'Used' : 'Certified' });
-  c.extColors.forEach(function(cn){ chips.push({ k: 'ext:' + cn, label: cn, dot: COLOR_DOT[cn] }); });
-  c.exclColors.forEach(function(cn){ chips.push({ k: 'excl:' + cn, label: 'No ' + cn, excl: true }); });
-  if(c.intColor) chips.push({ k: 'intColor', label: c.intColor + ' interior', dot: COLOR_DOT[c.intColor] });
-  if(c.maxPrice != null) chips.push({ k: 'maxPrice', label: 'Under ' + money(c.maxPrice) });
-  if(c.minPrice != null) chips.push({ k: 'minPrice', label: 'Over ' + money(c.minPrice) });
-  if(c.monthly != null) chips.push({ k: 'monthly', label: '~' + money(c.monthly) + '/mo' });
-  if(c.down != null) chips.push({ k: 'down', label: money(c.down) + ' down' });
-  (c.feats || []).forEach(function(f){ chips.push({ k: 'feat:' + f, label: f }); });
-  c.exclFeats.forEach(function(f){ chips.push({ k: 'xfeat:' + f, label: 'No ' + f, excl: true }); });
-  if(c.fuel) chips.push({ k: 'fuel', label: { 'gas': 'Gas', 'electric': 'Electric', 'hybrid': 'Hybrid', 'plug-in hybrid': 'Plug-in Hybrid', 'diesel': 'Diesel' }[c.fuel] });
-  if(c.trans) chips.push({ k: 'trans', label: c.trans === 'manual' ? 'Manual' : 'Automatic' });
-  if(c.timeline) chips.push({ k: 'timeline', label: 'Buying: ' + c.timeline });
-  return chips;
-}
-function renderTalkHeard(){
-  var heard = $('talkHeard');
-  if(!heard || !talkCriteria) return;
-  heard.hidden = false;
-  $('talkQuote').textContent = '\u201C' + talkCriteria.raw + '\u201D';
-  var chips = talkChipsFor(talkCriteria);
-  $('talkNone').hidden = chips.length > 0;
-  $('talkFindBtn').style.display = chips.length ? '' : 'none';
-  $('talkChips').innerHTML = chips.map(function(ch){
-    return '<button type="button" class="heardchip' + (ch.excl ? ' excl' : '') + '" data-tchip="' + esc(ch.k) + '" aria-label="Remove ' + esc(ch.label) + '">' +
-      (ch.dot ? '<span class="cdot" style="background:' + ch.dot + ';"></span>' : '') + esc(ch.label) + '<span class="hx" aria-hidden="true">✕</span></button>';
-  }).join('');
-  $('talkChips').querySelectorAll('[data-tchip]').forEach(function(b){
-    b.addEventListener('click', function(){ talkRemoveChip(b.getAttribute('data-tchip')); });
-  });
-}
-function talkRemoveChip(key){
-  var c = talkCriteria; if(!c) return;
-  if(key === 'type') c.type = null;
-  else if(key === 'keyword'){ c.keyword = null; c.make = null; }
-  else if(key === 'cond') c.cond = null;
-  else if(key === 'intColor') c.intColor = null;
-  else if(key === 'maxPrice') c.maxPrice = null;
-  else if(key === 'minPrice') c.minPrice = null;
-  else if(key === 'monthly') c.monthly = null;
-  else if(key === 'down') c.down = null;
-  else if(key === 'fuel') c.fuel = null;
-  else if(key === 'trans') c.trans = null;
-  else if(key === 'timeline') c.timeline = null;
-  else if(key.indexOf('ext:') === 0) c.extColors = c.extColors.filter(function(x){ return x !== key.slice(4); });
-  else if(key.indexOf('excl:') === 0) c.exclColors = c.exclColors.filter(function(x){ return x !== key.slice(5); });
-  else if(key.indexOf('feat:') === 0 && c.feats) c.feats = c.feats.filter(function(x){ return x !== key.slice(5); });
-  else if(key.indexOf('xfeat:') === 0) c.exclFeats = c.exclFeats.filter(function(x){ return x !== key.slice(6); });
-  renderTalkHeard();
-}
-function showTalkHeard(text){
-  var tx = String(text || '').trim();
-  if(!tx){ toast('Say or type what you\u2019re after first'); return; }
-  talkCriteria = parseTalk(tx);
-  renderTalkHeard();
-}
-/* Find cars — the ONLY moment anything is written. Every heard
-   dimension lands in the shared store its own control reads;
-   dimensions Moe didn't hear are left exactly as they were.
-   A monthly target lands on the profile packet, where the
-   Garage budget math turns it into the deck's price cap — it is
-   never read as a car price. */
-function applyTalk(){
-  var c = talkCriteria; if(!c) return;
-  if(c.type != null) $('vtype').value = c.type;
-  if(c.cond != null){
-    document.querySelectorAll('#stockChips .chip').forEach(function(ch){
-      ch.setAttribute('aria-pressed', ch.getAttribute('data-stock') === c.cond ? 'true' : 'false');
-    });
-  }
-  if(c.feats != null){
-    /* Heard features become the must-have set. A negation-only
-       mention ("no sunroof") is narrower: it removes just that
-       feature from the set already on file instead of wiping
-       must-haves Moe never heard about. */
-    var targetFeats = c.feats;
-    if(!targetFeats.length && c.exclFeats.length){
-      targetFeats = selectedFeats().filter(function(f){ return c.exclFeats.indexOf(f) === -1; });
-    }
-    document.querySelectorAll('#featChips .chip').forEach(function(ch){
-      ch.setAttribute('aria-pressed', targetFeats.indexOf(ch.getAttribute('data-feat')) > -1 ? 'true' : 'false');
-    });
-  }
-  if(c.extColors.length) setExtColorChips(c.extColors);
-  search.exclColors = c.exclColors.slice();
-  if(c.intColor != null) setIntColorChips(c.intColor);
-  if(c.fuel){
-    document.querySelectorAll('#fuelChips .chip').forEach(function(ch){
-      ch.setAttribute('aria-pressed', ch.getAttribute('data-fuel') === c.fuel ? 'true' : 'false');
-    });
-  }
-  if(c.trans){
-    document.querySelectorAll('#transChips .chip').forEach(function(ch){
-      ch.setAttribute('aria-pressed', ch.getAttribute('data-trans') === c.trans ? 'true' : 'false');
-    });
-  }
-  if(c.maxPrice != null){
-    setBudget(false, c.maxPrice);
-    /* A spoken car-price max is a profile fact, not just a search
-       filter: it lands on the packet (applyStatedMaxToProfile),
-       where the Garage budget card reads it — "Cars up to
-       ~$50,000" with the $45,000–$50,000 band — and the monthly
-       Moe derives from it under the standing assumptions (60
-       months, 7% APR, 10% down unless a real down payment is on
-       file) becomes the Garage Monthly Target, so the
-       conversation and the Garage can never disagree. */
-    applyStatedMaxToProfile(c.maxPrice);
-  }
-  if(c.minPrice != null) setBudget(true, c.minPrice);
-  if(c.monthly != null){
-    packet.monthly = String(c.monthly);
-    /* A stated monthly target is the shopper's own anchor: any
-       max Moe derived a monthly FROM steps aside, and the band
-       re-derives from this monthly exactly as the guide's does. */
-    packet.priceMax = '';
-    if(!packet.structure || packet.structure === 'Cash') packet.structure = 'Finance';
-    persistPacket();
-  }
-  if(c.down != null){
-    packet.down = String(c.down);
-    if(!packet.structure || packet.structure === 'Cash') packet.structure = 'Finance';
-    /* A real down payment replaces the assumed one everywhere:
-       with a stated max on file, the Garage monthly re-derives
-       from that max with this real number (and the card stops
-       calling the down payment assumed); without one, the
-       Garage math reads the down payment directly, as before. */
-    rederiveMonthlyFromStatedMax();
-    persistPacket();
-  }
-  if(c.timeline != null){
-    packet.timeline = c.timeline;
-    persistPacket();
-  }
-  if(c.keyword) $('anything').value = c.keyword;
-  /* A spoken answer covering type, condition AND features is the
-     guide's preferences step answered in the shopper's own
-     words — Moe was told, which is all the browse gate asks. */
-  if(c.type != null && c.cond != null && c.feats != null) markPrefsAnswered();
-  try { syncHomeCols(); } catch(e){}
-  closeTalkSheet();
-  readSearch();
-  fetchLive(true);
-}
-function talkSetStatus(msg, live){
-  var s = $('talkStatus'); if(!s) return;
-  s.textContent = msg;
-  s.classList.toggle('live', !!live);
-}
-function talkStopListening(){
-  if(talkRecog){
-    talkRecog.onresult = null; talkRecog.onerror = null; talkRecog.onend = null;
-    try { talkRecog.stop(); } catch(e){}
-    talkRecog = null;
-  }
-  talkListening = false;
-  var b = $('talkMicBtn');
-  if(b){ b.classList.remove('listening'); b.setAttribute('aria-label', 'Start listening'); }
-}
-function talkStartListening(){
-  if(!TalkSR || talkListening) return;
-  /* A fresh listen supersedes any chips already on screen. */
-  talkCriteria = null;
-  var hd = $('talkHeard'); if(hd) hd.hidden = true;
-  var R;
-  try { R = new TalkSR(); } catch(e){ talkSetStatus('Voice didn\u2019t start — type it instead', false); return; }
-  talkRecog = R;
-  R.lang = 'en-US'; R.interimResults = true; R.continuous = true; R.maxAlternatives = 1;
-  talkFinalText = '';
-  R.onresult = function(ev){
-    var interim = '', fin = '';
-    for(var i = 0; i < ev.results.length; i++){
-      var r = ev.results[i];
-      if(r.isFinal) fin += r[0].transcript; else interim += r[0].transcript;
-    }
-    if(fin) talkFinalText = (talkFinalText + ' ' + fin).trim();
-    var live = (talkFinalText + ' ' + interim).trim();
-    var box = $('talkText');
-    if(box && live) box.value = live;
-    talkSetStatus('Listening\u2026 tap the mic to stop', true);
-  };
-  R.onerror = function(ev){
-    talkListening = false;
-    var b = $('talkMicBtn'); if(b) b.classList.remove('listening');
-    var err = ev && ev.error;
-    if(err === 'not-allowed' || err === 'service-not-allowed') talkSetStatus('Mic permission was blocked — type it instead', false);
-    else if(err === 'no-speech') talkSetStatus('Didn\u2019t catch that — tap the mic and try again, or type it', false);
-    else talkSetStatus('Voice stopped — type it instead', false);
-  };
-  R.onend = function(){
-    var was = talkListening;
-    talkListening = false;
-    var b = $('talkMicBtn');
-    if(b){ b.classList.remove('listening'); b.setAttribute('aria-label', 'Start listening'); }
-    if(was) talkSetStatus('Tap the mic and talk', false);
-    var tx = $('talkText') ? $('talkText').value.trim() : '';
-    if(tx) showTalkHeard(tx);
-  };
-  try {
-    R.start();
-    talkListening = true;
-    var b2 = $('talkMicBtn');
-    if(b2){ b2.classList.add('listening'); b2.setAttribute('aria-label', 'Stop listening'); }
-    talkSetStatus('Listening\u2026 tell me what you\u2019re after', true);
-  } catch(e){
-    talkSetStatus('Voice didn\u2019t start — type it instead', false);
-  }
-}
-function closeTalkSheet(){
-  /* The Talk sheet is gone — the inline bar on Home is the only
-     Talk to Moe entry now, so "closing" just stops the mic. */
-  talkStopListening();
-}
-/* No speech recognition in this browser: the mic steps aside and
-   the card says so honestly — the type-in pill carries the flow. */
-if(!TalkSR){
-  var _nmb = $('talkMicBtn'); if(_nmb) _nmb.style.display = 'none';
-  var _nnv = $('talkNoVoice'); if(_nnv) _nnv.hidden = false;
-  var _nst = $('talkStatus'); if(_nst) _nst.style.display = 'none';
-}
-$('talkMicBtn').addEventListener('click', function(){
-  if(talkListening){ if(talkRecog){ try { talkRecog.stop(); } catch(e){} } return; }
-  talkStartListening();
-});
-$('talkSendBtn').addEventListener('click', function(){
-  /* While Moe is listening, send is "done talking" — the
-     recognition end handler shows what was heard. */
-  if(talkListening){ if(talkRecog){ try { talkRecog.stop(); } catch(e){} } return; }
-  showTalkHeard($('talkText').value);
-});
-$('talkText').addEventListener('keydown', function(e){
-  if(e.key === 'Enter'){ e.preventDefault(); $('talkSendBtn').click(); }
-});
-$('talkFindBtn').addEventListener('click', applyTalk);
-$('talkText').addEventListener('input', function(){
-  /* Editing the words after the chips were shown makes them
-     stale — Moe re-reads before anything can be applied. */
-  if(talkCriteria){ talkCriteria = null; $('talkHeard').hidden = true; }
-});
+/* Talk to Moe was cut as a user-facing feature (Nov 30, 2026):
+   the Home bar, its parser and its voice wiring are removed.
+   Moe remains everywhere else — Moe's Insights, Moe's Picks,
+   the deal flow and the footer Moe button are untouched. */
 /* ================= Moe swipe tutorial =================
    Shown every time Discover opens (per Jon, for now): no seen-flag
    gating — nothing is read from or written to localStorage, so it
@@ -4813,9 +4320,16 @@ function openWheel(cfg){
   $('wheelTitle').textContent = cfg.title;
   $('wheelToggle').hidden = !cfg.budget;
   if(cfg.budget){
-    wheel.side = 'min';
+    /* The wheel opens on the MAX side: a shopper tapping Budget
+       means "up to $X", and the rows are labelled identically on
+       both sides ("$40,000"), so opening on Min silently turned
+       a $40k budget into a $40,000 FLOOR — against a lower Garage
+       budget (or a $40k max already on file) that left zero cars
+       in the deck, even though the cars were there. Min stays
+       one toggle tap away for anyone who really wants a floor. */
+    wheel.side = 'max';
     wheel.pending = { min: budgetSel.min, max: budgetSel.max };
-    wheel.options = wheelOptionsFor('min');
+    wheel.options = wheelOptionsFor(wheel.side);
     wheelSyncToggle();
   }
   $('wheelOverlay').hidden = false;
@@ -9006,10 +8520,12 @@ function insightsBodyHTML(){
   return body;
 }
 function insightsCardHTML(){
-  return '<div class="ycard insights" id="youInsights" role="button" tabindex="0" aria-label="Moe&rsquo;s insights — tap to meet Moe">' +
+  /* Display-only (Jon, Nov 28 2026): the full insights already sit
+     on this card, so it is not a button — no chevron, no tap target,
+     no route into the profile guide or the Moe sheet. */
+  return '<div class="ycard insights" id="youInsights">' +
     '<span class="moe" aria-hidden="true"></span>' +
-    '<div class="ins-main"><h3>Moe&rsquo;s Insights</h3><div id="youInsBody">' + insightsBodyHTML() + '</div></div>' +
-    '<span class="ins-chev" aria-hidden="true">›</span></div>';
+    '<div class="ins-main"><h3>Moe&rsquo;s Insights</h3><div id="youInsBody">' + insightsBodyHTML() + '</div></div></div>';
 }
 /* ---- A car-price max the shopper stated to Moe ----
    "Under $50k" said to Moe is a profile fact (packet.priceMax),
@@ -9424,10 +8940,9 @@ function prefsFallbackHTML(){
     '<p class="ypnote" style="margin:2px 0 2px;">Nothing set yet — tap Edit to tell Moe what you&rsquo;re after.</p></div>';
 }
 function insightsFallbackHTML(){
-  return '<div class="ycard insights" id="youInsights" role="button" tabindex="0" aria-label="Moe&rsquo;s insights — tap to meet Moe">' +
+  return '<div class="ycard insights" id="youInsights">' +
     '<span class="moe" aria-hidden="true"></span>' +
-    '<div class="ins-main"><h3>Moe&rsquo;s Insights</h3><p class="ins-none">Tell Moe your budget and I&rsquo;ll work out what you can afford.</p></div>' +
-    '<span class="ins-chev" aria-hidden="true">›</span></div>';
+    '<div class="ins-main"><h3>Moe&rsquo;s Insights</h3><p class="ins-none">Tell Moe your budget and I&rsquo;ll work out what you can afford.</p></div></div>';
 }
 function dealsEmptyHTML(){
   return '<div class="ycard-head" style="margin:22px 2px 10px;">' + yi('key') + '<h3>My Deals</h3></div>' +
@@ -9485,11 +9000,8 @@ function renderYouProfile(){
   if(tc) tc.querySelectorAll('.achip').forEach(function(ch){ ch.addEventListener('click', function(){ onTermPick(+ch.getAttribute('data-term')); }); });
   wirePrefPills(wrap);
   wrap.querySelectorAll('[data-prefx]').forEach(function(b){ b.addEventListener('click', function(){ go('prefs'); }); });
-  var ins = $('youInsights');
-  if(ins){
-    ins.addEventListener('click', openMoeSheet);
-    ins.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openMoeSheet(); } });
-  }
+  /* Moe's Insights card is display-only — deliberately no click or
+     key wiring here (Jon, Nov 28 2026). */
 }
 function resumeMoeDeal(){
   $('chatLog').innerHTML = '';
@@ -9770,7 +9282,7 @@ function renderYou(){
     var fs1 = $('youStart1'); if(fs1) fs1.addEventListener('click', startWithMoe);
     var fpe = $('youPrefsEdit'); if(fpe) fpe.addEventListener('click', function(){ go('prefs'); });
     $('youProfile').querySelectorAll('[data-prefx]').forEach(function(b){ b.addEventListener('click', function(){ go('prefs'); }); });
-    var fins = $('youInsights'); if(fins) fins.addEventListener('click', openMoeSheet);
+    /* Fallback Moe's Insights card is display-only too — no wiring. */
   }
   try { renderYouDeals(); } catch(e){}
   if(!$('youDeals').innerHTML){
@@ -10659,88 +10171,143 @@ function addPhotos(files){
 function packetSummary(){
   var c = packetCar(); if(!c) return '';
   var verb = packet.structure==='Lease' ? 'lease' : (packet.structure==='Cash' ? 'buy outright' : 'finance');
-  var s = 'Looking to ' + verb + ' a ' + c.name + ' (' + c.trim + ') at ' + money(c.price);
+  var s = 'Looking to ' + verb + ' a ' + c.name + ' (' + c.trim + ') listed at ' + money(c.price);
   if(c.mileage!=null) s += ', ' + c.mileage.toLocaleString('en-US') + ' mi';
   s += ' — ' + vinLabel(c) + ', at ' + c.dealer.name + '.';
-  if(packet.monthly) s += ' Target: $' + packet.monthly + '/mo' + (packet.down ? ', $' + packet.down + ' down' : '') + (packet.term ? ', ' + packet.term + ' months' : '') + '.';
-  if(packet.maxOtd) s += ' Max out-the-door: $' + packet.maxOtd + '.';
-  if(packet.timeline) s += ' Timeline: ' + packet.timeline + '.';
-  if(packet.trade && (packet.trade.vin || packet.trade.miles || packet.trade.ymm)) s += ' Trading in ' + (packet.trade.ymm || 'a vehicle') + ' (VIN ' + (packet.trade.vin||'—') + ') with ' + (packet.trade.miles||'—') + ' mi and ' + (packet.trade.owe ? '$' + packet.trade.owe + ' still owed' : 'no payoff provided') + ' — ' + packet.trade.photos.length + ' photo(s) in the packet for appraisal. (Value to be set by the dealer — no estimate implied.)';
-  if(packet.notes) s += ' Note: ' + packet.notes;
+  if(packet.monthly) s += ' Hoping for about $' + packet.monthly + '/mo' + (packet.down ? ' with $' + packet.down + ' down' : '') + (packet.term ? ' over ' + packet.term + ' months' : '') + ' — shared with the dealer as background, not a demand.';
+  else if(packet.down) s += ' Planning on $' + packet.down + ' down.';
+  if(packet.cash) s += ' Paying cash, with a budget of $' + packet.cash + '.';
+  if(packet.maxOtd) s += ' Out-the-door budget around $' + packet.maxOtd + '.';
+  if(packet.timeline) s += ' Looking to buy: ' + packet.timeline + '.';
+  if(packet.trade && (packet.trade.vin || packet.trade.miles || packet.trade.ymm)) s += ' Trading in ' + (packet.trade.ymm || 'a vehicle') + ' (VIN ' + (packet.trade.vin||'—') + ') with ' + (packet.trade.miles||'—') + ' mi and ' + (packet.trade.owe ? '$' + packet.trade.owe + ' still owed' : 'no payoff provided') + ' — ' + packet.trade.photos.length + ' photo(s) in the packet for the dealer’s appraisal. (The dealer sets the value — Moetiv doesn’t estimate one.)';
+  if(packet.notes) s += ' Note from the buyer: ' + packet.notes;
   return s;
+}
+/* ---- Dealer-facing wording, shared by the packet text and the
+   email draft so the two always match in voice ----
+   Moe writes as a helpful go-between handing over a ready buyer:
+   honest that he is the buyer's AI assistant, everything the dealer
+   needs in one message, the buyer's terms as background (never
+   demands), and one polite ask. No grading, no lowballing, no
+   urgency — price grading stays private on the buyer's side. */
+function dealerTermsLines(){
+  var out = [];
+  var who = (packet.contact.name || 'The buyer').split(' ')[0];
+  if(packet.structure === 'Cash'){
+    out.push(who + ' is paying cash' + (packet.cash ? ', with a budget of $' + packet.cash : '') + '.');
+  } else {
+    var parts = [];
+    if(packet.monthly) parts.push('about $' + packet.monthly + '/mo');
+    if(packet.down) parts.push('$' + packet.down + ' down');
+    if(packet.term) parts.push('over ' + packet.term + ' months');
+    if(parts.length) out.push('They’re hoping to finance at ' + parts.join(', ') + ' — sharing this only so your numbers land in the right ballpark.');
+    else if(packet.structure) out.push('They’d like to ' + (packet.structure === 'Lease' ? 'lease' : 'finance') + ' and are open on the exact terms — your numbers will help them decide.');
+    else out.push('They haven’t locked in terms yet — your numbers will help them decide.');
+  }
+  if(packet.maxOtd) out.push('For context, their out-the-door budget is around $' + packet.maxOtd + '.');
+  return out;
+}
+function dealerTradeLines(){
+  var t = packet.trade;
+  if(!t || !(t.ymm || t.vin || t.miles)) return null;
+  var out = [];
+  out.push((t.ymm || 'Vehicle') + ' · VIN ' + (t.vin || '—') + ' · ' + (t.miles || '—') + ' mi');
+  out.push('Still owed: ' + (t.owe ? '$' + t.owe : 'Not provided'));
+  if(t.condition) out.push('Condition, in the buyer’s words: ' + t.condition);
+  if(t.photos && t.photos.length) out.push(t.photos.length + ' photo(s) of the trade-in are included with this packet for your appraisal.');
+  out.push('They haven’t put a value on it — that’s yours to set.');
+  return out;
+}
+function dealerAskLines(){
+  var asks = ['your best out-the-door price'];
+  if(packet.structure !== 'Cash') asks.push((packet.monthly || packet.down || packet.term) ? 'the monthly payment on the terms above' : 'the monthly payment for financing');
+  if(dealerTradeLines()) asks.push('your appraisal of the trade-in');
+  asks.push('confirmation that the car is still available');
+  return asks;
 }
 function packetText(){
   var c = packetCar(); if(!c) return '';
-  var lines = ['MOETIV DEAL PACKET', ''];
-  lines.push('SUMMARY: ' + packetSummary(), '');
-  if(packet.contact.name || packet.contact.email) lines.push('BUYER: ' + (packet.contact.name||'') + (packet.contact.email ? ' · ' + packet.contact.email : '') + (packet.contact.phone ? ' · ' + packet.contact.phone : ''));
-  lines.push('BUYER STRUCTURE: ' + (normStructure(packet.structure)||'Not specified') + (packet.monthly ? ' · $' + packet.monthly + '/mo target' : '') + (packet.down ? ' · $' + packet.down + ' down' : '') + (packet.term ? ' · ' + packet.term + ' mo term' : '') + (packet.cash ? ' · $' + packet.cash + ' cash' : '') + (packet.maxOtd ? ' · max $' + packet.maxOtd + ' out-the-door' : ''));
-  if(packet.timeline) lines.push('BUYER TIMELINE: ' + packet.timeline);
-  lines.push('TARGET CAR: ' + c.name + ' — ' + c.trim);
-  lines.push('  Price: ' + money(c.price) + ' · Mileage: ' + (c.mileage==null?'See listing':c.mileage.toLocaleString('en-US')+' mi') + ' · ' + vinLabel(c));
-  lines.push('  Dealer: ' + c.dealer.name + (c.dealer.city ? ', ' + c.dealer.city : '') + (c.dealer.address ? ' · ' + c.dealer.address : '') + (c.dealer.phone ? ' · ' + c.dealer.phone : ''));
-  if(c.url) lines.push('  Listing: ' + c.url);
-  if(packet.trade){ lines.push('TRADE-IN: ' + (packet.trade.ymm||'Vehicle') + ' · VIN ' + (packet.trade.vin||'—') + ' · ' + (packet.trade.miles||'—') + ' mi · Payoff owed: ' + (packet.trade.owe?'$'+packet.trade.owe:'—') + (packet.trade.condition ? ' · Condition: ' + packet.trade.condition : '') + ' · Photos: ' + packet.trade.photos.length); }
-  else lines.push('TRADE-IN: None');
-  if(packet.notes) lines.push('NOTES: ' + packet.notes);
-  if(packet.contact.email) lines.push('REPLY TO: ' + (packet.contact.name||'') + ' ' + packet.contact.email);
-  lines.push('', 'Prepared with Moetiv — buyer to confirm all figures with the dealership. No offer is made or implied, and no trade-in value is estimated.');
+  var b = packet.contact;
+  var first = (b.name || 'The buyer').split(' ')[0];
+  var lines = [];
+  lines.push('Hi ' + c.dealer.name + ' team,');
+  lines.push('');
+  lines.push('I’m Moe — I’m the AI assistant who helps ' + (b.name || 'a buyer') + ' with their car search. ' + first + ' found the car below on your lot and asked me to put everything in one message, so you have the full picture without any back-and-forth.');
+  lines.push('');
+  lines.push('THE BUYER');
+  lines.push((b.name || '') + (b.email ? ' · ' + b.email : '') + (b.phone ? ' · ' + b.phone : ''));
+  if(packet.timeline) lines.push('Looking to buy: ' + packet.timeline);
+  lines.push('');
+  lines.push('THE CAR');
+  lines.push(c.name + ' — ' + c.trim);
+  lines.push('Listed at ' + money(c.price) + ' · ' + (c.mileage==null ? 'Mileage: see listing' : c.mileage.toLocaleString('en-US') + ' mi') + ' · ' + vinLabel(c));
+  lines.push('At ' + c.dealer.name + (c.dealer.city ? ', ' + c.dealer.city : '') + (c.dealer.address ? ' · ' + c.dealer.address : '') + (c.dealer.phone ? ' · ' + c.dealer.phone : ''));
+  if(c.url) lines.push('Listing: ' + c.url);
+  lines.push('');
+  lines.push('HOW THEY’D LIKE TO BUY — BACKGROUND, NOT DEMANDS');
+  dealerTermsLines().forEach(function(x){ lines.push(x); });
+  lines.push('');
+  var tl = dealerTradeLines();
+  if(tl){ lines.push('TRADE-IN'); tl.forEach(function(x){ lines.push(x); }); lines.push(''); }
+  else { lines.push('No trade-in — a clean, simple deal.'); lines.push(''); }
+  if(packet.notes){ lines.push('A NOTE FROM ' + first.toUpperCase()); lines.push(packet.notes); lines.push(''); }
+  lines.push('WHEN YOU HAVE A MOMENT');
+  lines.push('Could you send ' + first + ':');
+  dealerAskLines().forEach(function(a, i){ lines.push((i + 1) + '. ' + a.charAt(0).toUpperCase() + a.slice(1) + '.'); });
+  lines.push('');
+  lines.push('No rush at all — whenever suits you. Just reply to ' + first + ' at ' + (b.email || 'the email above') + '; you don’t need to go through me. ' + first + ' is happy to talk by phone' + (b.phone ? ' at ' + b.phone : '') + ' or come in, whichever is easiest for you.');
+  lines.push('');
+  lines.push('Thanks for your time — I hope this one’s an easy sale.');
+  lines.push('Moe');
+  lines.push((b.name || 'The buyer') + '’s AI assistant, via Moetiv');
+  lines.push('');
+  lines.push(first + ' will confirm all figures with you directly — no offer is made or implied, and no trade-in value is estimated.');
   return lines.join('\n');
 }
 
-/* ---- The dealer email the agent drafts ---- */
+/* ---- The dealer email the agent drafts ----
+   Same voice as the packet text: Moe introduces himself honestly
+   as the buyer's AI assistant and hands the dealer a complete,
+   qualified lead in one message — terms as background, one polite
+   ask, replies straight to the buyer. */
 function buildDealerEmail(){
   var c = packetCar(); if(!c) return { subject:'', body:'' };
   var b = packet.contact;
-  var subject = 'Buyer inquiry — ' + c.name + ' ' + c.trim + ' (' + vinLabel(c) + ') — ' + b.name;
+  var first = (b.name || 'The buyer').split(' ')[0];
+  var subject = 'A buyer for your ' + c.name + ' ' + c.trim + ' (' + vinLabel(c) + ') — meet ' + b.name;
   var L = [];
-  L.push('Hello ' + c.dealer.name + ' team,');
+  L.push('Hi ' + c.dealer.name + ' team,');
   L.push('');
-  L.push('I’m writing on behalf of ' + b.name + ', who found the vehicle below on Moetiv and asked Moetiv to reach out. Please reply directly to ' + b.name + ' at ' + b.email + (b.phone ? ' (phone: ' + b.phone + ')' : '') + ' — Moetiv does not need a copy.');
+  L.push('I’m Moe — I’m the AI assistant who helps ' + b.name + ' with their car search. ' + first + ' found the car below on your lot, liked it, and asked me to reach out with everything in one email, so you don’t have to chase down a single detail.');
   L.push('');
-  L.push('VEHICLE');
+  L.push('THE CAR');
   L.push(c.name + ' — ' + c.trim);
-  L.push('Listed price: ' + money(c.price) + ' · Mileage: ' + (c.mileage==null ? 'See listing' : c.mileage.toLocaleString('en-US') + ' mi'));
+  L.push('Listed at ' + money(c.price) + ' · ' + (c.mileage==null ? 'Mileage: see listing' : c.mileage.toLocaleString('en-US') + ' mi'));
   L.push(vinLabel(c));
   if(c.url) L.push('Listing: ' + c.url);
   L.push('');
-  L.push('HOW THEY WANT TO BUY');
-  if(packet.structure || packet.monthly || packet.down || packet.term || packet.maxOtd){
-    if(packet.structure) L.push('Structure: ' + packet.structure);
-    if(packet.monthly) L.push('Monthly target: $' + packet.monthly + '/mo');
-    if(packet.down) L.push('Down payment: $' + packet.down);
-    if(packet.term) L.push('Term: ' + packet.term + ' months');
-    if(packet.maxOtd) L.push('Max out-the-door price: $' + packet.maxOtd);
-  } else {
-    L.push('Open to your numbers — please send your best out-the-door price' + (packet.structure==='Lease' ? ' and monthly' : '') + '.');
-  }
+  L.push('THE BUYER');
+  L.push(b.name + ' · ' + b.email + (b.phone ? ' · ' + b.phone : ''));
   /* The buyer's own stated timeline, in their own words —
      never dressed up as urgency they didn't express. */
-  if(packet.timeline) L.push('Their timeline: ' + packet.timeline);
+  if(packet.timeline) L.push('Looking to buy: ' + packet.timeline);
   L.push('');
-  if(packet.trade && (packet.trade.ymm || packet.trade.vin || packet.trade.miles)){
-    L.push('TRADE-IN');
-    L.push((packet.trade.ymm || 'Vehicle') + ' · VIN ' + (packet.trade.vin || '—') + ' · ' + (packet.trade.miles || '—') + ' mi');
-    L.push('Amount still owed (payoff): ' + (packet.trade.owe ? '$' + packet.trade.owe : 'Not provided'));
-    if(packet.trade.condition) L.push('Condition notes from the buyer: ' + packet.trade.condition);
-    if(packet.trade.photos.length) L.push(packet.trade.photos.length + ' photo(s) of the trade-in are included with this inquiry for your appraisal.');
-    L.push('Please appraise the trade-in. The buyer has not set a value and Moetiv does not estimate one.');
-    L.push('');
-  } else {
-    L.push('No trade-in.');
-    L.push('');
-  }
-  if(packet.notes){ L.push('FROM THE BUYER'); L.push(packet.notes); L.push(''); }
-  L.push('COULD YOU PLEASE SEND:');
-  L.push('1. Your best out-the-door price' + (packet.structure==='Lease' ? ' and the monthly payment on the terms above' : '') + '.');
-  var n = 2;
-  if(packet.trade && (packet.trade.ymm || packet.trade.vin || packet.trade.miles)){ L.push(n + '. Your trade-in appraisal.'); n++; }
-  L.push(n + '. Confirmation that this vehicle is still available.');
+  L.push('HOW THEY’D LIKE TO BUY — BACKGROUND, NOT DEMANDS');
+  dealerTermsLines().forEach(function(x){ L.push(x); });
   L.push('');
-  L.push('Reply to: ' + b.email + (b.phone ? ' · ' + b.phone : ''));
+  var tl = dealerTradeLines();
+  if(tl){ L.push('TRADE-IN'); tl.forEach(function(x){ L.push(x); }); L.push(''); }
+  else { L.push('No trade-in — a clean, simple deal.'); L.push(''); }
+  if(packet.notes){ L.push('A NOTE FROM ' + first.toUpperCase()); L.push(packet.notes); L.push(''); }
+  L.push('WHEN YOU HAVE A MOMENT');
+  L.push('Could you send ' + first + ':');
+  dealerAskLines().forEach(function(a, i){ L.push((i + 1) + '. ' + a.charAt(0).toUpperCase() + a.slice(1) + '.'); });
   L.push('');
-  L.push('Thank you,');
-  L.push('Moetiv — on behalf of ' + b.name);
+  L.push('No rush at all — whenever suits you. Just reply to this email and it goes straight to ' + first + ' at ' + b.email + '; you don’t need to go through me. ' + first + ' is happy to talk by phone' + (b.phone ? ' at ' + b.phone : '') + ' or come in, whichever is easiest for you.');
+  L.push('');
+  L.push('Thanks for your time — I hope this one’s an easy sale.');
+  L.push('Moe');
+  L.push(b.name + '’s AI assistant, via Moetiv');
   return { subject: subject, body: L.join('\n') };
 }
 function buildFollowupEmail(){
@@ -10765,27 +10332,99 @@ function callScript(){
 
 /* ---- Deal state + outreach ---- */
 function newDeal(){ return { status:'draft', createdAt:new Date().toISOString(), sentAt:null, dealerEmail:null, dealerPhone:null, formUrl:null, error:null, emailDraft:null, photosConfirmed:null, followup:null, followupSentAt:null, followupError:null, reply:null }; }
+var DEALER_EMAILS = {
+  'philly auto': 'info@phillyauto.com',
+  'autobay': 'sales@autobay.com',
+  'autoproved': 'sales@autoproved.com',
+  'cartopia': 'bdc@mycartopia.com'
+};
 function buildOutreachPayload(kind){
   var c = packetCar(); var b = packet.contact;
-  var isVin = /^[A-HJ-NPR-Z0-9]{17}$/.test(c.id);
+  function num(v){ if(v == null || v === '') return undefined; var n = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? undefined : n; }
+  var vin = null;
+  if(/^[A-HJ-NPR-Z0-9]{17}$/.test(String(c.id || ''))) vin = c.id;
+  else if(c.vin) vin = c.vin;
+  var deal = { type: normStructure(packet.structure || '') === 'Cash' ? 'cash' : 'finance' };
+  var mt = num(packet.monthly); if(mt !== undefined) deal.monthlyTarget = mt;
+  var dn = num(packet.down); if(dn !== undefined) deal.down = dn;
+  var tm = num(packet.term); if(tm !== undefined) deal.termMonths = tm;
+  var cs = num(packet.cash); if(cs !== undefined) deal.cash = cs;
+  var mo = num(packet.maxOtd); if(mo !== undefined) deal.maxOtd = mo;
+  var tradeIn = null;
+  if(packet.trade){
+    var ymm = String(packet.trade.ymm || '').trim();
+    var ym = ymm.match(/^(\d{4})\s+(\S+)(?:\s+(.*))?$/);
+    tradeIn = { hasTrade: true };
+    if(ym){ tradeIn.year = parseInt(ym[1], 10); tradeIn.make = ym[2]; tradeIn.model = ym[3] || ''; }
+    tradeIn.description = ymm;
+    tradeIn.vin = packet.trade.vin || '';
+    var tmi = num(packet.trade.miles); if(tmi !== undefined) tradeIn.mileage = tmi;
+    var tow = num(packet.trade.owe); if(tow !== undefined) tradeIn.owed = tow;
+    tradeIn.condition = packet.trade.condition || '';
+    tradeIn.photos = (packet.trade.photos || []).map(function(p){ return { name: p.label, dataUrl: p.data }; });
+  }
+  var dealerName = c.dealer ? (c.dealer.name || '') : '';
   var payload = {
     type: kind || 'initial',
-    consent: { authorized: true, text: CONSENT_TEXT, at: new Date().toISOString() },
+    consent: true,
     buyer: { name: b.name, email: b.email, phone: b.phone || '' },
-    car: { year: c.year, make: c.make, model: c.model, trim: c.trim, name: c.name, price: c.price, mileage: c.mileage, vin: isVin ? c.id : null, listingId: c.id, listingUrl: c.url || '' },
-    dealer: { name: c.dealer.name, city: c.dealer.city || '', phone: c.dealer.phone || '', address: c.dealer.address || '' },
-    dealTerms: { structure: normStructure(packet.structure || ''), monthly: packet.monthly || '', down: packet.down || '', term: packet.term || '', cash: packet.cash || '', maxOtd: packet.maxOtd || '' },
-    tradeIn: packet.trade ? { description: packet.trade.ymm || '', vin: packet.trade.vin || '', mileage: packet.trade.miles || '', amountOwed: packet.trade.owe || '', conditionNotes: packet.trade.condition || '', photoCount: packet.trade.photos.length } : null,
-    tradePhotos: packet.trade ? packet.trade.photos.map(function(p){ return { label: p.label, dataUrl: p.data }; }) : [],
+    car: { year: c.year, make: c.make, model: c.model, trim: c.trim, price: c.price, mileage: c.mileage, vin: vin, url: c.url || '', dealer: { name: dealerName, city: (c.dealer && c.dealer.city) || '', phone: (c.dealer && c.dealer.phone) || '' } },
+    deal: deal,
+    tradeIn: tradeIn,
     notes: packet.notes || '',
+    timeline: packet.timeline || '',
     emailDraft: (packet.deal && packet.deal.emailDraft) || buildDealerEmail()
   };
+  var de = DEALER_EMAILS[String(dealerName).toLowerCase().trim()];
+  if(de) payload.dealerEmail = de;
   if(kind === 'followup'){ payload.followupDraft = buildFollowupEmail(); payload.originalSentAt = packet.deal ? packet.deal.sentAt : null; }
   return payload;
 }
 function postOutreach(kind){
   return fetch(apiUrl('/api/deal-outreach'), { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(buildOutreachPayload(kind)) })
     .then(function(r){ return r.text().then(function(t){ var d = {}; try { d = JSON.parse(t); } catch(e){} return { httpOk: r.ok, status: r.status, data: d }; }); });
+}
+/* ---- Ask-flow channel check (dry run only — never sends) ----
+   In the locked "Have Moe ask for numbers" flow, Moe learns how
+   this dealer will be reached BEFORE the buyer reviews the packet:
+   a dryRun POST to the same /api/deal-outreach endpoint (the real
+   send path above is untouched, and buildOutreachPayload is only
+   read, never changed). The server answers channel: "crm" (with
+   crmEmail) when it holds a CRM lead address for the dealer, or
+   channel: "email" when it does not. Only the review screen's
+   note under the Send button changes, and only for "crm": it says
+   Moe will put the buyer in the dealer's system as a lead, in the
+   same warm, helpful voice as the rest of the flow. "email", any
+   other answer, or an unreachable server leaves the review copy
+   exactly as it has always read — a plain helpful email. */
+var outreachChannelInfo = { key: '', channel: '', crmEmail: '' };
+var outreachChannelPending = '';
+function applyOutreachChannelCopy(){
+  var el = document.getElementById('outreachChannelNote');
+  if(!el || outreachChannelInfo.channel !== 'crm') return;
+  var c = packetCar(); if(!c) return;
+  el.textContent = 'Moe will put you in ' + c.dealer.name + '\u2019s system as a lead \u2014 their team will work it there and reply to ' + (packet.contact.email || 'your email') + ' with their numbers.';
+}
+function probeOutreachChannel(){
+  if(!agentLocked) return;
+  var c = packetCar(); if(!c) return;
+  if(!packet.contact.name || !validEmail(packet.contact.email)) return;
+  var key = c.id + '|' + (c.dealer ? c.dealer.name : '');
+  if(outreachChannelInfo.key === key && outreachChannelInfo.channel){ applyOutreachChannelCopy(); return; }
+  if(outreachChannelPending === key) return;
+  outreachChannelPending = key;
+  var payload;
+  try { payload = buildOutreachPayload('initial'); } catch(e){ outreachChannelPending = ''; return; }
+  payload.dryRun = true;
+  fetch(apiUrl('/api/deal-outreach'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(function(r){ return r.text().then(function(t){ var d = {}; try { d = JSON.parse(t); } catch(e){} return d; }); })
+    .then(function(d){
+      outreachChannelPending = '';
+      if(d && d.channel === 'crm'){ outreachChannelInfo = { key: key, channel: 'crm', crmEmail: d.crmEmail || '' }; }
+      else if(d && d.channel === 'email'){ outreachChannelInfo = { key: key, channel: 'email', crmEmail: '' }; }
+      applyOutreachChannelCopy();
+    })
+    .catch(function(){ outreachChannelPending = ''; });
 }
 function classifyResult(res){
   var d = res.data || {};
@@ -11078,7 +10717,7 @@ function renderPacketReview(){
     '<div class="consentbox"><label class="consent"><input type="checkbox" id="consentChk"><span>' + CONSENT_TEXT + '</span></label>' +
     '<p class="agree-line">By sending, you agree to the <a data-legal="terms">Terms</a> and <a data-legal="privacy">Privacy Policy</a>.</p>' +
     '<button class="btn-grad" id="sendBtn" type="button" disabled style="width:100%;margin-top:12px;">✉ Send to dealer via Moetiv</button>' +
-    '<p class="srcnote" style="margin-top:9px;">Moetiv emails the dealer; they reply to ' + esc(packet.contact.email || 'your email') + '.</p></div>' +
+    '<p class="srcnote" id="outreachChannelNote" style="margin-top:9px;">Moetiv emails the dealer; they reply to ' + esc(packet.contact.email || 'your email') + '.</p></div>' +
     '<button class="btn-ghost" id="prepareBtn" type="button" style="width:100%;margin-top:13px;">Send it yourself instead</button>' +
     '<div id="sendOpts" style="display:none;margin-top:11px;"><div class="arow"><button class="btn-ghost" id="shareBtn" type="button">Share…</button><button class="btn-ghost" id="dlBtn" type="button">Download packet</button></div>' +
     '<div class="arow" style="margin-top:9px;"><button class="btn-ghost" id="mailBtn" type="button">Email draft</button><button class="btn-ghost" id="copyBtn" type="button">Copy summary</button></div>' +
@@ -11105,6 +10744,7 @@ function renderPacketReview(){
   $('mailBtn').addEventListener('click', function(){ var c2=packetCar(); var a=document.createElement('a'); a.href = 'mailto:?subject=' + encodeURIComponent('Moetiv deal packet — ' + (c2?c2.name:'')) + '&body=' + encodeURIComponent(packetText()); document.body.appendChild(a); a.click(); a.remove(); });
   $('dlBtn').addEventListener('click', function(){ downloadPacket(); });
   $('shareBtn').addEventListener('click', function(){ sharePacket(); });
+  probeOutreachChannel();
   scrollChat();
 }
 function downloadPacket(){
@@ -11755,7 +11395,11 @@ document.querySelectorAll('[data-dh-action]').forEach(function(b){b.addEventList
 });});
 document.querySelectorAll('[data-dh-cat]').forEach(function(b){b.addEventListener('click',function(){
   if(!deskIsWide())return;var a=b.getAttribute('data-dh-cat');
-  if(a==='family'){$('talkText').value='SUV with third row seats';$('talkSendBtn').click();return;}
+  /* Family shortcut (Talk cut, Nov 30, 2026): this used to fill the
+     Talk bar with 'SUV with third row seats' and send it. Talk is
+     gone, so the shortcut sets the same filters directly — SUV +
+     3rd Row — exactly as the guide writes them, then runs Find. */
+  if(a==='family'){$('vtype').value='SUV';document.querySelectorAll('#featChips .chip').forEach(function(c){c.setAttribute('aria-pressed',c.getAttribute('data-feat')==='3rd Row'?'true':'false');});syncHomeCols();$('findBtn').click();return;}
   if(['SUV','Sedan','Truck'].indexOf(a)>-1){$('vtype').value=a;syncHomeCols();$('findBtn').click();return;}
   if(!profileComplete()&&!profileSkipped()){openMoeGuide();return;}styleDeck(a);
 });});
