@@ -601,6 +601,24 @@
   .scar-pr .p-big{font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.2px;}
   .moest{border:0;background:none;color:#94bad8;font-size:12.5px;font-weight:600;cursor:pointer;padding:3px 0;min-height:0;}
   .moenote{font-size:11.5px;color:#c6e6ff;background:rgba(1,129,236,.16);border-radius:9px;padding:7px 10px;margin-top:8px;line-height:1.5;text-align:left;}
+  /* Per-car payment block (detail view): the shopper's own monthly
+     + out-the-door, assumptions stated, APR tappable to edit. */
+  .payblock{margin-top:14px;border-top:1px solid #e5eef6;padding-top:12px;text-align:left;}
+  .pay-mo{font-size:20px;font-weight:800;color:#0d2f57;letter-spacing:-.3px;}
+  .pay-mo span{font-size:12.5px;font-weight:700;color:#2177b6;}
+  .pay-otd{font-size:15.5px;font-weight:700;color:#0d2f57;margin-top:3px;}
+  .pay-assump{font-size:12px;color:#44586a;margin:7px 0 0;line-height:1.55;font-weight:600;}
+  .pay-note,.pay-fees{font-size:11.5px;color:#6a747d;margin:4px 0 0;line-height:1.5;}
+  .aprbtn{border:0;background:none;padding:0;font:inherit;color:inherit;font-weight:800;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer;}
+  .aprform{display:inline-flex;align-items:center;gap:6px;}
+  .aprform input{width:62px;padding:4px 7px;border:1.5px solid #bcd6ec;border-radius:8px;font:inherit;font-weight:700;color:#0d2f57;background:#fff;}
+  .aprform button{border:0;border-radius:8px;background:#007cf0;color:#fff;font-weight:700;padding:5px 10px;cursor:pointer;font-size:12px;}
+  .pay-guide{border:0;background:none;color:#0072e8;font-size:12.5px;font-weight:700;cursor:pointer;padding:3px 0;min-height:0;text-align:left;}
+  /* Garage finance settings: the APR row under the term selector. */
+  .aprrow{display:flex;align-items:center;gap:8px;margin-top:2px;}
+  .aprrow input{width:92px;padding:8px 10px;border:1.5px solid #dcebf7;border-radius:10px;font-size:15px;font-weight:700;color:#0d2f57;background:#fff;outline:none;}
+  .aprrow input:focus{border-color:#2f9be8;}
+  .aprunit{font-size:12.5px;font-weight:700;color:#6a747d;}
   .ficons{display:flex;gap:4px;margin-top:7px;border-top:1px solid rgba(255,255,255,.12);padding-top:7px;}
   .fic{flex:1;text-align:center;color:#e2f2ff;min-width:0;}
   .fic svg{width:19px;height:19px;fill:none;stroke:#a6d9ff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -5818,7 +5836,7 @@ function renderPicksSwipe(main, list){
     attachPicksDrag(top);
   }
   main.querySelectorAll('.scar').forEach(fitPhotoArea);
-  main.querySelectorAll('button.moest').forEach(function(b){
+  main.querySelectorAll('button.moest:not([data-pay-guide])').forEach(function(b){
     b.addEventListener('click', function(e){
       e.stopPropagation();
       var card = b.closest('.scar');
@@ -6868,39 +6886,61 @@ document.addEventListener('keydown', function(e){
   e.preventDefault();
   openCarInApp(t.getAttribute('data-open-car'));
 });
-/* Monthly estimate — Moetiv's own math on the listing price, never a
-   dealer offer: 60 months, 10% down, 7% APR, plus the estimated
-   sales tax for the profile ZIP's state (price × that state's
-   published rate) inside the amount financed. Title / registration
-   / doc fees are never included. No ZIP on file → no tax in the
-   figure, and the card's note says the figure is before tax.
-   The assumption is stated on the card (tap the estimate). */
+/* ---- The shopper's APR ----
+   Stored on the profile (packet.apr) when the shopper sets one —
+   in the Garage finance settings, or by tapping the APR wherever a
+   payment is shown. 7% until they do: the standing assumption the
+   app has always printed next to its estimates. A simple typed
+   rate only — no credit-band picker, no lender integration, no
+   pre-approval, and never presented as a lender offer. Every
+   payment figure in the app (per-car monthly, Garage purchasing
+   power, derived monthly) reads this one value, so the surfaces
+   can never disagree the way two black-box estimates can. */
+function profileApr(){
+  var raw = (typeof packet !== 'undefined' && packet) ? String(packet.apr || '').trim() : '';
+  if(!raw) return 7;
+  var a = parseFloat(raw.replace(/[^0-9.]/g, ''));
+  return (!isNaN(a) && a >= 0 && a <= 30) ? a : 7;
+}
+function aprLabel(){ return profileApr().toFixed(1) + '%'; }
+/* The two directions of the one amortization formula every payment
+   figure in the app shares. */
+function pmtFor(principal, aprPct, n){
+  if(!(principal > 0)) return 0;
+  var r = aprPct / 100 / 12;
+  if(r <= 0) return Math.round(principal / n);
+  return Math.round(principal * r / (1 - Math.pow(1 + r, -n)));
+}
+function principalFor(monthly, aprPct, n){
+  var r = aprPct / 100 / 12;
+  if(r <= 0) return monthly * n;
+  return monthly * (1 - Math.pow(1 + r, -n)) / r;
+}
+/* Monthly estimate — Moetiv's own math on the listing price, never
+   a dealer offer: the shopper's own numbers wherever they set
+   them — their down payment (else the standard 10%), their term
+   (else 60 months), their APR (else 7%), the estimated sales tax
+   for the profile ZIP's state (price × that state's published
+   rate) inside the amount financed, and trade-in equity when the
+   trade carries a rough estimate (negative equity raises the
+   amount financed, like a real deal). Title / registration / doc
+   fees are never included. No ZIP on file → no tax in the figure,
+   and the card's note says the figure is before tax. The
+   assumptions are stated wherever the figure shows (tap the
+   estimate on the card; printed under it on the detail view). */
 function monthlyEst(price){
   if(!price || price <= 0) return null;
-  var r = 0.07/12;
-  /* With a trade-in that carries a rough estimate, the payment math
-     is the real deal math: financed = price + est. tax − cash down
-     − trade-in equity (estimate midpoint minus payoff still owed;
-     negative equity raises the amount financed, like a real deal).
-     Cash down is the buyer's own down payment when they set one,
-     else the standard 10%; the term is their chosen term when set,
-     else 60. No trade-in (or no estimate yet) → exactly the
-     standard math. */
   var eq = null;
   try { eq = tradeEquity(); } catch(e){ eq = null; }
   var tax = null;
   try { tax = profileTax(); } catch(e){ tax = null; }
   var taxAmt = taxOn(price, tax);
-  if(eq != null){
-    var dn = parseFloat(String(packet.down || '').replace(/[^0-9.]/g, ''));
-    var down = (!isNaN(dn) && dn > 0) ? dn : price * 0.10;
-    var tm = parseInt(String(packet.term || '').replace(/[^0-9]/g, ''), 10);
-    var n = (tm >= 12 && tm <= 96) ? tm : 60;
-    var principal = Math.max(0, price + taxAmt - down - eq);
-    return Math.round(principal * r / (1 - Math.pow(1 + r, -n)));
-  }
-  var principal0 = price * 0.9 + taxAmt, n0 = 60;
-  return Math.round(principal0 * r / (1 - Math.pow(1 + r, -n0)));
+  var dn = parseFloat(String(packet.down || '').replace(/[^0-9.]/g, ''));
+  var down = (!isNaN(dn) && dn > 0) ? dn : price * 0.10;
+  var tm = parseInt(String(packet.term || '').replace(/[^0-9]/g, ''), 10);
+  var n = (tm >= 12 && tm <= 96) ? tm : 60;
+  var principal = Math.max(0, price + taxAmt - down - (eq || 0));
+  return pmtFor(principal, profileApr(), n);
 }
 /* The one-line breakdown shown wherever the trade-in changes a
    payment, so the buyer sees the trade-in's effect, not just a
@@ -6919,6 +6959,179 @@ function monthlyBreakdown(price){
   var mo = monthlyEst(price);
   return '<b>With your trade-in:</b> ' + money(price) + (taxAmt ? ' + ' + money(Math.round(taxAmt)) + ' est. tax (' + taxRateLabel(tax) + ' ' + tax.state + ')' : '') + ' − ' + money(Math.round(down)) + ' down − ' + money(Math.round(eq)) + ' trade-in equity (rough est. ' + money(mid) + (est.owe ? ' − ' + money(est.owe) + ' still owed' : '') + ') = ' + money(Math.round(fin)) + ' financed → <b>$' + (mo == null ? '—' : mo.toLocaleString('en-US')) + '/mo</b>.';
 }
+
+/* ---- Per-car payment, from the shopper's own numbers ----
+   The payment block shown wherever a car appears in full: the
+   monthly and the out-the-door figure, both from the profile's
+   own setup (down payment, term, APR, trade-in equity, estimated
+   state sales tax from the profile ZIP) — the same inputs and the
+   same formula the Garage budget math uses, never a second set of
+   math. Fees (title / registration / doc) are NEVER estimated:
+   the out-the-door figure is price + estimated tax only, the copy
+   says dealer fees are not included, and when the listing carries
+   no fee data the copy flags that too. No profile numbers yet →
+   no figure at all, just the line that opens the guide. */
+/* The inputs the payment math reads for this shopper, resolved
+   once so every surface states the same assumptions. */
+function paymentInputs(){
+  var dn = parseFloat(String(packet.down || '').replace(/[^0-9.]/g, ''));
+  var tm = parseInt(String(packet.term || '').replace(/[^0-9]/g, ''), 10);
+  var tax = null;
+  try { tax = profileTax(); } catch(e){ tax = null; }
+  var eq = null;
+  try { eq = tradeEquity(); } catch(e){ eq = null; }
+  return { down: (!isNaN(dn) && dn > 0) ? dn : null, months: (tm >= 12 && tm <= 96) ? tm : 60, tax: tax, eq: eq, apr: profileApr() };
+}
+/* 'cash' / 'finance' once the shopper has payment numbers on
+   file; null while they have none — the state in which no payment
+   figure may be shown for a car. */
+function paymentMode(){
+  if(packet.structure === 'Cash') return 'cash';
+  if(packet.cash) return 'cash';
+  if(packet.monthly || packet.down || packet.term || packet.apr || packet.structure === 'Finance' || tradeHasContent()) return 'finance';
+  var sm = null;
+  try { sm = statedPriceMax(); } catch(e){ sm = null; }
+  return sm != null ? 'finance' : null;
+}
+/* True when the monthly on a card is figured from something the
+   shopper actually gave Moetiv (their numbers, their ZIP's tax,
+   their trade-in) rather than the standing defaults alone. */
+function paymentIsPersonal(){
+  if(paymentMode()) return true;
+  var z = '';
+  try { z = profileZip(); } catch(e){ z = ''; }
+  return !!z;
+}
+/* Out the door = listing price + estimated sales tax. Dealer fees
+   are never in it — see carFeesLine. */
+function carOtd(price){
+  if(!price || price <= 0) return null;
+  var tax = null;
+  try { tax = profileTax(); } catch(e){ tax = null; }
+  return Math.round(price + taxOn(price, tax));
+}
+/* Fee data a listing itself states, when it states any. Neither
+   the snapshot deck nor the live feed carries a fee field today,
+   so this is null for every car — the flag below then says the
+   listing doesn't state them, and no fee number is ever invented
+   or added into a figure. */
+function carFeeData(car){
+  if(!car) return null;
+  var f = car.dealerFee != null ? car.dealerFee : (car.docFee != null ? car.docFee : (car.fees != null ? car.fees : null));
+  return (typeof f === 'number' && isFinite(f) && f >= 0) ? f : null;
+}
+function carFeesLine(car){
+  var fee = carFeeData(car);
+  return 'Dealer fees not included' + (fee != null ? ' — the listing states ' + money(fee) + ' in dealer fees, not counted above' : ' — this listing doesn&rsquo;t state them') + '.';
+}
+/* The assumptions line, in plain words: APR, term, down payment,
+   tax. The APR leads as a tappable chip (tap to edit) wherever
+   the line is live HTML. */
+function paymentAssumpParts(){
+  var pi = paymentInputs();
+  var parts = [pi.months + ' mo', pi.down != null ? money(pi.down) + ' down' : '10% down assumed'];
+  if(pi.eq != null) parts.push('incl. your trade-in equity');
+  parts.push(pi.tax ? taxRateLabel(pi.tax) + ' ' + pi.tax.state + ' tax est.' : 'before tax — add your ZIP for a tax estimate');
+  return parts;
+}
+function paymentAssump(){
+  return aprLabel() + ' APR · ' + paymentAssumpParts().join(' · ');
+}
+function aprChipHTML(){
+  return '<button type="button" class="aprbtn" data-apr-edit title="Tap to change your APR">' + aprLabel() + ' APR</button>';
+}
+function paymentAssumpChip(){
+  return aprChipHTML() + ' · ' + paymentAssumpParts().join(' · ');
+}
+/* The full payment block for the detail view. */
+function carPaymentHTML(car){
+  if(!car || !car.price) return '';
+  var mode = null;
+  try { mode = paymentMode(); } catch(e){ mode = null; }
+  if(!mode){
+    return '<div class="payblock"><button type="button" class="pay-guide" data-pay-guide>Set your budget to see your monthly</button></div>';
+  }
+  var otd = carOtd(car.price);
+  if(mode === 'cash'){
+    var piC = paymentInputs();
+    return '<div class="payblock"><div class="pay-otd">&asymp; ' + money(otd) + ' out the door</div>' +
+      '<p class="pay-assump">Paying cash — no monthly payment. ' + (piC.tax ? 'Incl. est. tax at ' + taxRateLabel(piC.tax) + ' (' + piC.tax.state + ')' : 'Before tax — add your ZIP for a tax estimate') + (piC.eq != null ? '; your trade-in&rsquo;s rough equity counts toward it' : '') + '.</p>' +
+      '<p class="pay-note">Estimate only — not a lender offer. The dealer confirms the final number.</p>' +
+      '<p class="pay-fees">' + carFeesLine(car) + '</p></div>';
+  }
+  var mo = monthlyEst(car.price);
+  var bd = '';
+  try { bd = monthlyBreakdown(car.price); } catch(e){ bd = ''; }
+  return '<div class="payblock">' +
+    (mo != null ? '<div class="pay-mo">&asymp; $' + mo.toLocaleString('en-US') + '/mo <span>for you</span></div>' : '') +
+    '<div class="pay-otd">&asymp; ' + money(otd) + ' out the door</div>' +
+    '<p class="pay-assump">' + paymentAssumpChip() + '</p>' +
+    '<p class="pay-note">Estimate only — not a lender offer. The dealer sets the real payment.</p>' +
+    '<p class="pay-fees">' + carFeesLine(car) + '</p>' +
+    (bd ? '<p class="pay-note">' + bd + '</p>' : '') +
+    '</div>';
+}
+/* The card's expandable note: the same figures and the same
+   stated assumptions as the detail block, in the card's voice. */
+function cardNoteHTML(car){
+  var mode = null;
+  try { mode = paymentMode(); } catch(e){ mode = null; }
+  var otd = carOtd(car.price);
+  if(mode === 'cash'){
+    var piC = paymentInputs();
+    return 'Paying cash — no monthly payment. <b>&asymp; ' + money(otd) + ' out the door</b> (listing price' + (piC.tax ? ' + est. tax at ' + taxRateLabel(piC.tax) + ' (' + piC.tax.state + ')' : ', before tax — add your ZIP for a tax estimate') + '). Estimate only — the dealer confirms the final number. ' + carFeesLine(car);
+  }
+  var personal = false;
+  try { personal = paymentIsPersonal(); } catch(e){ personal = false; }
+  var bd = '';
+  try { bd = monthlyBreakdown(car.price); } catch(e){ bd = ''; }
+  return '<b>&asymp; ' + money(otd) + ' out the door</b> (listing price + est. tax).<br>' +
+    'Estimate only — not a lender offer. ' + (personal ? 'Your numbers: ' : 'Moetiv&rsquo;s standard math: ') + paymentAssumpChip() + '. The dealer sets the real payment.<br>' +
+    carFeesLine(car) +
+    (bd ? '<br>' + bd : '') +
+    (mode ? '' : '<br><button type="button" class="pay-guide" data-pay-guide>Set your budget to see your monthly</button>');
+}
+/* Saving an APR from any payment surface: store it on the profile
+   and repaint every surface the rate feeds — the deck (its budget
+   cap runs on purchasing power), Moe's Picks, the Garage insights
+   and the open detail panel — so no screen keeps the old rate. */
+function saveProfileApr(a){
+  packet.apr = String(a);
+  persistPacket();
+  try { readSearch(); rebuildDeck(false); } catch(e){}
+  try { paintInsightsLive(); } catch(e){}
+  try { if(state.view === 'picks') renderPicksMain(); } catch(e){}
+  try { if(state.view === 'saved') renderSaved(); } catch(e){}
+  try { if(typeof deskDetailId !== 'undefined' && deskDetailId && typeof openDeskDetail === 'function') openDeskDetail(deskDetailId); } catch(e){}
+  var av = $('youAprVal'); if(av) av.textContent = aprLabel();
+  var ai = $('youAprInput'); if(ai && document.activeElement !== ai) ai.value = packet.apr;
+}
+function openAprEditor(btn){
+  var wrap = document.createElement('span');
+  wrap.className = 'aprform';
+  wrap.innerHTML = '<input data-apr-input inputmode="decimal" aria-label="Your APR, in percent" value="' + esc(aprLabel().replace('%', '')) + '"><span>%</span><button type="button" data-apr-save>Save</button>';
+  btn.replaceWith(wrap);
+  var inp = wrap.querySelector('[data-apr-input]');
+  if(inp){ inp.focus(); try { inp.select(); } catch(e){} }
+}
+document.addEventListener('click', function(e){
+  if(!e.target || !e.target.closest) return;
+  var sv = e.target.closest('[data-apr-save]');
+  if(sv){
+    e.preventDefault(); e.stopPropagation();
+    var form = sv.closest('.aprform');
+    var inp = form ? form.querySelector('[data-apr-input]') : null;
+    var a = inp ? parseFloat(String(inp.value || '').replace(/[^0-9.]/g, '')) : NaN;
+    if(isNaN(a) || a < 0 || a > 30){ toast('Enter an APR between 0% and 30%'); return; }
+    saveProfileApr(a);
+    toast('APR set to ' + aprLabel() + ' — your payments use it now');
+    return;
+  }
+  var eb = e.target.closest('[data-apr-edit]');
+  if(eb){ e.preventDefault(); e.stopPropagation(); openAprEditor(eb); return; }
+  var g = e.target.closest('[data-pay-guide]');
+  if(g){ e.preventDefault(); e.stopPropagation(); openMoeGuide(1, true); }
+});
 
 /* ================= Trade-in rough estimator =================
    A ROUGH range from comparable listings already in the app's own
@@ -7445,7 +7658,7 @@ function guideSummaryHTML(){
       : 'before tax — add your ZIP for a tax estimate';
     assump = gpp.mode === 'cash'
       ? '<p class="ins-assump" style="margin:8px 0 0;">That range is your cash' + (gpp.tradeEquity != null ? ' plus your trade-in&rsquo;s rough equity' : '') + ' — no financing involved. The top is ' + gTaxTxt + '; title, registration and doc fees are not included. The bottom is set 10% under the top automatically, and Moe shops between the two. Your Garage is where you fine-tune it.</p>'
-      : '<p class="ins-assump" style="margin:8px 0 0;">That range is worked out from your monthly target' + (gpp.down ? ', down payment' : '') + ' over ' + gpp.months + ' months at 7% APR, ' + gTaxTxt + (gpp.tradeEquity != null ? ', including your trade-in&rsquo;s rough equity' : '') + ' — the top is the most car that fits, the bottom is set 10% under it automatically, and Moe shops between the two. Title, registration and doc fees are not included. Your Garage sliders fine-tune it.</p>';
+      : '<p class="ins-assump" style="margin:8px 0 0;">That range is worked out from your monthly target' + (gpp.down ? ', down payment' : '') + ' over ' + gpp.months + ' months at ' + aprLabel() + ' APR, ' + gTaxTxt + (gpp.tradeEquity != null ? ', including your trade-in&rsquo;s rough equity' : '') + ' — the top is the most car that fits, the bottom is set 10% under it automatically, and Moe shops between the two. Title, registration and doc fees are not included. Your Garage sliders fine-tune it.</p>';
   }
   return rows.map(function(r){ return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + assump +
     '<button type="button" class="btn-ghost" id="guideBrowseBtn" style="width:100%;margin-top:12px;">Browse cars</button>';
@@ -7981,15 +8194,31 @@ function cardHTML(car, behind){
   if(car.features.indexOf('Heated Seats')>-1){ fics += ficell(FICONS.heat, 'Heated Seats'); shownFeats.push('Heated Seats'); }
   if(car.features.indexOf('Apple CarPlay')>-1){ fics += ficell(FICONS.play, 'CarPlay'); shownFeats.push('Apple CarPlay'); }
   var ficHTML = fics ? '<div class="ficons">' + fics + '</div>' : '';
-  var est = monthlyEst(car.price);
+  /* The card's payment line is the shopper's own number, from the
+     same profile inputs and the same math as the detail view:
+     paying cash → the out-the-door estimate only, no monthly;
+     finance numbers on file → their monthly, labelled "for you";
+     no numbers yet → no invented figure, just the line that opens
+     the guide. est === 0 is a real answer when a trade-in covers
+     the car — show "$0/mo for you" with its breakdown, never a
+     missing line. */
+  var payMode = null;
+  try { payMode = paymentMode(); } catch(e){ payMode = null; }
+  var est = payMode === 'finance' ? monthlyEst(car.price) : null;
   var estHTML = '', estNote = '';
-  /* est === 0 is a real answer when a trade-in covers the car —
-     show "$0/mo est." with its breakdown, never a missing line. */
-  if(est != null){
+  if(payMode === 'cash'){
+    var otdCard = carOtd(car.price);
     estHTML = behind
-      ? '<div class="moest">$' + est.toLocaleString('en-US') + '/mo est.</div>'
-      : '<button class="moest" type="button" aria-label="How this monthly estimate is calculated">$' + est.toLocaleString('en-US') + '/mo est. ⓘ</button>';
-    if(!behind) estNote = '<div class="moenote" hidden>Estimate only — not a dealer offer. Moetiv&rsquo;s math on the listing price: 60 months, 10% down, 7% APR, ' + taxClause() + '; title, registration and doc fees are not included. The dealer sets the real payment.' + (function(){ var bd = ''; try { bd = monthlyBreakdown(car.price); } catch(e){} return bd ? '<br>' + bd : ''; })() + '</div>';
+      ? '<div class="moest">&asymp; ' + money(otdCard) + ' out the door</div>'
+      : '<button class="moest" type="button" aria-label="How this out-the-door estimate is calculated">&asymp; ' + money(otdCard) + ' out the door ⓘ</button>';
+    if(!behind) estNote = '<div class="moenote" hidden>' + cardNoteHTML(car) + '</div>';
+  } else if(payMode === 'finance' && est != null){
+    estHTML = behind
+      ? '<div class="moest">$' + est.toLocaleString('en-US') + '/mo for you</div>'
+      : '<button class="moest" type="button" aria-label="How this monthly estimate is calculated">$' + est.toLocaleString('en-US') + '/mo for you ⓘ</button>';
+    if(!behind) estNote = '<div class="moenote" hidden>' + cardNoteHTML(car) + '</div>';
+  } else if(!behind){
+    estHTML = '<button class="moest pay-guide" type="button" data-pay-guide>Set your budget to see your monthly</button>';
   }
   var nm = String(car.name || '').replace(/^\s*\d{4}\s+/, '');
   /* Layout: the photo fills the top of the card as a carousel over
@@ -8124,7 +8353,7 @@ function renderDeck(){
     });
   }
   renderDiscInsights();
-  deck.querySelectorAll('button.moest').forEach(function(b){
+  deck.querySelectorAll('button.moest:not([data-pay-guide])').forEach(function(b){
     b.addEventListener('click', function(e){
       e.stopPropagation();
       var info = b.closest('.scar');
@@ -8522,7 +8751,7 @@ function profileHasData(){
   var b = packet.contact;
   if(b.name || b.email || b.phone) return true;
   if(packet.zip) return true;
-  if(packet.structure || packet.monthly || packet.down || packet.term || packet.maxOtd) return true;
+  if(packet.structure || packet.monthly || packet.down || packet.term || packet.maxOtd || packet.apr) return true;
   if(budgetSel.min != null || budgetSel.max != null) return true;
   return tradeHasContent();
 }
@@ -8683,7 +8912,15 @@ function budgetCardHTML(){
       '<div class="bslider"><div class="bsl-head"><span>' + yi('clock') + 'Term</span><b id="youTermVal">' + tNum + ' months</b></div>' +
       '<div class="achips" id="youTermChips">' +
       [36, 48, 60, 72].map(function(t){ return '<button type="button" class="achip" data-term="' + t + '" aria-pressed="' + (tNum === t) + '">' + t + ' mo</button>'; }).join('') +
-      '</div></div>';
+      '</div></div>' +
+      /* The APR every payment figure uses: the shopper's own typed
+         rate, stored on the profile; 7.0% until they set one (the
+         placeholder says so — an unset field never reads as a
+         quote). Changing it re-derives the budget exactly like a
+         term change does (onAprSet). */
+      '<div class="bslider"><div class="bsl-head"><span>' + yi('gauge') + 'APR</span><b id="youAprVal">' + aprLabel() + '</b></div>' +
+      '<div class="aprrow"><input type="text" inputmode="decimal" id="youAprInput" value="' + esc(p.apr || '') + '" placeholder="7.0" aria-label="Your APR, in percent"><span class="aprunit">% APR</span></div>' +
+      '<p class="ins-assump" style="margin:2px 0 0;">Your rate for every payment estimate — 7.0% until you set your own. An estimate input, never a lender offer.</p></div>';
   }
   h += '</div>' +
     /* The budget, as a car price: derived from the numbers above —
@@ -8977,7 +9214,8 @@ function taxClause(){
    payment from Moe's guide, over the term picked on the Garage
    budget card (60 months until they pick one — the default the
    card states), by inverting the app's own monthly-estimate math
-   (monthlyEst: 7% APR plus the estimated sales tax above — the tax
+   (monthlyEst: the shopper's APR — 7% until they set one — plus
+   the estimated sales tax above — the tax
    is INSIDE the payment, so the sticker price that fits is lower
    than the no-tax figure; fees are never estimated, so none are
    invented here; the card states the assumptions it used). Their
@@ -9023,8 +9261,7 @@ function purchasingPower(){
   if(!n || isNaN(n)) n = 60;
   var down = parseFloat(String(packet.down || '').replace(/[^0-9.]/g, ''));
   var hasDown = !isNaN(down) && down > 0;
-  var r = 0.07 / 12;
-  var principal = m * (1 - Math.pow(1 + r, -n)) / r;
+  var principal = principalFor(m, profileApr(), n);
   var price;
   if(hasDown){
     /* financed = price + tax − down − equity = principal */
@@ -9083,7 +9320,7 @@ function insightsBodyHTML(){
         ' over <b>' + pp.months + ' months</b>, you can shop cars around <b>' + money(pMax) + '</b>' + taxBit + '.</span></div>' +
         fitLine +
         (pp.tradeEquity != null ? '<div class="ins-line"><span class="ins-check">' + YI.check + '</span><span>That includes your trade-in&rsquo;s rough equity of <b>' + money(pp.tradeEquity) + '</b> — payments in Discover are figured with it too.</span></div>' : '') +
-        '<p class="ins-assump">Estimate only — Moetiv&rsquo;s standard math: 7% APR' + (pp.down ? '' : ', 10% down') + ', ' + taxClause() + '; title, registration and doc fees are not included. The dealer sets the real payment.</p>';
+        '<p class="ins-assump">Estimate only — not a lender offer. Moetiv&rsquo;s math at your ' + aprLabel() + ' APR' + (pp.down ? '' : ', 10% down') + ', ' + taxClause() + '; title, registration and doc fees are not included. The dealer sets the real payment.</p>';
     }
   } else {
     /* No purchasing-power figure (paying cash with no amount yet,
@@ -9124,13 +9361,15 @@ function statedPriceMax(){
 }
 /* The monthly a car price works out to under Moetiv's standing
    estimate assumptions — the same math purchasingPower inverts:
-   7% APR, the buyer's term when they picked one (60 months
-   until they do), the estimated sales tax for the profile ZIP
-   inside the amount financed, trade-in equity when the trade
-   carries a rough estimate, and a down payment of the buyer's
-   own real number when they gave one — otherwise the standard
-   10% down, the assumption the Garage card states out loud
-   wherever this derived monthly is shown. */
+   the shopper's APR (7% until they set one), the buyer's term
+   when they picked one (60 months until they do), the estimated
+   sales tax for the profile ZIP inside the amount financed,
+   trade-in equity when the trade carries a rough estimate, and a
+   down payment of the buyer's own real number when they gave
+   one — otherwise the standard 10% down, the assumption the
+   Garage card states out loud wherever this derived monthly is
+   shown. Identical inputs and formula to monthlyEst, so the two
+   can never disagree on the same car. */
 function monthlyForPrice(price){
   if(!price || price <= 0) return null;
   var tax = null;
@@ -9142,9 +9381,8 @@ function monthlyForPrice(price){
   var down = (!isNaN(dn) && dn > 0) ? dn : price * 0.10;
   var tm = parseInt(String(packet.term || '').replace(/[^0-9]/g, ''), 10);
   var n = (tm >= 12 && tm <= 96) ? tm : 60;
-  var r = 0.07 / 12;
   var principal = Math.max(0, price + taxAmt - down - (eq || 0));
-  return Math.round(principal * r / (1 - Math.pow(1 + r, -n)));
+  return pmtFor(principal, profileApr(), n);
 }
 /* Talk to Moe heard a car-price max: write it to the profile and
    derive the Garage Monthly Target from it (monthlyForPrice —
@@ -9231,7 +9469,7 @@ function derivedBudgetHTML(){
     var smMo = null;
     try { smMo = monthlyForPrice(sm); } catch(e){ smMo = null; }
     var smMoTxt = smMo != null
-      ? ' That works out to about <b>$' + smMo.toLocaleString('en-US') + '/mo</b> over ' + smN + ' months at 7% APR with ' +
+      ? ' That works out to about <b>$' + smMo.toLocaleString('en-US') + '/mo</b> over ' + smN + ' months at ' + aprLabel() + ' APR with ' +
         (smHasDown ? 'your ' + money(smDn) + ' down' : '<b>10% down assumed</b> \u2014 give Moe your real down payment and he\u2019ll redo it with your number') +
         ', ' + smTaxTxt + '.'
       : '';
@@ -9261,7 +9499,7 @@ function derivedBudgetHTML(){
       '<p class="ins-assump" style="margin:7px 0 0;">Your ' + money(pp.cash) + ' cash' + (pp.tradeEquity != null ? ' + your trade-in&rsquo;s rough equity of ' + money(pp.tradeEquity) : '') + ' — paying cash, so no monthly payment and no term. The range is ' + taxTxt + '; title, registration and doc fees are not included. Moe shops this range — the bottom is set 10% under your max automatically.</p>';
   }
   return '<div class="bderiv"><span class="bderiv-k">' + yi('car') + 'Car budget</span><b>' + range + '</b></div>' +
-    '<p class="ins-assump" style="margin:7px 0 0;">From $' + pp.monthly.toLocaleString('en-US') + '/mo' + (pp.down ? ' + $' + pp.down.toLocaleString('en-US') + ' down' : '') + ' over ' + pp.months + ' months at 7% APR, ' + taxTxt + (pp.tradeEquity != null ? ' — includes your trade-in&rsquo;s rough equity' : '') + '. Title, registration and doc fees are not included. Moe shops this range — the bottom is set 10% under your max automatically.</p>';
+    '<p class="ins-assump" style="margin:7px 0 0;">From $' + pp.monthly.toLocaleString('en-US') + '/mo' + (pp.down ? ' + $' + pp.down.toLocaleString('en-US') + ' down' : '') + ' over ' + pp.months + ' months at ' + aprLabel() + ' APR, ' + taxTxt + (pp.tradeEquity != null ? ' — includes your trade-in&rsquo;s rough equity' : '') + '. Title, registration and doc fees are not included. Moe shops this range — the bottom is set 10% under your max automatically.</p>';
 }
 /* The budget Home speaks about: the Garage budget first, then a
    Home-picked max, then a max out-the-door set with Moe. */
@@ -9511,6 +9749,43 @@ function onTermPick(v){
   paintInsightsLive();
   try { updateHomeLines(); } catch(e){}
 }
+/* The APR field in the same finance section: typing a rate stores
+   it on the profile and re-derives everything the sliders drive —
+   the "Cars up to" price, Moe's Insights, the fit count and the
+   Discover cap all follow the rate (purchasingPower), and every
+   per-car payment follows it too (monthlyEst). Clearing the field
+   returns to the 7% standing assumption. An invalid entry is
+   rejected out loud and the stored rate stands. */
+function onAprSet(el){
+  var raw = String(el.value || '').trim();
+  var a = parseFloat(raw.replace(/[^0-9.]/g, ''));
+  if(raw && (isNaN(a) || a < 0 || a > 30)){
+    toast('Enter an APR between 0% and 30%');
+    el.value = packet.apr || '';
+    return;
+  }
+  packet.apr = raw ? String(a) : '';
+  var av = $('youAprVal');
+  if(av) av.textContent = aprLabel();
+  /* A new rate re-derives the monthly from a stated max too — the
+     max stays the anchor, the payment follows the rate. */
+  if(statedPriceMax() != null && packet.structure !== 'Cash'){
+    rederiveMonthlyFromStatedMax();
+    if(packet.monthly){
+      var amb = $('youMonthlyBig');
+      if(amb){ amb.classList.remove('unset'); amb.innerHTML = '$' + (+packet.monthly).toLocaleString('en-US') + '<small>/mo</small>'; }
+      var amv = $('youMonthlyVal');
+      if(amv){ amv.classList.remove('unset'); amv.textContent = '$' + (+packet.monthly).toLocaleString('en-US') + '/mo'; }
+      var amr = $('youMonthlyRange');
+      if(amr){ amr.value = Math.max(100, Math.min(2000, +packet.monthly)); paintRange(amr); }
+    }
+  }
+  persistPacket();
+  state._garageNoted = false;
+  try { readSearch(); rebuildDeck(false); } catch(e){}
+  paintInsightsLive();
+  try { updateHomeLines(); } catch(e){}
+}
 /* ---- You section fallbacks ----
    renderYou builds each card on its own; if a card builder ever
    throws (e.g. on a profile / deal shape saved by an older build and
@@ -9585,6 +9860,8 @@ function renderYouProfile(){
   if(cr){ paintRange(cr); cr.addEventListener('input', function(){ onBudgetSlider('cash', cr); }); }
   var tc = $('youTermChips');
   if(tc) tc.querySelectorAll('.achip').forEach(function(ch){ ch.addEventListener('click', function(){ onTermPick(+ch.getAttribute('data-term')); }); });
+  var ai = $('youAprInput');
+  if(ai) ai.addEventListener('change', function(){ onAprSet(ai); });
   wirePrefPills(wrap);
   wrap.querySelectorAll('[data-prefx]').forEach(function(b){ b.addEventListener('click', function(){ go('prefs'); }); });
   /* Moe's Insights card is display-only — deliberately no click or
@@ -9808,7 +10085,7 @@ function deleteMyData(){
      skip, so the profile pop-up returns on the next launch after
      a delete — the reset path for re-testing the guide. */
   if(GUIDE_EVERY_LAUNCH_TEST){ try { localStorage.removeItem('motiv_profile_skip_v1'); } catch(e){} }
-  packet = { carId:null, structure:'', monthly:'', down:'', term:'', cash:'', maxOtd:'', trade:null, notes:'', contact:{ name:'', email:'', phone:'' }, zip:'', deal:null };
+  packet = { carId:null, structure:'', monthly:'', down:'', term:'', cash:'', maxOtd:'', apr:'', trade:null, notes:'', contact:{ name:'', email:'', phone:'' }, zip:'', deal:null };
   deals = []; activeDealId = null; dealsExpanded = false;
   state.saved = {}; state.savedOrder = []; state.compare = []; state.history = [];
   updateBadge();
@@ -9951,7 +10228,7 @@ var CONSENT_TEXT = 'I authorize Moetiv to contact this dealer on my behalf with 
    profile stays single: it lives only on the working packet and is
    shared by every deal. Persisted on-device like the packet itself. */
 var deals = [], activeDealId = null;
-var packet = { carId:null, structure:'', monthly:'', down:'', term:'', cash:'', maxOtd:'', priceMax:'', trade:null, notes:'', contact:{ name:'', email:'', phone:'' }, zip:'', timeline:'', deal:null };
+var packet = { carId:null, structure:'', monthly:'', down:'', term:'', cash:'', maxOtd:'', priceMax:'', apr:'', trade:null, notes:'', contact:{ name:'', email:'', phone:'' }, zip:'', timeline:'', deal:null };
 /* Lease is gone as a way to pay (Jon, Nov 27 2026): Finance and
    Cash are the only structures. A packet or deal saved while
    Lease was still offered reads back as Finance — never shown,
@@ -10027,7 +10304,7 @@ function maybeStartNewDeal(newCarId){
   if(!dealContentStarted()) return false;
   syncActiveDeal();
   var contact = packet.contact;
-  packet = { carId: newCarId, structure: '', monthly: '', down: '', term: '', cash: '', maxOtd: '', trade: null, notes: '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', deal: null };
+  packet = { carId: newCarId, structure: '', monthly: '', down: '', term: '', cash: '', maxOtd: '', trade: null, notes: '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', apr: packet.apr || '', deal: null };
   activeDealId = null;
   syncActiveDeal(); persistPacket();
   return true;
@@ -10041,7 +10318,7 @@ function activateDeal(id){
   syncActiveDeal();
   var snap = dealById(id); if(!snap) return;
   var contact = packet.contact;
-  packet = { carId: snap.carId || null, structure: normStructure(snap.structure || ''), monthly: snap.monthly || '', down: snap.down || '', term: snap.term || '', cash: snap.cash || '', maxOtd: snap.maxOtd || '', trade: snap.trade ? JSON.parse(JSON.stringify(snap.trade)) : null, notes: snap.notes || '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', deal: snap.deal ? JSON.parse(JSON.stringify(snap.deal)) : null };
+  packet = { carId: snap.carId || null, structure: normStructure(snap.structure || ''), monthly: snap.monthly || '', down: snap.down || '', term: snap.term || '', cash: snap.cash || '', maxOtd: snap.maxOtd || '', trade: snap.trade ? JSON.parse(JSON.stringify(snap.trade)) : null, notes: snap.notes || '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', apr: packet.apr || '', deal: snap.deal ? JSON.parse(JSON.stringify(snap.deal)) : null };
   activeDealId = id;
   deals = [snap].concat(deals.filter(function(d){ return d.id !== id; }));
   agentPickedCar = !!snap.carId;
@@ -11763,7 +12040,14 @@ function renderDeskGrid(){
     return;
   }
   grid.innerHTML = cars.map(function(c){
-    var est = monthlyEst(c.price);
+    /* The grid's payment figure follows the same rule as every
+       other surface: the shopper's own monthly when they have
+       finance numbers, the out-the-door figure when they're
+       paying cash, and nothing at all before they have numbers —
+       never an invented payment. */
+    var dMode = null;
+    try { dMode = paymentMode(); } catch(e){ dMode = null; }
+    var est = dMode === 'finance' ? monthlyEst(c.price) : null;
     var saved = !!state.saved[c.id];
     return '<article class="dcard" data-dopen="' + esc(c.id) + '" tabindex="0" role="button" aria-label="See details for ' + esc(c.name) + '">' +
       photoHTML(c, 'dcard-photo') +
@@ -11773,7 +12057,7 @@ function renderDeskGrid(){
       '<div class="dcard-dealer">' + esc(c.dealer.name) + (c.dealer.city ? ' · ' + esc(c.dealer.city) : '') + '</div>' +
       '<div class="dcard-meta">' + (c.mileage == null ? 'Mileage — see listing' : c.mileage.toLocaleString('en-US') + ' mi') + (c.color ? ' · ' + esc(c.color) : '') + '</div>' +
       '<div class="dcard-pr"><span class="dcard-price">' + money(c.price) + '</span>' +
-      (est != null ? '<span class="dcard-mo">$' + est.toLocaleString('en-US') + '/mo est.</span>' : '') + deskDealChip(c) + '</div></div></article>';
+      (dMode === 'cash' ? '<span class="dcard-mo">&asymp; ' + money(carOtd(c.price)) + ' out the door</span>' : (est != null ? '<span class="dcard-mo">$' + est.toLocaleString('en-US') + '/mo for you</span>' : '')) + deskDealChip(c) + '</div></div></article>';
   }).join('');
   grid.querySelectorAll('[data-dopen]').forEach(function(card){
     card.addEventListener('click', function(e){
@@ -11799,7 +12083,6 @@ function openDeskDetail(id){
   deskDetailId = id;
   var box = $('deskDetail'); if(!box) return;
   var photos = carPhotos(car);
-  var est = monthlyEst(car.price);
   var inCmp = state.compare.indexOf(id) > -1;
   var saved = !!state.saved[id];
   var mainSrc = photos.length ? photos[0] : '';
@@ -11824,8 +12107,8 @@ function openDeskDetail(id){
     '<div class="dd-info"><h3>' + esc(car.name) + '</h3>' +
     '<div class="dd-trim">' + esc(car.trim) + '</div>' +
     '<div class="dd-dealer">' + esc(car.dealer.name) + (car.dealer.city ? ' · ' + esc(car.dealer.city) : '') + '</div>' +
-    '<div class="dd-pricerow"><span class="dd-price">' + money(car.price) + '</span>' +
-    (est != null ? '<span class="dd-mo">$' + est.toLocaleString('en-US') + '/mo est.</span>' : '') + deskDealChip(car) + '</div>' +
+    '<div class="dd-pricerow"><span class="dd-price">' + money(car.price) + '</span>' + deskDealChip(car) + '</div>' +
+    carPaymentHTML(car) +
     deskFeatStrip(car) +
     (car.features && car.features.length ? '<div class="dd-feats">' + car.features.map(function(f){ return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
     '<div class="dd-meta">' + meta + '</div>' +
