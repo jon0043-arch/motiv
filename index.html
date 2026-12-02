@@ -2944,6 +2944,42 @@
     #view-home.dh-new-hero .home-bg-photo{background-size:100% auto;background-position:50% 31%}
   }
 
+  /* Desktop homepage refinement — Dec 2. Mobile and hero artwork unchanged. */
+  @media(min-width:1024px){
+    #view-home{--home-hero-height:clamp(612px,calc(43vw + 32px),742px)}
+    #view-home .home-inner{padding-bottom:14px}
+    #view-home h1.find{font-size:clamp(42px,3.55vw,60px);letter-spacing:-.033em;line-height:1.12;margin-bottom:15px}
+    #view-home .sub{line-height:1.55;color:#18283a}
+    #view-home .home-lower{gap:12px 0}
+    #view-home .dh-assist-panel{background:#f9fcff;border:1px solid #dce5ee;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 26px rgba(18,42,66,.15)}
+    #view-home .dh-assist-heading b{font-weight:700}
+    #view-home .dh-assist-heading p{color:#405268;line-height:1.45}
+    /* One continuous panel behind all seven controls; no DOM changes to shared mobile filters. */
+    #view-home .home-lower::before{content:"";grid-area:2/1/3/13;align-self:stretch;z-index:0;border:1px solid #dbe5ee;border-radius:15px;background:#fff;box-shadow:0 8px 24px rgba(18,42,66,.16);backdrop-filter:none;pointer-events:none}
+    #view-home .dh-filterstrip{position:relative;z-index:1;grid-area:2/1/3/11;gap:0;padding:8px 0 8px 8px}
+    #view-home .dh-filter{background:transparent;border:0;border-right:1px solid #e1e8ef;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:52px;padding:6px 11px}
+    #view-home .dh-filter:focus-within{border-radius:8px;outline-offset:-2px}
+    #view-home .dh-filter small{color:#4b5e72}
+    #view-home .dh-filter select{font-weight:600}
+    #view-home .dh-reset{min-height:52px;margin:0 4px;padding:8px 9px;border:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#355574;font-size:12px}
+    #view-home .more-filters-link{position:relative;z-index:1;grid-area:2/11/3/13;width:auto;align-self:stretch;justify-self:stretch;margin:8px 8px 8px 4px;min-height:52px;background:#eef6ff;border:1px solid #d8e9fa;border-radius:9px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:6px 10px;color:#0768bd}
+    #view-home .dh-reset:hover,#view-home .more-filters-link:hover{background:#e3f0fc}
+    #view-home .cta{margin:0;min-height:44px}
+    #view-home .trustline{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);font-weight:600}
+    #view-home .dh-cats{margin-top:8px;gap:12px}
+    #view-home .dh-cats button{min-height:104px;background:#fff;border:1px solid #dce4ef;gap:4px;padding:6px 2px}
+    #view-home .dh-cats button img{width:100%;height:63px;object-fit:contain}
+    #view-home .dh-picks{margin-top:0;padding-top:25px;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax -100vmax)}
+    #view-home .dh-picks[hidden],#view-home #dhPicksMore[hidden]{display:none}
+  }
+  @media(min-width:1024px) and (max-width:1199px){
+    #view-home .dh-filter{padding-inline:7px}
+    #view-home .dh-filterstrip{padding-left:5px}
+    #view-home .dh-reset{font-size:11px;padding-inline:6px}
+    #view-home .more-filters-link{font-size:12px;padding-inline:5px;gap:4px}
+    #view-home .dh-cats{gap:8px}
+  }
+
 </style>
 </head>
 <body>
@@ -2991,7 +3027,7 @@
       <div class="desk-home-only dh-assist" aria-label="Search vehicles with Moetiv">
         <span class="moe dh-mascot" aria-hidden="true"></span>
         <div class="dh-assist-panel">
-          <div class="dh-assist-heading"><div><b>Ask Moe</b><p>Tell me what you’re looking for, and I’ll find the best matches.</p></div><button type="button" id="dhAskMoe">AI Car Assistant</button></div>
+          <div class="dh-assist-heading"><div><b>Talk to Moe</b><p>Tell me what you’re looking for, and I’ll find the best matches.</p></div><button type="button" id="dhAskMoe">AI Car Assistant</button></div>
           <form id="dhSearchForm" class="dh-search-form" role="search"><label class="dh-search-label" for="dhSearchInput">Search vehicles by keyword</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="dhSearchInput" type="search" placeholder="e.g. 3-row SUV under $50k" autocomplete="off"><button type="submit" aria-label="Search vehicles">Find Cars <span aria-hidden="true">→</span></button></form>
         </div>
       </div>
@@ -3098,7 +3134,7 @@
         <div class="dh-picks-head"><div class="dh-picks-title"><span class="bars" aria-hidden="true"><i></i><i></i></span><div><h2 id="dhPicksTitle">Moe’s Picks for You</h2><p id="dhPicksSub">Cars matched to your preferences and search activity.</p></div></div><button type="button" id="dhPicksMore">See More Picks →</button></div>
         <div class="dh-pickgrid" id="dhPickGrid"></div>
       </section>
-      <section class="desk-home-only dh-how" aria-label="How Moetiv works"><div class="dh-how-intro"><h2>How Moetiv works</h2><p>A simpler way to shop for your next car.</p></div><button type="button" data-dh-action="find"><span class="dh-step">01</span><span><b>Discover</b><small>Explore cars that fit your preferences.</small></span></button><button type="button" data-dh-action="compare"><span class="dh-step">02</span><span><b>Compare</b><small>See your favorites side by side.</small></span></button><button type="button" id="dhHowMoe"><span class="dh-step">03</span><span><b>Ask Moe</b><small>Get personalized shopping help.</small></span></button></section>
+      <section class="desk-home-only dh-how" aria-label="How Moetiv works"><div class="dh-how-intro"><h2>How Moetiv works</h2><p>A simpler way to shop for your next car.</p></div><button type="button" data-dh-action="find"><span class="dh-step">01</span><span><b>Discover</b><small>Explore cars that fit your preferences.</small></span></button><button type="button" data-dh-action="compare"><span class="dh-step">02</span><span><b>Compare</b><small>See your favorites side by side.</small></span></button><button type="button" id="dhHowMoe"><span class="dh-step">03</span><span><b>Talk to Moe</b><small>Get personalized shopping help.</small></span></button></section>
     </div>
   </section>
 
@@ -13361,8 +13397,18 @@ if(window.matchMedia){
   });});
   $('dhPicksMore').addEventListener('click',function(){if(deskIsWide())openPicks();});
   function renderPicksPreview(){
-    var list=computePicks().list.slice(0,4);
-    if(!list.length){picks.innerHTML='<p class="desk-empty-note">No matches for these preferences yet. Try widening your filters.</p>';return;}
+    var list=computePicks().list.slice(0,4), featured=!list.length;
+    if(featured){
+      /* Real snapshot inventory only; never present off-filter cars as matches. */
+      list=dedupeDeck(PIAZZA).filter(function(c){return c.id&&c.name&&Number(c.price)>0;})
+        .sort(function(a,b){return Number(!!safeUrl(b.img))-Number(!!safeUrl(a.img));}).slice(0,4);
+    }
+    var section=picks.closest('.dh-picks');
+    section.hidden=!list.length;
+    $('dhPicksTitle').textContent=featured?'Featured vehicles':'Moe’s Picks for You';
+    $('dhPicksSub').textContent=featured?'Explore current inventory — these vehicles may not match your preferences.':'Cars matched to your preferences and search activity.';
+    $('dhPicksMore').hidden=featured;
+    if(!list.length){picks.innerHTML='';return;}
     picks.innerHTML=list.map(function(c){
       var saved=!!state.saved[c.id];
       return '<article class="dh-pick" tabindex="0" role="button" data-dh-open="'+esc(c.id)+'" aria-label="See '+esc(c.name)+'">'+photoHTML(c,'dh-photo',800)+'<button class="dh-pick-save" type="button" data-dh-save="'+esc(c.id)+'" aria-label="'+(saved?'Remove saved car':'Save car')+'">'+(saved?'♥':'♡')+'</button><div class="dh-pick-body"><b>'+esc(c.name)+'</b><div class="dh-pick-meta"><span>'+esc(c.trim||'')+'</span><strong>'+money(c.price)+'</strong></div></div></article>';
