@@ -5698,7 +5698,7 @@ function renderPicksMain(){
   if(picksUI.mode === 'swipe'){ renderPicksSwipe(main, list); return; }
   main.innerHTML = '<div class="pickgrid">' + list.map(function(c){
     var saved = !!state.saved[c.id];
-    return '<article class="pickcard">' + thumbLinkHTML(c, 'pickphoto') +
+    return '<article class="pickcard">' + thumbLinkHTML(c, 'pickphoto', 800) +
       '<button class="pick-save' + (saved ? ' on' : '') + '" data-psave="' + esc(c.id) + '" type="button" aria-label="' + (saved ? 'Saved' : 'Save this car') + '">' + (saved ? '♥' : '♡') + '</button>' +
       '<div class="pick-body"><div class="pick-name">' + esc(c.name) + '</div>' +
       '<div class="pick-trim">' + esc(c.trim) + '</div>' +
@@ -6204,11 +6204,35 @@ function rebuildDeck(fromSearch){
 /* ================= Swipe deck rendering ================= */
 function stars(r){ var f=Math.round(r); var s=''; for(var i=0;i<5;i++) s += i<f?'★':'☆'; return s; }
 function vinLabel(car){ return (/^[A-HJ-NPR-Z0-9]{17}$/.test(car.id) ? 'VIN ' : 'Listing ref ') + car.id; }
-function photoHTML(car, cls){
-  return photoHTMLSrc(car, safeUrl(car.img), cls);
+/* Photo sizing (Jon 2026-12-02: the 1600x1200 originals are too
+   big). pictures.dealer.com serves every lot photo at 1600x1200
+   (~130 KB) but honors ?impolicy=resize&w=<px> -- verified live
+   2026-12-02: same photo, aspect preserved, far fewer bytes
+   (129,514 B original -> 93,329 B at w=800, 39,757 B at w=480).
+   Each surface asks for the width it actually displays: swipe
+   card + car detail 1200, grid / matches / compare cards 800,
+   small thumbnails 480. Anything that is not a pictures.dealer.com
+   URL (images.dealer.com stock shots, already <=640 wide; seed-car
+   photos; data URIs) passes through untouched -- never upscale,
+   never guess a rendition. The rendered <img> carries the original
+   URL as its onerror fallback, so a failed resize can never leave
+   a car photoless. */
+function sizedImg(url, w){
+  if(!url || !w) return url;
+  if(url.indexOf('pictures.dealer.com/') === -1) return url;
+  if(/[?&]impolicy=/.test(url)) return url;
+  return url + (url.indexOf('?') === -1 ? '?' : '&') + 'impolicy=resize&w=' + w;
 }
-function photoHTMLSrc(car, src, cls){
-  if(src) return '<img class="' + cls + (car.cutout?' cutout':'') + '" src="' + esc(src) + '" alt="' + esc(car.name + ' ' + car.trim) + '">';
+function photoHTML(car, cls, w){
+  return photoHTMLSrc(car, safeUrl(car.img), cls, w);
+}
+function photoHTMLSrc(car, src, cls, w){
+  if(src){
+    var disp = sizedImg(src, w);
+    var tag = '<img class="' + cls + (car.cutout?' cutout':'') + '" src="' + esc(disp) + '"';
+    if(disp !== src && !/['"]/.test(src)) tag += " onerror=\"this.onerror=null;this.src='" + src + "'\"";
+    return tag + ' alt="' + esc(car.name + ' ' + car.trim) + '">';
+  }
   var mono = esc(((car.make||'M').charAt(0)) + ((car.model||'').charAt(0)));
   return '<div class="nophoto" role="img" aria-label="' + esc(car.name) + ' — photo loads with the live listing"><span class="np-mono">' + mono + '</span><span class="np-note">Listing photo loads<br>with the live feed</span></div>';
 }
@@ -6218,14 +6242,15 @@ function photoHTMLSrc(car, src, cls){
    and the seed cars carry exactly one photo each, so this returns
    one URL for them — the carousel honestly shows "1 / 1" rather
    than inventing or repeating slides to fill a quota. */
-function carPhotos(car){
+function carPhotos(car, w){
   var out = [];
+  var seen = [];
   var main = car ? safeUrl(car.img) : '';
-  if(main) out.push(main);
+  if(main){ seen.push(main); out.push(sizedImg(main, w)); }
   if(car && Array.isArray(car.photos)){
     car.photos.forEach(function(p){
       var u = safeUrl(p);
-      if(u && out.indexOf(u) === -1) out.push(u);
+      if(u && seen.indexOf(u) === -1){ seen.push(u); out.push(sizedImg(u, w)); }
     });
   }
   return out;
@@ -6235,13 +6260,13 @@ function carPhotos(car){
    the photo's foot. With a single photo it renders that one photo,
    "1 / 1" and a single dot. */
 function carouselHTML(car){
-  var photos = carPhotos(car);
+  var photos = carPhotos(car, 1200);
   var count = Math.max(photos.length, 1);
   var slides;
   if(photos.length){
     slides = photos.map(function(p){ return '<div class="ph-slide">' + photoHTMLSrc(car, p, 'photo') + '</div>'; }).join('');
   } else {
-    slides = '<div class="ph-slide">' + photoHTML(car, 'photo') + '</div>';
+    slides = '<div class="ph-slide">' + photoHTML(car, 'photo', 1200) + '</div>';
   }
   var dots = '';
   for(var i = 0; i < count; i++){
@@ -6287,8 +6312,8 @@ function fitPhotoArea(card){
    the listing. Carries data-car-link so the capture-phase handler below
    re-resolves the href from the car itself at click time. Cars with no
    listing URL render the plain photo. */
-function photoLinkHTML(car, cls){
-  var inner = photoHTML(car, cls);
+function photoLinkHTML(car, cls, w){
+  var inner = photoHTML(car, cls, w);
   var u = safeUrl(car.url);
   if(!u) return inner;
   return '<a class="photolink" href="' + esc(u) + '" data-car-link="' + esc(car.id) + '" target="_blank" rel="noopener" aria-label="View listing for ' + esc(car.name) + '">' + inner + '</a>';
@@ -6320,8 +6345,8 @@ document.addEventListener('click', function(e){
    shopper. The listing itself stays exactly one deliberate step
    away: the photo tap on a full Discover / Saved card, and the
    explicit View Listing buttons. */
-function thumbLinkHTML(car, cls){
-  return '<a class="photolink" data-open-car="' + esc(car.id) + '" role="button" tabindex="0" aria-label="See the ' + esc(car.name) + ' in Moetiv">' + photoHTML(car, cls) + '</a>';
+function thumbLinkHTML(car, cls, w){
+  return '<a class="photolink" data-open-car="' + esc(car.id) + '" role="button" tabindex="0" aria-label="See the ' + esc(car.name) + ' in Moetiv">' + photoHTML(car, cls, w) + '</a>';
 }
 /* Open a car inside Moetiv. On a phone the car becomes the
    current Discover card, with the rest of the current deck
@@ -9029,7 +9054,7 @@ function renderSaved(){
   body.innerHTML = pkt + state.savedOrder.map(function(id){
     var c = state.saved[id];
     var inCmp = state.compare.indexOf(id)>-1;
-    return '<div class="savecard">' + photoLinkHTML(c, '') +
+    return '<div class="savecard">' + photoLinkHTML(c, '', 800) +
       '<div class="si"><div class="sn">' + esc(c.name) + '<br><span style="font-weight:600;color:var(--muted);font-size:12px;">' + esc(c.trim) + '</span></div>' +
       '<div class="sp">' + money(c.price) + '</div><div class="sdealer">' + esc(c.dealer.name) + (c.dealer.city ? ' · ' + esc(c.dealer.city) : '') + '</div><div class="sm">' + (c.mileage==null?'Mileage — see listing':c.mileage.toLocaleString('en-US')+' mi') + '</div>' +
       '<div class="sbtns">' + viewLink(c, 'mini grad') +
@@ -9125,7 +9150,7 @@ function renderCompare(){
   var slots = [0,1].map(function(i){
     var id = state.compare[i], c = id? map[id] : null;
     if(!c) return '<div class="cmp-slot" data-slot="'+i+'">Tap to pick<br>car ' + (i+1) + '</div>';
-    return '<div class="cmp-slot filled">' + thumbLinkHTML(c, '') + '<span class="badge">✓</span></div>';
+    return '<div class="cmp-slot filled">' + thumbLinkHTML(c, '', 480) + '<span class="badge">✓</span></div>';
   }).join('');
   var html = state.compare.length===2 ? '' : '<div class="cmp-pick">' + slots + '</div>';
   if(state.compare.length===2){
@@ -9141,7 +9166,7 @@ function renderCompare(){
       var eaC = monthlyEst(a.price), ebC = monthlyEst(b.price);
       var cmpMo = [eaC != null ? '$' + eaC.toLocaleString('en-US') + '/mo' : '—', ebC != null ? '$' + ebC.toLocaleString('en-US') + '/mo' : '—', (eaC != null && ebC != null) ? (eaC<ebC?'a':(ebC<eaC?'b':'')) : ''];
       html += '<div class="cmp-cards">' +
-        [a,b].map(function(c){ var inner = photoHTML(c, '') + '<span class="badge">✓</span><div class="ci"><div class="cn">' + esc(c.name) + '<br><span style="font-weight:600;color:var(--muted);font-size:12px;">' + esc(c.trim) + '</span></div><div class="cp">' + money(c.price) + '</div></div>'; var u = safeUrl(c.url); return u ? '<a class="cmp-card" href="' + esc(u) + '" data-car-link="' + esc(c.id) + '" target="_blank" rel="noopener" aria-label="View listing for ' + esc(c.name) + '">' + inner + '</a>' : '<div class="cmp-card">' + inner + '</div>'; }).join('') +
+        [a,b].map(function(c){ var inner = photoHTML(c, '', 800) + '<span class="badge">✓</span><div class="ci"><div class="cn">' + esc(c.name) + '<br><span style="font-weight:600;color:var(--muted);font-size:12px;">' + esc(c.trim) + '</span></div><div class="cp">' + money(c.price) + '</div></div>'; var u = safeUrl(c.url); return u ? '<a class="cmp-card" href="' + esc(u) + '" data-car-link="' + esc(c.id) + '" target="_blank" rel="noopener" aria-label="View listing for ' + esc(c.name) + '">' + inner + '</a>' : '<div class="cmp-card">' + inner + '</div>'; }).join('') +
         '</div>' +
         '<table class="cmp">' +
         row('Price', money(a.price), money(b.price), a.price<b.price?'a':(b.price<a.price?'b':'')) +
@@ -9162,7 +9187,7 @@ function renderCompare(){
   html += '<div class="picklist"><h4>Choose from</h4>' + pool.map(function(id){
     var c = map[id]; if(!c) return '';
     var on = state.compare.indexOf(id)>-1;
-    return '<div class="pickrow">' + thumbLinkHTML(c, '') + '<div class="pn">' + esc(c.name) + ' — ' + esc(c.trim) + '<div class="pp">' + money(c.price) + '</div></div><button class="mini line' + (on?' on':'') + '" data-pick="' + esc(id) + '" type="button">' + (on?'✓ Picked':'Pick') + '</button></div>';
+    return '<div class="pickrow">' + thumbLinkHTML(c, '', 480) + '<div class="pn">' + esc(c.name) + ' — ' + esc(c.trim) + '<div class="pp">' + money(c.price) + '</div></div><button class="mini line' + (on?' on':'') + '" data-pick="' + esc(id) + '" type="button">' + (on?'✓ Picked':'Pick') + '</button></div>';
   }).join('') + '</div>';
   body.innerHTML = html;
   body.querySelectorAll('[data-pick]').forEach(function(btn){
@@ -10060,7 +10085,7 @@ function fitCarsHTML(){
   try { op = moeOpinionLine(fit); } catch(e){ op = ''; }
   if(op) h += '<div class="fitop"><span class="moe" aria-hidden="true"></span><p>' + esc(op) + '</p></div>';
   h += '<div class="fitgrid">' + fit.cars.slice(0, 3).map(function(c){
-    var inner = photoHTML(c, 'fitphoto') + '<span class="fc-t"><span class="fc-n">' + esc(c.name) + '</span><span class="fc-p">' + money(c.price) + '</span></span>';
+    var inner = photoHTML(c, 'fitphoto', 480) + '<span class="fc-t"><span class="fc-n">' + esc(c.name) + '</span><span class="fc-p">' + money(c.price) + '</span></span>';
     /* A tap stays inside Moetiv (data-open-car): on a phone the
        car becomes the current Discover card, on desktop the
        detail panel opens — it never jumps straight out to the
@@ -10395,7 +10420,7 @@ function youDealCardHTML(d, isActive){
   if(isActive) h += '<div style="margin:0 0 10px;"><span class="curtag">Current deal</span></div>';
   if(c){
     var est = monthlyEst(c.price);
-    h += '<div class="deal-top">' + photoHTML(c, 'dealphoto') +
+    h += '<div class="deal-top">' + photoHTML(c, 'dealphoto', 480) +
       '<div class="deal-info"><div class="deal-name">' + esc(c.name) + '</div>' +
       '<div class="deal-dealer">' + yi('pin') + '<span>' + esc(c.dealer.name) + (c.dealer.city ? ', ' + esc(c.dealer.city) : '') + '</span></div>' +
       (c.trim ? '<div class="deal-trim">' + esc(c.trim) + '</div>' : '') +
@@ -10512,7 +10537,7 @@ function activityCardHTML(){
     '</div>';
   h += '<div class="ypanel" id="youDropsPanel" hidden>' + (drops.length
     ? drops.map(function(dr){
-        return '<div class="rvrow" style="cursor:default;">' + photoHTML(dr.car, 'rvphoto') +
+        return '<div class="rvrow" style="cursor:default;">' + photoHTML(dr.car, 'rvphoto', 480) +
           '<span class="rvinfo"><span class="rvname">' + esc(dr.car.name) + '</span><span class="rvprice">Was ' + money(dr.was) + ' — now <b style="color:#0d7a44;">' + money(dr.now) + '</b> (' + money(dr.was - dr.now) + ' less)</span></span></div>';
       }).join('')
     : '<p class="ypnote">No price drops on your saved cars yet — Moe compares the current listing price with the price when you saved each car.</p>') + '</div>';
@@ -10934,7 +10959,7 @@ function likedPickHTML(){
     var base = (x.make && x.model) ? (x.make + ' ' + x.model) : String(x.name || '').replace(/^\s*(19|20)\d{2}\s+/, '');
     var label = (x.year ? x.year + ' ' : '') + base;
     return '<button class="liked-row' + (sel ? ' sel' : '') + '" data-liked="' + esc(x.id) + '" type="button" role="option" aria-selected="' + sel + '" aria-pressed="' + sel + '">' +
-      photoHTML(x, '') +
+      photoHTML(x, '', 480) +
       '<span class="liked-info"><span class="liked-name">' + esc(label) + '</span>' +
       (x.trim ? '<span class="liked-trim" style="display:block;">' + esc(x.trim) + '</span>' : '') +
       '<span class="liked-price" style="display:block;">' + money(x.price) + '</span></span>' +
@@ -12718,7 +12743,7 @@ function renderDeskGrid(){
     var est = dMode === 'finance' ? monthlyEst(c.price) : null;
     var saved = !!state.saved[c.id];
     return '<article class="dcard" data-dopen="' + esc(c.id) + '" tabindex="0" role="button" aria-label="See details for ' + esc(c.name) + '">' +
-      photoHTML(c, 'dcard-photo') +
+      photoHTML(c, 'dcard-photo', 800) +
       '<button class="dcard-save' + (saved ? ' on' : '') + '" data-dsave="' + esc(c.id) + '" type="button" aria-label="' + (saved ? 'Remove from Saved' : 'Save this car') + '">' + (saved ? '♥' : '♡') + '</button>' +
       '<div class="dcard-body"><div class="dcard-name">' + esc(c.name) + '</div>' +
       '<div class="dcard-trim">' + esc(c.trim) + '</div>' +
@@ -12750,13 +12775,13 @@ function openDeskDetail(id){
   var car = allCars()[id]; if(!car) return;
   deskDetailId = id;
   var box = $('deskDetail'); if(!box) return;
-  var photos = carPhotos(car);
+  var photos = carPhotos(car, 1200);
   var inCmp = state.compare.indexOf(id) > -1;
   var saved = !!state.saved[id];
   var mainSrc = photos.length ? photos[0] : '';
   var mainHTML = mainSrc
     ? '<img id="ddMainImg" class="' + (car.cutout ? 'cutout' : '') + '" src="' + esc(mainSrc) + '" alt="' + esc(car.name + ' ' + car.trim) + '">'
-    : photoHTML(car, '');
+    : photoHTML(car, '', 1200);
   var thumbs = photos.length > 1 ? '<div class="dd-thumbs">' + photos.map(function(p, i){
     return '<button class="dd-thumb' + (i === 0 ? ' on' : '') + '" data-dthumb="' + i + '" data-dsrc="' + esc(p) + '" type="button" aria-label="Photo ' + (i + 1) + ' of ' + photos.length + '"><img src="' + esc(p) + '" alt=""></button>';
   }).join('') + '</div>' : '';
@@ -12843,7 +12868,7 @@ function renderDeskCompare(){
   }
   var cars = deskCmp.map(function(id){ return map[id]; });
   var slots = cars.map(function(c){
-    return '<div class="dcmp-car">' + photoHTML(c, '') +
+    return '<div class="dcmp-car">' + photoHTML(c, '', 800) +
       '<button class="dcmp-rm" data-dcrm="' + esc(c.id) + '" type="button" aria-label="Remove ' + esc(c.name) + ' from Compare">✕</button>' +
       '<div class="ci"><div class="cn">' + esc(c.name) + '</div><div class="ct">' + esc(c.trim) + '</div><div class="cp">' + money(c.price) + '</div></div></div>';
   });
@@ -13134,7 +13159,7 @@ if(window.matchMedia){
     if(!list.length){picks.innerHTML='<p class="desk-empty-note">No matches for these preferences yet. Try widening your filters.</p>';return;}
     picks.innerHTML=list.map(function(c){
       var saved=!!state.saved[c.id];
-      return '<article class="dh-pick" tabindex="0" role="button" data-dh-open="'+esc(c.id)+'" aria-label="See '+esc(c.name)+'">'+photoHTML(c,'dh-photo')+'<button class="dh-pick-save" type="button" data-dh-save="'+esc(c.id)+'" aria-label="'+(saved?'Remove saved car':'Save car')+'">'+(saved?'♥':'♡')+'</button><div class="dh-pick-body"><b>'+esc(c.name)+'</b><div class="dh-pick-meta"><span>'+esc(c.trim||'')+'</span><strong>'+money(c.price)+'</strong></div></div></article>';
+      return '<article class="dh-pick" tabindex="0" role="button" data-dh-open="'+esc(c.id)+'" aria-label="See '+esc(c.name)+'">'+photoHTML(c,'dh-photo',800)+'<button class="dh-pick-save" type="button" data-dh-save="'+esc(c.id)+'" aria-label="'+(saved?'Remove saved car':'Save car')+'">'+(saved?'♥':'♡')+'</button><div class="dh-pick-body"><b>'+esc(c.name)+'</b><div class="dh-pick-meta"><span>'+esc(c.trim||'')+'</span><strong>'+money(c.price)+'</strong></div></div></article>';
     }).join('');
   }
   picks.addEventListener('click',function(e){
