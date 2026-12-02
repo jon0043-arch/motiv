@@ -2814,6 +2814,59 @@
 #view-home.dh-new-hero .home-bg-photo{background-size:cover;background-position:center 42%}
 #view-home.dh-new-hero .home-bg-shade{background:linear-gradient(180deg,transparent 65%,#fff 100%),linear-gradient(90deg,rgba(255,255,255,.88),rgba(255,255,255,.5) 34%,transparent 65%)}
 }
+  /* ================= Talk to Moe + front-door calm (Dec 2, 2026) =================
+     The Talk BAR is Home's front door: Moe's avatar, a real input
+     and a mic in one glass pill, with the interview one quiet line
+     under it. Moe first, filters second, cars third — so the stack
+     below the bar breathes a little tighter than it used to. */
+  .talkbar-wrap{position:relative;z-index:1;margin-bottom:4px;}
+  .talkbar{display:flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.85);background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(255,255,255,.78));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 22px rgba(16,34,50,.12);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);border-radius:999px;padding:7px 8px 7px 12px;}
+  .talkbar .moe{flex:none;}
+  .talkbar input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;color:var(--ink);font-family:inherit;min-height:40px;padding:0;}
+  .talkbar input::placeholder{color:#7d94a8;}
+  .talk-new{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0b5fa5;background:#dceffd;border-radius:999px;padding:3px 8px;}
+  .talk-mic,.talk-go{flex:none;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .talk-mic{background:#eaf5fd;color:#0b5fa5;}
+  .talk-mic[hidden]{display:none;}
+  .talk-mic.listening{background:#fde8e8;color:#b3261e;}
+  .talk-go{background:var(--grad);color:#fff;box-shadow:0 6px 14px rgba(0,124,240,.30);}
+  .talk-mic svg,.talk-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .talk-ivline{display:block;margin:7px auto 0;background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:600;color:#30597a;cursor:pointer;padding:6px 10px;min-height:32px;}
+  .talk-ivline b{color:#0b5fa5;text-decoration:underline;text-underline-offset:3px;}
+  .talk-ivline:active{opacity:.7;}
+  /* Calmer stack under the bar: the filter card and the CTA keep
+     their jobs, just with less air stacked between sections. */
+  #view-home .cta{margin-top:12px;}
+  #view-home .style-head{margin-top:18px;}
+
+  /* Talk sheet — the read-back: chips for exactly what Moe caught
+     (tap one to drop that criterion), one honest line for what he
+     missed, and the way in. */
+  .talk-field{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:4px 6px 4px 16px;margin-top:14px;background:#fff;}
+  .talk-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;font-family:inherit;color:var(--ink);min-height:40px;padding:0;}
+  .talk-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .talk-ex{border:1px solid #d7e5f1;background:#f7fbfe;color:#33506a;border-radius:999px;padding:7px 12px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px;text-align:left;}
+  .talk-ex:active{background:#eaf5fd;}
+  .talk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .talk-chips:empty{display:none;}
+  .talk-chip{display:inline-flex;align-items:center;gap:7px;background:#eaf5fd;color:#0b5fa5;border:1px solid #bcd9f2;border-radius:999px;padding:6px 8px 6px 12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;min-height:36px;}
+  .talk-chip .tx{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(11,95,165,.16);font-size:11px;line-height:1;}
+  .talk-missed{font-size:13.5px;line-height:1.5;color:var(--muted);margin:10px 0 14px;}
+  .talk-missed:empty{display:none;}
+
+  /* Typing zoom fix (Dec 2, 2026): iOS Safari auto-zooms the page
+     when a focused field's font-size is under 16px. Every text
+     input, textarea and select in the app is 16px — pinch zoom
+     itself is untouched (no maximum-scale / user-scalable). */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),select,textarea{font-size:16px !important;}
+
+  /* Option A (Dec 2, 2026): the Talk bar is MOBILE-ONLY. On desktop,
+     Jon's Ask Moe panel is Home's front door, so the bar wrap (the bar
+     plus the interview line inside it) hides at desktop widths. */
+  @media(min-width:1024px){
+    #view-home .talkbar-wrap{display:none;}
+  }
+
 </style>
 </head>
 <body>
@@ -2866,11 +2919,29 @@
         </div>
       </div>
 
-      <!-- Profile first (Nov 27, 2026): Moe's pop-up guide is the
-           ONE profile flow — there is no second setup form on Home.
-           After a Skip, only this small prompt stays: the gentle way
-           back in, and it just reopens Moe's guide. It never blocks
-           anything. -->
+      <!-- Talk to Moe BAR (Dec 2, 2026): the front door of Home.
+           Moe's avatar, a real input (type or speak right here —
+           no extra tap into an opener), a mic where the browser
+           offers speech recognition, and a light "New" tag: this
+           is a test feature. Submitting opens the Talk sheet with
+           Moe's read-back. Under the bar, one quiet line opens
+           the interview — the other way to find a car. -->
+      <div class="talkbar-wrap" id="talkBarWrap">
+        <form class="talkbar" id="talkBar" role="search">
+          <span class="moe sm" aria-hidden="true"></span>
+          <input id="talkInput" type="text" placeholder="Tell Moe what you&rsquo;re looking for&hellip;" autocomplete="off" aria-label="Tell Moe what you are looking for">
+          <span class="talk-new" aria-hidden="true">New</span>
+          <button class="talk-mic" id="talkMic" type="button" aria-label="Speak to Moe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
+          <button class="talk-go" id="talkGo" type="submit" aria-label="Ask Moe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13.5 6l6 6-6 6"/></svg></button>
+        </form>
+        <button class="talk-ivline" id="talkIvLine" type="button">Rather answer a few questions? <b>Tap here</b></button>
+      </div>
+
+      <!-- Retired (Dec 2, 2026): the standing "Set up your profile"
+           prompt. After a skip it read as one more push into setup,
+           so Home no longer shows it — paintProfileGate keeps it
+           hidden for good. The interview stays one tap away via
+           the Talk bar's questions line and the footer Moe. -->
       <div class="psetup-prompt" id="profilePrompt" hidden>
         <span class="moe sm" aria-hidden="true"></span>
         <p id="profilePromptText">You&rsquo;re browsing without a profile. <b>Set up your profile</b> and Moe will personalize your matches.</p>
@@ -3483,6 +3554,37 @@
     </div>
   </div>
 
+  <!-- Talk to Moe sheet (Dec 2, 2026): opens when the Home Talk
+       bar is submitted. Moe reads back ONLY what the on-device
+       parser actually caught — removable chips plus one plain
+       sentence — and honestly names anything he did not catch.
+       "Show my cars" writes those criteria into the same search
+       state the interview and filters use and lands on Discover.
+       The field at the top re-runs the parser, so a shopper can
+       adjust their words without going back to Home. -->
+  <div class="moesheet talksheet" id="talkSheet" hidden>
+    <div class="moesheet-backdrop" id="talkBackdrop"></div>
+    <div class="moesheet-card talksheet-card" role="dialog" aria-modal="true" aria-labelledby="talkBubble">
+      <div class="moeguide-top">
+        <span class="moe lg moeguide-moe" aria-hidden="true"></span>
+        <div class="moeguide-bubble say" id="talkBubble"></div>
+      </div>
+      <form class="talk-field" id="talkField">
+        <input id="talkSheetInput" type="text" autocomplete="off" aria-label="Tell Moe what you are looking for">
+        <button class="talk-mic" id="talkSheetMic" type="button" aria-label="Speak to Moe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
+        <button class="talk-go" type="submit" aria-label="Ask Moe again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13.5 6l6 6-6 6"/></svg></button>
+      </form>
+      <div class="talk-examples" id="talkExamples">
+        <button type="button" class="talk-ex" data-talk-ex="Used SUV under $35k with heated seats">Try: &ldquo;Used SUV under $35k with heated seats&rdquo;</button>
+        <button type="button" class="talk-ex" data-talk-ex="Something fast and red">Try: &ldquo;Something fast and red&rdquo;</button>
+      </div>
+      <div class="talk-chips" id="talkChips"></div>
+      <p class="talk-missed" id="talkMissed" role="status"></p>
+      <button class="btn-grad" id="talkShow" type="button" style="width:100%;">Show my cars</button>
+      <button class="tour-skip" id="talkClose" type="button">Keep looking around</button>
+    </div>
+  </div>
+
   <!-- Moe swipe tutorial: shown ONCE, the first time the user opens
        Discover on this device (see the seen flag in the swipe tour
        wiring below). Moe introduces a tilted photo card (the bright
@@ -3837,10 +3939,11 @@ $('moeSheetStart').addEventListener('click', function(){ closeMoeSheet(); startW
    Garage (You) to view / edit — never back through the guide. */
 $('moeSheetProfile').addEventListener('click', function(){ closeMoeSheet(); if(profileComplete()){ go('more'); return; } openMoeGuide(1); });
 
-/* Talk to Moe was cut as a user-facing feature (Nov 30, 2026):
-   the Home bar, its parser and its voice wiring are removed.
-   Moe remains everywhere else — Moe's Insights, Moe's Picks,
-   the deal flow and the footer Moe button are untouched. */
+/* Talk to Moe (cut Nov 30, 2026) returned Dec 2, 2026 as a test
+   feature: the Home Talk BAR, its on-device parser and the
+   read-back sheet live with the interview code below (search for
+   "Talk to Moe — the Home bar"). search.exclColors is once again
+   written by Talk (a spoken "no black") and cleared by Clear All. */
 /* ================= Moe swipe tutorial =================
    Shown ONCE per device: only the first time the shopper lands on
    Discover. The seen flag lives on-device in localStorage
@@ -6592,9 +6695,13 @@ function paintGuideTradeEst(){
    are suspended, not deleted. Completing the profile still stops
    the pop-up for good, and Delete My Data clears the profile so
    the pop-up returns on the next launch.
-   BEFORE REAL USERS: set GUIDE_EVERY_LAUNCH_TEST to false to
-   restore the once-only production behavior. Nothing else in the
-   guide changes. */
+   RESTORED (Dec 2, 2026 — Jon's skip fix: "if you hit skip it
+   still tries to make you set it up. Needs to not do that."):
+   GUIDE_EVERY_LAUNCH_TEST is false. A recorded skip is final —
+   the guide never auto-opens again for a shopper who skipped,
+   on any later launch, and no gate, prompt or reminder pushes
+   them back into setup. The interview opens afterward only when
+   the shopper taps a Moe / profile entry themselves. */
 var GUIDE_EVERY_LAUNCH_TEST = false;
 var guideSkippedThisSession = false;
 
@@ -6632,7 +6739,7 @@ function paintProfileGate(){
   var done = profileComplete();
   var gated = !done && !profileSkipped();
   var pp = $('profilePrompt');
-  if(pp) pp.hidden = !(!done && profileSkipped());
+  if(pp) pp.hidden = true; /* Home carries no standing setup prompt (Dec 2, 2026): after a skip, nothing on Home pushes setup — the Talk bar's "answer a few questions" line is the way back in, and only when the shopper taps it. */
   var dg = $('discGate');
   if(dg){
     dg.hidden = !gated;
@@ -6879,7 +6986,12 @@ function applyGuidePrefs(){
    the preferences step. The not-yet-asked state keeps the older
    profile-first gate exactly as it was. */
 function prefsGateApplies(){
-  return !prefsAnswered() && (profileComplete() || profileSkipped());
+  /* Skip is final (Dec 2, 2026): a shopper who skipped setup is
+     NEVER gated — they search, swipe and save with no profile,
+     and nothing routes them back into the interview or the
+     guide's preferences step. The gate only ever asks a
+     completed profile that never answered the step. */
+  return !prefsAnswered() && profileComplete();
 }
 /* Open the guide AT the preferences step (guidePrefsOnly, the
    same single-step pattern as the Garage ZIP edit): the rest of
@@ -7399,13 +7511,12 @@ function skipMoeGuide(){
   /* Garage ZIP Edit: closing it is just closing it — it must
      never record a guide skip or unlock anything. */
   if(guideZipOnly){ guideZipOnly = false; closeMoeGuide(); return; }
-  /* Interview front door: a skip is the same recorded skip as the
-     guide's (the stored record below, session-only under the test
-     flag) — but it lands on Home, not Discover: Discover's
-     preferences gate would hand a no-profile shopper straight
-     back to the interview they just skipped. Home carries the
-     small standing prompt instead, and the gate asks again the
-     next time they head for the deck. */
+  /* Interview front door: a skip is the same recorded skip as
+     the guide's — and it is FINAL (Dec 2, 2026). The stored
+     record is honored on every later launch and by every gate:
+     Discover's preferences gate no longer applies to a skipped
+     shopper, no Home prompt stands, and no reminder fires. The
+     skip lands on searching, like the guide's skip does. */
   if(guideMode === 'interview'){
     guideSkippedThisSession = true;
     try {
@@ -7414,7 +7525,7 @@ function skipMoeGuide(){
     } catch(e){}
     closeMoeGuide();
     paintProfileGate();
-    go('home');
+    go('discover');
     return;
   }
   /* TEST MODE (GUIDE_EVERY_LAUNCH_TEST): mark the skip for this
@@ -7566,7 +7677,8 @@ function openInterview(){
     prefType: null, prefCond: null,
     structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
-    feats: null, extColors: null, trade: null, timeline: '' };
+    feats: null, extColors: null, trade: null, timeline: '',
+    tradeCar: { ymm: (packet.trade && packet.trade.ymm) || '', vin: (packet.trade && packet.trade.vin) || '', miles: (packet.trade && packet.trade.miles) || '', owe: (packet.trade && packet.trade.owe) || '', condition: (packet.trade && packet.trade.condition) || '', cond: (packet.trade && packet.trade.cond) || 'good' } };
   renderInterview();
   $('moeGuide').hidden = false;
 }
@@ -7692,6 +7804,20 @@ function ivCaptureMoney(){
     if(m) ivAns.monthly = m.value.trim();
     if(d) ivAns.down = d.value.trim();
   }
+}
+/* The interview's trade-in details step reads the same
+   g-prefixed fields the guide's step 8 renders — captured here
+   into ivAns.tradeCar, the interview's own answer store. */
+function captureIvTrade(){
+  if(!ivAns || !ivAns.tradeCar) return;
+  var t = ivAns.tradeCar;
+  var y = $('gtrYmm'); if(y) t.ymm = y.value.trim();
+  var v = $('gtrVin'); if(v) t.vin = v.value.trim().toUpperCase();
+  var m = $('gtrMiles'); if(m) t.miles = m.value.trim();
+  var o = $('gtrOwe'); if(o) t.owe = o.value.trim();
+  var c = $('gtrCond'); if(c) t.condition = c.value.trim();
+  var cc = document.querySelector('#gtrCondChips .achip[aria-pressed="true"]');
+  if(cc) t.cond = cc.getAttribute('data-cond');
 }
 function ivPaintMoney(){
   var wrap = $('ivMoneyWrap'); if(!wrap || !ivAns) return;
@@ -7897,7 +8023,7 @@ function renderInterview(){
     ivPaintNext();
   }
   else if(ivStep === 'b-trade'){
-    guideBubble('Got a trade-in? Just the answer for now &mdash; the details (and the VIN scan) live in your Garage and the deal flow, whenever you&rsquo;re ready.');
+    guideBubble('Got a trade-in? If you&rsquo;ve got one, I&rsquo;ll ask about the vehicle right here &mdash; a few seconds, and it counts toward your numbers.');
     body.innerHTML = '<div class="astep"><div class="achips" id="ivTrade">' +
       '<button type="button" class="achip" data-v="yes" aria-pressed="' + (ivAns.trade === 'yes') + '">Yes</button>' +
       '<button type="button" class="achip" data-v="no" aria-pressed="' + (ivAns.trade === 'no') + '">No</button>' +
@@ -7906,6 +8032,49 @@ function renderInterview(){
     wireGuideSingle('ivTrade', function(v){ ivAns.trade = v; ivPaintNext(); });
     fill.style.width = '83%'; lab.textContent = 'Question 5 of 6';
     ivPaintNext();
+  }
+  else if(ivStep === 'b-tradecar'){
+    /* Trade-in DETAILS inside the interview (Dec 2, 2026 — Jon:
+       "when i selected yes for trade in it didnt make me put in
+       the vehcles info"). The SAME fields, VIN photo scan +
+       NHTSA decode and live rough estimate as the guide's step 8
+       and the deal flow — same g-prefixed ids, same wireVinTools
+       / paintGuideTradeEst machinery — captured into
+       ivAns.tradeCar and written by finishInterviewB through
+       commitProfile into the same packet.trade store, so the
+       Garage card, the estimator and the dealer packet pick the
+       car up unchanged. */
+    guideBubble('Tell me about your trade-in &mdash; I&rsquo;ll work out a rough value from similar cars and fold it into your payments.');
+    var tc = ivAns.tradeCar;
+    body.innerHTML = '<div class="astep">' +
+      '<label>Year, make &amp; model</label><input id="gtrYmm" placeholder="e.g. 2019 Honda CR-V EX" value="' + esc(tc.ymm) + '">' +
+      '<label>VIN</label><div class="vinrow"><input id="gtrVin" placeholder="17-character VIN" maxlength="17" style="text-transform:uppercase;" autocomplete="off" autocapitalize="characters" spellcheck="false" value="' + esc(tc.vin) + '">' +
+      '<button type="button" class="scanbtn" id="gvinScanBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.2l1.5-2.2a1 1 0 0 1 .83-.45h5.94a1 1 0 0 1 .83.45L17.3 7h1.2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>Scan VIN</button>' +
+      '<button type="button" class="decodebtn" id="gvinDecodeBtn">Decode</button></div>' +
+      '<input id="gtrVinPhoto" type="file" accept="image/*" capture="environment" style="display:none;">' +
+      '<div class="vinnote" id="gvinNote" role="status"></div>' +
+      '<div class="formerr" id="gvinErr" style="display:none;" role="alert"></div>' +
+      '<div class="vinconfirm" id="gvinConfirm"><label for="gvinDetected">Here&rsquo;s the VIN I read &mdash; check it before we use it</label><input id="gvinDetected" maxlength="17" style="text-transform:uppercase;" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="vcbtns"><button type="button" class="btn-grad" id="gvinUseBtn">Use this VIN</button><button type="button" class="btn-ghost" id="gvinRetakeBtn">Retake photo</button></div></div>' +
+      '<div class="arow"><div><label>Mileage</label><input id="gtrMiles" inputmode="numeric" placeholder="e.g. 42000" value="' + esc(tc.miles) + '"></div><div><label>Still owe ($)</label><input id="gtrOwe" inputmode="numeric" placeholder="0 if paid off" value="' + esc(tc.owe) + '"></div></div>' +
+      '<label>Condition</label><div class="achips" id="gtrCondChips">' +
+        [['excellent','Excellent'],['good','Good'],['fair','Fair']].map(function(p){ return '<button type="button" class="achip" data-cond="' + p[0] + '" aria-pressed="' + (tc.cond === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="gtrEst"></div>' +
+      '<label>Condition notes</label><textarea id="gtrCond" placeholder="e.g. New tires, small dent on rear door">' + esc(tc.condition) + '</textarea>' +
+      '</div>';
+    body.querySelectorAll('#gtrCondChips .achip').forEach(function(ch){
+      ch.addEventListener('click', function(){
+        body.querySelectorAll('#gtrCondChips .achip').forEach(function(x){ x.setAttribute('aria-pressed', 'false'); });
+        ch.setAttribute('aria-pressed', 'true');
+        paintGuideTradeEst();
+      });
+    });
+    ['gtrYmm','gtrMiles','gtrOwe'].forEach(function(id){
+      var inp = $(id);
+      if(inp) inp.addEventListener('input', paintGuideTradeEst);
+    });
+    wireVinTools(body, { prefix:'g', paint:paintGuideTradeEst });
+    paintGuideTradeEst();
+    fill.style.width = '92%'; lab.textContent = 'Your trade-in';
   }
   else if(ivStep === 'b-timeline'){
     guideBubble('When are you looking to do this? No pressure either way &mdash; &ldquo;Just browsing&rdquo; is a complete answer.');
@@ -7951,6 +8120,15 @@ function ivNext(){
   }
   if(ivStep === 'b-trade'){
     if(!ivAns.trade) return;
+    /* "Yes" asks for the vehicle right here (the b-tradecar step
+       above); "No" and "Not sure" record the answer and move on,
+       exactly as before — the deal flow still asks later when the
+       answer was "Not sure". */
+    ivStep = (ivAns.trade === 'yes') ? 'b-tradecar' : 'b-timeline';
+    renderInterview(); return;
+  }
+  if(ivStep === 'b-tradecar'){
+    captureIvTrade();
     ivStep = 'b-timeline'; renderInterview(); return;
   }
   if(ivStep === 'b-timeline'){
@@ -7962,8 +8140,9 @@ function ivNext(){
 function ivBack(){
   if(!ivAns) return;
   if(ivStep === 'b-pay') ivCaptureMoney();
+  if(ivStep === 'b-tradecar') captureIvTrade();
   var prev = { 'a-zip': 'door', 'a-make': 'a-zip', 'a-model': 'a-make', 'a-year': 'a-model',
-    'b-zip': 'door', 'b-type': 'b-zip', 'b-pay': 'b-type', 'b-feats': 'b-pay', 'b-trade': 'b-feats', 'b-timeline': 'b-trade', 'b-recap': 'b-timeline' };
+    'b-zip': 'door', 'b-type': 'b-zip', 'b-pay': 'b-type', 'b-feats': 'b-pay', 'b-trade': 'b-feats', 'b-tradecar': 'b-trade', 'b-timeline': (ivAns.trade === 'yes' ? 'b-tradecar' : 'b-trade'), 'b-recap': 'b-timeline' };
   if(prev[ivStep]){ ivStep = prev[ivStep]; renderInterview(); }
 }
 /* Path A finish — the express lane. The ZIP lands on the profile,
@@ -8016,14 +8195,16 @@ function finishInterviewA(){
    exactly what the guide would have written. The stated budget
    then becomes this search's stated max (budgetSel), so the deck
    shops its visible 90%-floor band — the Garage budget itself
-   still never bands the deck. The trade answer is recorded as an
-   intent only; details stay in the Garage / deal flow. */
+   still never bands the deck. A "yes" trade answer carries the
+   vehicle details collected in the b-tradecar step — commitProfile
+   writes them into the same packet.trade store the Garage card,
+   the rough estimator and the deal packet already read. */
 function finishInterviewB(){
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: ivAns.zip, timeline: ivAns.timeline,
     structure: ivAns.structure, monthly: ivAns.monthly, down: ivAns.down, cash: ivAns.cash,
     trade: ivAns.trade === 'yes' ? 'yes' : 'no',
-    tradeCar: { ymm: '', vin: '', miles: '', owe: '', condition: '', cond: 'good' },
+    tradeCar: ivAns.trade === 'yes' ? ivAns.tradeCar : { ymm: '', vin: '', miles: '', owe: '', condition: '', cond: 'good' },
     prefType: ivAns.prefType, prefCond: ivAns.prefCond, prefFeats: ivAns.feats || [],
     prefExtColors: ivAns.extColors || [], prefIntColor: '' };
   commitProfile({
@@ -8031,7 +8212,7 @@ function finishInterviewB(){
     zip: ivAns.zip, timeline: ivAns.timeline,
     structure: ivAns.structure, monthly: ivAns.monthly, down: ivAns.down, cash: ivAns.cash,
     prefs: { type: ivAns.prefType, cond: ivAns.prefCond, feats: ivAns.feats || [] },
-    trade: ivAns.trade === 'yes', tradeCar: null
+    trade: ivAns.trade === 'yes', tradeCar: ivAns.trade === 'yes' ? ivAns.tradeCar : null
   });
   packet.tradeIntent = ivAns.trade;
   if(ivAns.trade === 'unsure'){
@@ -8074,6 +8255,314 @@ function paintPickChip(){
     rebuildDeck(false);
     paintPickChip();
   });
+})();
+
+/* ================= Talk to Moe — the Home bar (Dec 2, 2026) =================
+   A test feature, sitting alongside the interview. The shopper
+   types (or speaks, where the browser offers speech recognition)
+   what they want in their own words, right in the Home bar. An
+   ON-DEVICE parser — no API, no key, no cost — extracts only what
+   the app already understands: vehicle type, new / used /
+   certified, a budget (a total "under $35k" or a monthly
+   "$450/mo"), makes and models actually in the Piazza deck,
+   must-have features from the app's own feature set, colors (a
+   preference, or an exclusion when ruled out), and a 5-digit ZIP.
+   Moe reads back ONLY what he caught, as removable chips plus one
+   plain sentence, and names what he did NOT catch — the parser
+   never invents a criterion. "Show my cars" writes the criteria
+   into the SAME stores the interview and filters use (the #vtype
+   select, the stock / feature / color chip groups, budgetSel,
+   the "Anything else?" keyword + pick state, the packet ZIP) and
+   lands on Discover through readSearch + rebuildDeck. */
+var talkCrit = null;
+function talkNorm(s){ return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '; }
+function parseTalk(text){
+  var crit = { type:null, cond:null, max:null, monthly:null, make:'', model:'', feats:null, extColors:[], exclColors:[], zip:'' };
+  var raw = String(text || '');
+  var work = ' ' + raw.toLowerCase() + ' ';
+  /* A monthly is read first, so its dollars are never mistaken
+     for a total budget. */
+  var mm = work.match(/\$?\s*(\d[\d,]*)\s*(?:\/\s*mo\b|per\s+month|a\s+month|monthly)/);
+  if(mm){ crit.monthly = parseInt(mm[1].replace(/,/g, ''), 10); work = work.replace(mm[0], ' '); }
+  var bm = work.match(/\$\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/);
+  if(!bm) bm = work.match(/(?:under|below|less than|up to|max|budget(?:\s+of)?|around|about)\s+([\d,]+(?:\.\d+)?)\s*(k|grand)?\b/);
+  if(bm){
+    var v = parseFloat(bm[1].replace(/,/g, ''));
+    if(bm[2]) v *= 1000;
+    if(v >= 1000) crit.max = Math.round(v / 100) * 100;
+    work = work.replace(bm[0], ' ');
+  }
+  /* ZIP last, on what is left: a bare 5-digit budget ("under
+     35000") has already been claimed above, so the 5 digits that
+     remain can only be a ZIP. */
+  var zm = work.match(/(?:^|\D)(\d{5})(?:\D|$)/);
+  if(zm) crit.zip = zm[1];
+  if(/\bcertified\b/.test(work)) crit.cond = 'cpo';
+  else if(/\bused\b/.test(work)) crit.cond = 'used';
+  else if(/\bnew\b/.test(work)) crit.cond = 'new';
+  var typeRes = [[/\b(suv|crossover|sport utility)\b/, 'SUV'], [/\bsedan\b/, 'Sedan'], [/\b(truck|pickup|pick up)\b/, 'Truck'], [/\bcoupe\b/, 'Coupe'], [/\bconvertible\b/, 'Convertible'], [/\bhatchback\b/, 'Hatchback'], [/\b(minivan|van)\b/, 'Van'], [/\bwagon\b/, 'Wagon']];
+  for(var i = 0; i < typeRes.length; i++){ if(typeRes[i][0].test(work)){ crit.type = typeRes[i][1]; break; } }
+  var featRes = [[/heated seats?/, 'Heated Seats'], [/heated steering/, 'Heated Steering Wheel'], [/(cooled|ventilated) seats?/, 'Cooled Seats'], [/\bawd\b|all[\s-]wheel drive/, 'AWD'], [/carplay/, 'Apple CarPlay'], [/(3rd|third)[\s-]row/, '3rd Row'], [/(sunroof|moonroof)/, 'Sunroof']];
+  var feats = [];
+  featRes.forEach(function(p){ if(p[0].test(work) && feats.indexOf(p[1]) === -1) feats.push(p[1]); });
+  if(feats.length) crit.feats = feats;
+  /* Colors: ruled out first ("no black" is an exclusion), any
+     other mention is a preference — never a filter, either way. */
+  EXT_COLORS.forEach(function(cn){
+    var nm = cn.toLowerCase();
+    var excl = new RegExp('\\b(no|not|avoid|except|never)\\s+(a\\s+)?' + nm + '\\b');
+    if(excl.test(work)){ if(crit.exclColors.indexOf(cn) === -1) crit.exclColors.push(cn); return; }
+    var syn = nm === 'gray' ? '(gray|grey)' : nm;
+    if(new RegExp('\\b' + syn + '\\b').test(work) && crit.extColors.indexOf(cn) === -1) crit.extColors.push(cn);
+  });
+  /* Make / model: matched against the makes and models actually
+     in the deck (longest first), so Talk can never name a car
+     Moetiv does not have. A found model brings its make with it. */
+  var norm = talkNorm(raw);
+  var models = {}, makes = {};
+  try {
+    interviewPool().forEach(function(c){
+      if(c.model) models[c.model] = c.make;
+      if(c.make) makes[c.make] = true;
+    });
+  } catch(e){}
+  var modelNames = Object.keys(models).sort(function(a, b){ return b.length - a.length; });
+  for(var j = 0; j < modelNames.length; j++){
+    var mn = talkNorm(modelNames[j]).trim();
+    if(mn.length >= 3 && norm.indexOf(' ' + mn + ' ') > -1){ crit.model = modelNames[j]; crit.make = models[modelNames[j]]; break; }
+  }
+  if(!crit.model){
+    var makeNames = Object.keys(makes).sort(function(a, b){ return b.length - a.length; });
+    for(var k = 0; k < makeNames.length; k++){
+      var mk = talkNorm(makeNames[k]).trim();
+      if(mk.length >= 3 && norm.indexOf(' ' + mk + ' ') > -1){ crit.make = makeNames[k]; break; }
+    }
+  }
+  return crit;
+}
+/* A stated monthly turned into the car-price max it shops —
+   the interview's own money math (principalFor at the profile
+   APR over 60 months, the ZIP's tax estimate inside the price,
+   the 10%-down assumption), so Talk and Path B agree. */
+function talkMonthlyMax(monthly, zip){
+  var tax = null;
+  try { tax = taxForZip(zip || packet.zip || ''); } catch(e){ tax = null; }
+  var rate = tax ? tax.rate : 0;
+  var principal = principalFor(monthly, profileApr(), 60);
+  var price = principal / (0.9 + rate);
+  if(tax && tax.cap && price * rate > tax.cap) price = (principal - tax.cap) / 0.9;
+  if(!price || !isFinite(price)) return null;
+  return Math.floor(price / 100) * 100;
+}
+function talkChips(){
+  var c = talkCrit, out = [];
+  if(!c) return out;
+  if(c.cond) out.push({ key:'cond', label: c.cond === 'new' ? 'New' : (c.cond === 'cpo' ? 'Certified' : 'Used') });
+  if(c.type) out.push({ key:'type', label: c.type });
+  if(c.make || c.model) out.push({ key:'makemodel', label: (c.make + ' ' + c.model).trim() });
+  if(c.max != null) out.push({ key:'max', label: 'Up to ' + money(c.max) });
+  if(c.monthly != null) out.push({ key:'monthly', label: '$' + c.monthly.toLocaleString('en-US') + '/mo' });
+  (c.feats || []).forEach(function(f){ out.push({ key:'feat:' + f, label: f }); });
+  c.extColors.forEach(function(cn){ out.push({ key:'ext:' + cn, label: 'Prefers ' + cn.toLowerCase() }); });
+  c.exclColors.forEach(function(cn){ out.push({ key:'excl:' + cn, label: 'No ' + cn.toLowerCase() }); });
+  if(c.zip) out.push({ key:'zip', label: 'Near ' + c.zip });
+  return out;
+}
+/* Moe's one-line read-back — built ONLY from what was caught. */
+function talkSentence(){
+  var c = talkCrit, parts = [];
+  var car = '';
+  if(c.cond === 'new') car = 'New ';
+  else if(c.cond === 'used') car = 'Used ';
+  else if(c.cond === 'cpo') car = 'Certified ';
+  if(c.make || c.model) car += (c.make + ' ' + c.model).trim();
+  else if(c.type) car += c.type + (c.cond ? '' : 's');
+  else car += 'cars';
+  parts.push(car);
+  if(c.max != null) parts.push('up to ' + money(c.max));
+  if(c.monthly != null) parts.push('around $' + c.monthly.toLocaleString('en-US') + '/mo');
+  if(c.feats && c.feats.length) parts.push('with ' + c.feats.map(function(f){ return f === 'AWD' ? 'AWD' : f.toLowerCase(); }).join(', '));
+  if(c.extColors.length) parts.push(c.extColors.join(' or ').toLowerCase() + ' if I can find it');
+  if(c.exclColors.length) parts.push('no ' + c.exclColors.join(' or ').toLowerCase());
+  if(c.zip) parts.push('near ' + c.zip);
+  var line = parts.join(', ');
+  return line.charAt(0).toUpperCase() + line.slice(1) + '.';
+}
+/* The honest half of the read-back: what Moe did NOT catch,
+   named — never papered over with an invented criterion. */
+function talkMissed(){
+  var c = talkCrit, missed = [];
+  if(c.max == null && c.monthly == null) missed.push('a budget');
+  if(!c.type && !c.model) missed.push('a vehicle type');
+  if(!c.cond) missed.push('new or used');
+  if(!missed.length) return 'That&rsquo;s everything I need &mdash; tap Show my cars.';
+  if(missed.length === 3) return 'I didn&rsquo;t catch a budget, a vehicle type, or new vs. used &mdash; that&rsquo;s alright: tap Show my cars and I&rsquo;ll work with what I&rsquo;ve got, or add it in the field above.';
+  return 'I didn&rsquo;t catch ' + missed.join(' or ') + ' &mdash; everything else is set.';
+}
+function renderTalk(){
+  var bubble = $('talkBubble'), chipsBox = $('talkChips'), missed = $('talkMissed');
+  if(!bubble || !talkCrit) return;
+  var chips = talkChips();
+  if(!chips.length){
+    bubble.innerHTML = 'Hmm &mdash; I didn&rsquo;t catch anything I can search on there. Try naming a type (&ldquo;SUV&rdquo;), a budget (&ldquo;under $35k&rdquo;), new or used, a make, or a must-have like heated seats.';
+    if(chipsBox) chipsBox.innerHTML = '';
+    if(missed) missed.innerHTML = '';
+    return;
+  }
+  bubble.innerHTML = 'Here&rsquo;s what I heard &mdash; check me:<br><b>' + esc(talkSentence()) + '</b>';
+  if(chipsBox){
+    chipsBox.innerHTML = chips.map(function(ch){
+      return '<button type="button" class="talk-chip" data-talk-key="' + esc(ch.key) + '">' + esc(ch.label) + '<span class="tx" aria-hidden="true">✕</span></button>';
+    }).join('');
+    chipsBox.querySelectorAll('[data-talk-key]').forEach(function(b){
+      b.addEventListener('click', function(){ talkDrop(b.getAttribute('data-talk-key')); renderTalk(); });
+    });
+  }
+  if(missed) missed.innerHTML = talkMissed();
+}
+function talkDrop(key){
+  var c = talkCrit; if(!c) return;
+  if(key === 'cond') c.cond = null;
+  else if(key === 'type') c.type = null;
+  else if(key === 'max') c.max = null;
+  else if(key === 'monthly') c.monthly = null;
+  else if(key === 'makemodel'){ c.make = ''; c.model = ''; }
+  else if(key === 'zip') c.zip = '';
+  else if(key.indexOf('feat:') === 0){ var f = key.slice(5); c.feats = (c.feats || []).filter(function(x){ return x !== f; }); if(!c.feats.length) c.feats = null; }
+  else if(key.indexOf('ext:') === 0){ var e1 = key.slice(4); c.extColors = c.extColors.filter(function(x){ return x !== e1; }); }
+  else if(key.indexOf('excl:') === 0){ var e2 = key.slice(5); c.exclColors = c.exclColors.filter(function(x){ return x !== e2; }); }
+}
+function openTalk(text){
+  talkCrit = parseTalk(text);
+  var si = $('talkSheetInput'); if(si) si.value = text || '';
+  renderTalk();
+  $('talkSheet').hidden = false;
+}
+function closeTalk(){ var s = $('talkSheet'); if(s) s.hidden = true; }
+/* "Show my cars": the caught criteria land in the same stores
+   the interview and the filters write — then the ordinary
+   readSearch + rebuildDeck path builds the deck, stated-max
+   90%-floor band and all. Anything not caught is left exactly
+   as it stands. */
+function applyTalk(){
+  var c = talkCrit; if(!c) return;
+  if(c.type){ var vt = $('vtype'); if(vt) vt.value = c.type; }
+  if(c.cond){
+    document.querySelectorAll('#stockChips .chip').forEach(function(ch){
+      ch.setAttribute('aria-pressed', ch.getAttribute('data-stock') === c.cond ? 'true' : 'false');
+    });
+  }
+  if(c.feats){
+    document.querySelectorAll('#featChips .chip').forEach(function(ch){
+      ch.setAttribute('aria-pressed', c.feats.indexOf(ch.getAttribute('data-feat')) > -1 ? 'true' : 'false');
+    });
+  }
+  if(c.extColors.length) setExtColorChips(c.extColors);
+  search.exclColors = c.exclColors.slice();
+  if(c.max != null){ setBudget(true, null); setBudget(false, c.max); }
+  else if(c.monthly != null){
+    var mx = talkMonthlyMax(c.monthly, c.zip);
+    if(mx != null){ setBudget(true, null); setBudget(false, mx); }
+  }
+  if(c.model){
+    pickSel = { make: c.make, model: c.model, year: null };
+    pickYearSel = null;
+    var ai = $('anything'); if(ai) ai.value = (c.make + ' ' + c.model).trim();
+    var ds = $('deskSearch'); if(ds) ds.value = (c.make + ' ' + c.model).trim();
+  } else if(c.make){
+    pickSel = null; pickYearSel = null;
+    var ai2 = $('anything'); if(ai2) ai2.value = c.make;
+    var ds2 = $('deskSearch'); if(ds2) ds2.value = c.make;
+  }
+  if(c.zip){
+    packet.zip = c.zip;
+    var zi = $('zip'); if(zi) zi.value = c.zip;
+    persistPacket();
+  }
+  /* Type + condition + features all stated in the shopper's own
+     words IS the preferences answer — record it, so a completed
+     profile is not re-asked for what it just said. */
+  if(c.type && c.cond && c.feats) markPrefsAnswered();
+  closeTalk();
+  try { syncHomeCols(); } catch(e){}
+  try { readSearch(); } catch(e){}
+  rebuildDeck(true);
+  paintProfileGate();
+  go('discover');
+}
+(function(){
+  var bar = $('talkBar'), inp = $('talkInput');
+  if(bar && inp){
+    bar.addEventListener('submit', function(e){
+      e.preventDefault();
+      var t = inp.value.trim();
+      if(!t){ inp.focus(); return; }
+      openTalk(t);
+    });
+  }
+  /* The bar's companion line: the interview, opened only when
+     the shopper taps it — never on its own. */
+  var ivl = $('talkIvLine');
+  if(ivl) ivl.addEventListener('click', function(){
+    if(profileComplete()){ startWithMoe(); } else { openInterview(); }
+  });
+  var field = $('talkField'), sinp = $('talkSheetInput');
+  if(field && sinp){
+    field.addEventListener('submit', function(e){
+      e.preventDefault();
+      var t = sinp.value.trim();
+      if(!t){ sinp.focus(); return; }
+      talkCrit = parseTalk(t);
+      renderTalk();
+    });
+  }
+  var ex = $('talkExamples');
+  if(ex && sinp) ex.querySelectorAll('[data-talk-ex]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = b.getAttribute('data-talk-ex');
+      sinp.value = t;
+      talkCrit = parseTalk(t);
+      renderTalk();
+    });
+  });
+  var show = $('talkShow');
+  if(show) show.addEventListener('click', applyTalk);
+  var cl = $('talkClose');
+  if(cl) cl.addEventListener('click', closeTalk);
+  var bd = $('talkBackdrop');
+  if(bd) bd.addEventListener('click', closeTalk);
+  /* Voice: the browser's own speech recognition, only where it
+     exists — otherwise the mics stay hidden and typing rules.
+     Nothing is recorded or sent anywhere; the browser hands the
+     app a transcript and the on-device parser takes it from
+     there. */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(SR){
+    [['talkMic', 'talkInput', true], ['talkSheetMic', 'talkSheetInput', false]].forEach(function(cfg){
+      var btn = $(cfg[0]), target = $(cfg[1]);
+      if(!btn || !target) return;
+      btn.hidden = false;
+      btn.addEventListener('click', function(){
+        var rec;
+        try { rec = new SR(); } catch(e){ return; }
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        btn.classList.add('listening');
+        rec.onresult = function(ev){
+          var t = '';
+          try { t = ev.results[0][0].transcript || ''; } catch(e){}
+          if(t){
+            target.value = t;
+            if(cfg[2]) openTalk(t);
+            else { talkCrit = parseTalk(t); renderTalk(); }
+          }
+        };
+        rec.onend = function(){ btn.classList.remove('listening'); };
+        rec.onerror = function(){ btn.classList.remove('listening'); };
+        try { rec.start(); } catch(e){ btn.classList.remove('listening'); }
+      });
+    });
+  }
 })();
 var FICONS = {
   awd: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 6h7.2M8.4 18h7.2M6 8.4v7.2M18 8.4v7.2"/></svg>',
@@ -11974,27 +12463,12 @@ try { paintStyleCounts(); } catch(e){}
 renderYou();
 /* First launch with no profile and no earlier skip: Moe pops up on
    his own and starts the profile conversation. A skip is final —
-   the guide never auto-opens again; the only follow-up is ONE
-   gentle reminder, written into the small Home prompt on a later
-   launch, and after that the prompt just sits there quietly.
-   TEST MODE (GUIDE_EVERY_LAUNCH_TEST, see "Profile first"): the
-   final-skip rule and the reminder are suspended — profileSkipped()
-   is false at every launch until a skip happens in that session,
-   so the reminder block below never fires and the guide below
-   auto-opens on every launch with no completed profile. */
+   the guide never auto-opens again, and there is no reminder:
+   nothing on any later launch pushes a skipped shopper back
+   toward setup (Dec 2, 2026). */
 try {
   var launchN = +(localStorage.getItem('motiv_launches_v1') || 0) + 1;
   localStorage.setItem('motiv_launches_v1', String(launchN));
-  if(profileSkipped() && !profileComplete()){
-    var skRec = null;
-    try { skRec = JSON.parse(localStorage.getItem('motiv_profile_skip_v1') || 'null'); } catch(e){}
-    if(skRec && !skRec.reminded && launchN > (skRec.atLaunch || 0)){
-      skRec.reminded = true;
-      try { localStorage.setItem('motiv_profile_skip_v1', JSON.stringify(skRec)); } catch(e){}
-      var pt = $('profilePromptText');
-      if(pt) pt.innerHTML = 'Still just browsing? <b>Set up your profile</b> anytime and I&rsquo;ll personalize your matches. &mdash; Moe';
-    }
-  }
   if(!profileComplete() && !profileSkipped()){
     setTimeout(function(){ try { openMoeGuide(); } catch(e){} }, 550);
   }
