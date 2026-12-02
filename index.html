@@ -2603,6 +2603,133 @@
     #view-home .dh-picks{grid-column-end:13;}
     #view-home .dh-quick{grid-area:7/1/8/13;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;}
     #view-home .dh-how{grid-row:8;padding:18px;gap:10px;}
+  /* ---------- Desktop layout repair (Dec 2, 2026) ----------
+     Second desktop pass, from a screen-by-screen audit at 1440px
+     (Jon: "the desktop version is trash"). The Nov 27 desktop layer
+     composed most screens, but several rules from the later phone
+     passes quietly broke it, and Home — the first impression — had
+     its own defects. Everything in this block is min-width:1024px
+     only; the phone app below that width is byte-for-byte the
+     layout it was. Findings fixed here:
+     HOME — the hero photo was painted 100% 100% (stretched to the
+       layer, squashing the car at common window ratios), a 25px
+       white sliver sat between the nav and the photo, and the page
+       footer landed ON the photo's dark road (its line unreadable)
+       with a photo sliver between the Explore band and the footer.
+     DISCOVER — the deck kept a fixed 608px stage while the phone
+       "tall cards" pass made the card photo-sized (~655px), so the
+       card overflowed its stage and the behind card's dealer line
+       and price poked out half-clipped under the front card. The
+       deck also had NO click controls at desktop sizes — drag or
+       nothing. Both fixed below (natural-height stage, fixed photo
+       height, Pass / Save / position row under the deck).
+     PICKS — the phone header still rendered (stray back arrow at
+       the viewport edge), and the picks card collapsed/inverted
+       the same way as Discover's: info at the top, a giant blank
+       photo area, the price clipped by the photo counter badge.
+     SAVED — phone rows stretched to 940px with a thumbnail and a
+       full-width ask button; the screen was left-anchored with a
+       void on the right at wide widths.
+     COMPARE — columns stretched to whatever count was selected
+       (one car = half the page, the add box = the whole page) and
+       the spec table's columns never lined up with the cars.
+     GARAGE — "Your Garage" printed twice (side nav + page head)
+       and the two-column grid left a dead void under the short
+       ZIP card; the screen was left-anchored like Saved.
+     INTERVIEW — completable by mouse, but a phone sheet: a 600px
+       card stretched to nearly full viewport height with
+       single-column lists. The lists go two-column and the two
+       opening paths sit side by side at desktop sizes. */
+  .desk-actions{display:none;}
+  @media (min-width:1024px){
+    /* ----- Home ----- */
+    /* The desktop photo (1290x728, car on the right) paints COVER,
+       positioned to keep the car in frame — never stretched. The
+       25px top shift is a phone-photo seam fix; on desktop the
+       photo starts flush under the nav. */
+    #view-home .home-bg-photo{top:0;bottom:0;background-size:cover;background-position:68% 42%;}
+    /* The footer joins the Explore section's white band: same
+       full-bleed white treatment, and no top margin, so no sliver
+       of photo can show between the tiles and the footer — the
+       footer text never sits on the road photo again. */
+    #view-home .sitefoot{margin-top:0;padding:26px 4px 8px;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax -100vmax);}
+
+    /* ----- Discover: deck stage + click controls ----- */
+    /* The deck takes the front card's natural height again; the
+       photo area is a fixed stage height (the photo shown WHOLE,
+       contain, on the card's white — the same rule the phone cap
+       uses) so front and behind cards are the same height and the
+       behind card peeks cleanly below, nothing half-clipped. */
+    #view-discover .deck{height:auto;max-height:none;}
+    #view-discover .photowrap{height:352px;aspect-ratio:auto;}
+    #view-discover .scar img.photo{object-fit:contain;}
+    /* Pass / position / Save under the deck — the mouse affordance
+       the deck never had on desktop. Same doSwipe path as a drag:
+       right saves, left passes, with the fly-out animation. */
+    #view-discover .desk-actions{grid-column:2;display:flex;align-items:center;justify-content:space-between;max-width:660px;width:100%;margin:12px auto 0;padding:0 6px;}
+    #view-discover .desk-actions[hidden]{display:none;}
+    .dact{display:inline-flex;align-items:center;gap:9px;border:1.5px solid #d7e5f1;background:#fff;border-radius:999px;padding:11px 22px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;min-height:48px;box-shadow:0 6px 16px rgba(16,34,50,.07);}
+    .dact:hover{border-color:#9fc6e8;}
+    .dact:active{transform:scale(.97);}
+    .dact .dact-ic{font-size:16px;line-height:1;}
+    .dact-pass .dact-ic{color:#e5484d;}
+    .dact-save{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(1,129,236,.30);}
+    .dact-save .dact-ic{color:#fff;}
+    .desk-prog{font-size:13.5px;font-weight:700;color:var(--muted);}
+    /* The detail panel now opens ABOVE the matches grid (it used
+       to render below every card in the deck — hundreds of cars of
+       scrolling away from the click). */
+    .desk-detail{margin-top:4px;margin-bottom:28px;}
+
+    /* ----- Moe's Picks ----- */
+    #view-picks .whead{display:none;}
+    #view-picks .wbody{max-width:920px;padding-top:26px;}
+    #view-picks .deck{height:auto;max-height:none;}
+    #view-picks .scar{position:relative;height:auto;}
+    #view-picks .scar.behind{position:absolute;inset:0;height:auto;}
+    #view-picks .photowrap{height:320px;aspect-ratio:auto;width:100%;flex:none;}
+    #view-picks .scar img.photo{position:absolute;inset:0;height:100%;object-fit:contain;}
+    #view-picks .picks-hint{padding-bottom:26px;}
+
+    /* ----- Interview (Moe guide) ----- */
+    .moeguide-card{max-width:780px;width:calc(100% - 64px);}
+    .moeguide .ivdoor-wrap{flex-direction:row;}
+    .moeguide .ivdoor-wrap .ivdoor{flex:1;}
+    .moeguide .ivlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    /* The swipe tutorial card shrinks to its content on desktop —
+       it was an 880px sheet of mostly empty space. */
+    .swipetour .moesheet-card{max-width:660px;padding:30px 38px 26px;}
+
+    /* ----- Saved ----- */
+    #view-saved.active{justify-content:center;}
+    #view-saved .savecard{padding:14px;align-items:center;}
+    #view-saved .savecard img{width:200px;height:148px;}
+    #view-saved .savecard .nophoto{width:200px;height:148px;}
+    #view-saved .savecard .sn{font-size:16.5px;}
+    #view-saved .savecard .sp{font-size:17px;margin-top:3px;}
+    #view-saved .savecard .askbtn{width:auto;display:inline-block;padding:12px 22px;}
+
+    /* ----- Compare ----- */
+    /* The spec table shares the cars' column geometry: a 190px
+       label column (the cars row carries a matching spacer) and
+       three equal value columns, padded by the renderer when
+       fewer than three cars are in. */
+    .desk-compare table.cmp{table-layout:fixed;}
+    .desk-compare table.cmp th{width:190px;}
+    .desk-compare table.cmp td{width:auto;}
+    .dcmp-empty-slot{border:2px dashed #e3edf5;border-radius:16px;}
+
+    /* ----- Your Garage ----- */
+    /* One "Your Garage" heading (the page head keeps it; the side
+       nav's duplicate goes), the screen centers like the others,
+       and the profile cards flow as two balanced columns instead
+       of a rigid grid — no dead void under the short cards. */
+    .desk-garage-nav h3{display:none;}
+    .desk-garage-nav{padding-top:32px;}
+    #view-more.active{justify-content:center;}
+    #youProfile{display:block;columns:2;column-gap:14px;}
+    #youProfile .ycard{break-inside:avoid;margin-bottom:14px;}
+    #youProfile #youFitCars{column-span:all;}
   }
 
 </style>
@@ -2877,6 +3004,16 @@
         <div class="pickchip-row" id="pickChipRow" hidden><span class="pickchip-label">Showing</span><button class="pickchip" id="pickChip" type="button" aria-label="Remove this make and model pick and show everything"><span id="pickChipText"></span><span class="pickchip-x" aria-hidden="true">✕</span></button></div>
       </div>
       <div class="deck" id="deck"></div>
+      <!-- Desktop deck controls (Dec 2, 2026): Pass / Save click
+           affordances + position counter under the deck, wide
+           screens only (display:none below 1024px, and the desktop
+           script keeps the row hidden unless a live deck is up).
+           They call the same doSwipe a drag does. -->
+      <div class="desk-actions" id="deskActions" hidden>
+        <button class="dact dact-pass" id="deskPassBtn" type="button" aria-label="Pass on this car"><span class="dact-ic" aria-hidden="true">✕</span>Pass</button>
+        <div class="desk-prog" id="deskProg" aria-live="polite"></div>
+        <button class="dact dact-save" id="deskSaveBtn" type="button" aria-label="Save this car"><span class="dact-ic" aria-hidden="true">♥</span>Save</button>
+      </div>
       <div class="empty" id="deckEmpty" style="display:none;">
         <h3 id="emptyTitle">You&rsquo;ve seen them all</h3>
         <p id="emptyText">That&rsquo;s every car in this deck. Check your matches in Saved, compare your favorites, or widen the search.</p>
@@ -2897,8 +3034,8 @@
             </select>
           </label>
         </div>
-        <div class="desk-grid" id="deskGrid"></div>
         <div class="desk-detail" id="deskDetail" hidden></div>
+        <div class="desk-grid" id="deskGrid"></div>
       </div>
     </div>
     <button class="ins-strip" id="discInsights" type="button" aria-label="Moe&rsquo;s Insights — open on the You page">
@@ -3090,7 +3227,7 @@
       <p>Moetiv is a vehicle discovery platform: it helps you find cars and, if you ask, reach out to a dealer. Moetiv is <b>not</b> a dealership, not a broker, and not a lender. We don&rsquo;t own or sell the cars shown, and we don&rsquo;t finance purchases.</p>
 
       <h3>Listings can change or be wrong</h3>
-      <p>Prices, mileage, photos, and availability come from the dealers themselves and from listing sources such as Piazza Auto Group and CarGurus. They can change at any time and can sometimes be wrong. Always verify the price, the car, and its availability with the dealer before you buy.</p>
+      <p>Prices, mileage, photos, and availability come from the dealers themselves and from listing sources such as Piazza Auto Group. They can change at any time and can sometimes be wrong. Always verify the price, the car, and its availability with the dealer before you buy.</p>
 
       <h3>What Moe can and can&rsquo;t do</h3>
       <p>Moe, the AI agent, can ask a dealer for their best out-the-door price, monthly payment, trade-in appraisal, and availability. Moe cannot guarantee a price, a reply from the dealer, a trade-in value, or that a car is still available. Any number a dealer sends back is the dealer&rsquo;s offer, not Moetiv&rsquo;s promise.</p>
@@ -3332,16 +3469,15 @@
 <script>
 /* =====================================================================
    MOTIV — inventory layer
-   Live search runs through the app's own same-origin server endpoint
-   (/api/search) by default: deployed on Vercel, the server holds the
-   API.SH key and proxies CarGurus, so no key or server URL is ever
-   entered in the app. When no server answers (e.g. the static Muse
-   preview), the deck falls back to the verified snapshot below.
-   All requests go to the app's own same-origin endpoints only —
-   there is no way to point search or deal outreach at another
-   origin or to call API.SH directly from the browser.
+   PIAZZA-ONLY (Jon's decision, Dec 2, 2026): the deck is built only
+   from the baked Piazza Auto Group snapshot plus the verified seed
+   cars below — for every profile state, ZIP or no ZIP. There is no
+   live search: the app never calls /api/search or any CarGurus /
+   API.SH endpoint, and the shopper's ZIP and filters never leave
+   the device for search. (The app's only same-origin calls are the
+   anonymous swipe/save event counts and deal outreach, both pinned
+   to the app's own origin — see apiUrl.)
    ===================================================================== */
-var MOTIV_FEED = { provider: 'apish', zip: '19090', distance: 50, pageSize: 24 };
 
 /* ---- Verified seed deck: checked Wed Nov 25, 2026, 12:57pm ET on
         landroverwillowgrove.com — InStock VDPs only. Prices/VINs/links real.
@@ -3386,7 +3522,7 @@ var PIAZZA = window.__MOETIV_PIAZZA || [];
 /* ================= State ================= */
 var state = {
   view:'home', deck:[], idx:0, history:[], saved:{}, savedOrder:[],
-  compare:[], liveMode:false,
+  compare:[],
   taste:{ swipes:0, likedSegments:[] },
   similarOf:null,
   segmentOf:null,
@@ -3500,10 +3636,6 @@ function go(view){
     try { readSearch(); } catch(e){}
     if(state._keepDeckOnce){ state._keepDeckOnce = false; state.deckSig = searchSig(); }
     else if(searchSig() !== state.deckSig) rebuildDeck(false);
-    /* Opening Discover while a live fetch is still in flight and
-       no deck exists yet: paint the loading state instead of the
-       static empty state — the cars are coming, not gone. */
-    if(!state.deck.length && state._liveLoading) renderDeck();
     /* The Garage → Discover budget link, said out loud once per
        budget (the slider handler re-arms it when the budget
        changes) — never a silent filter change. When the shopper
@@ -4140,7 +4272,6 @@ function readSearch(){
     if(search.anything.toLowerCase() !== pkWant){ pickSel = null; pickYearSel = null; }
   }
   search.pickYear = (typeof pickYearSel !== 'undefined' && pickYearSel) ? pickYearSel : null;
-  MOTIV_FEED.zip = search.zip; MOTIV_FEED.distance = search.dist;
 }
 $('findBtn').addEventListener('click', function(){
   if(!profileComplete() && !profileSkipped()){
@@ -4306,7 +4437,7 @@ function normBodyType(bt){
    no snapshot car carries (e.g. "premium sound") can't be tested
    locally; when NONE of the keyword can apply, keywordMatch reports
    any:true with no tokens and buildSeedDeck flags it
-   (state.kwLiveOnly) so renderDeck says out loud that the keyword
+   (state.kwNotApplied) so renderDeck says out loud that the keyword
    was not applied, instead of silently showing other brands. Live
    decks skip this entirely — the API already applied the keyword. */
 var _kwCache = { text: null, tokens: [], any: false };
@@ -4333,11 +4464,8 @@ function carKwText(car){ return ((car.make || '') + ' ' + (car.model || '') + ' 
    stated colour into the canonical set the preference chips use;
    an unstated or unrecognized colour is null = unknown, and
    unknown never matches a colour preference, never counts as an
-   excluded colour, and is never guessed. The live feed maps the
-   same field (mapListing reads exterior_color), so this works on
-   live cars exactly as on the snapshot. Interior colour: the
-   snapshot carries none at all and the live mapper only carries
-   it when the listing itself returns interior_color — so it can
+   excluded colour, and is never guessed. Interior colour: the
+   snapshot carries none at all — so it can
    be displayed and used as a whisper of a Picks tiebreak, never
    as a filter, and never invented. */
 var EXT_COLORS = ['White','Black','Silver','Gray','Blue','Red','Brown','Green','Orange','Yellow','Gold','Purple','Beige'];
@@ -4405,11 +4533,9 @@ function setIntColorChips(v){
    new / certified / used label) and the verified Willow Grove seed
    cars (source 'verified') — are trusted as baked: a used 2026
    Piazza car with 300 miles is Used, and no proxy may relabel it.
-   Live cars carry no trustworthy condition upstream, so for them
-   alone the year + mileage proxy applies (a car counts as New when
-   it is a 2025-or-newer model year with under 500 miles — the exact
-   proxy mapListing applies to live results as stMapped), with the
-   baked label as the fallback. */
+   Cars without a baked label get the year + mileage proxy (a car
+   counts as New when it is a 2025-or-newer model year with under
+   500 miles), with the baked label as the fallback. */
 function stockTypeOf(car){
   if(!car) return 'used';
   if(car.source === 'piazza' || car.source === 'verified') return car.stockType || 'used';
@@ -4428,22 +4554,15 @@ function baseScore(car){
   if(search.fuelType && normFuel(car) !== search.fuelType) return -1;
   if(search.minMpg!=null && !(typeof car.fuelEconomy==='number' && car.fuelEconomy >= search.minMpg)) return -1;
   if(search.dist!=null){
-    if(state.liveMode){
-      /* Live cars carry the feed's own distance from the shopper's
-         ZIP (dealer.distance_miles, mapped onto dealer.distanceMiles)
-         — enforce the radius client-side too: the feed can return
-         cars beyond the requested radius. A live car with no stated
-         distance keeps the API's server-side radius as its only
-         distance test; it is never dropped for an unstated number. */
-      var dd = car.dealer && car.dealer.distanceMiles;
-      if(dd!=null && dd > search.dist) return -1;
-    } else if(search.zip==='19090'){
+    if(search.zip==='19090'){
       var cd = carDist(car);
       if(cd!=null && cd > search.dist) return -1;
-      /* Snapshot only: a dealer city with no mapped distance was never
-         distance-tested, so it doesn't get to pass silently. A snapshot
-         ZIP other than 19090 can't be distance-tested at all — that is
-         flagged on screen instead (state.zipUntested in buildSeedDeck). */
+      /* A dealer city with no mapped distance was never
+         distance-tested, so it doesn't get to pass silently. A
+         ZIP other than 19090 can't be distance-tested at all
+         (the Piazza listings' distances are all measured from
+         19090) — that is flagged on screen instead
+         (state.zipUntested in buildSeedDeck). */
       if(cd==null) return -1;
     }
   }
@@ -4451,7 +4570,7 @@ function baseScore(car){
   if(search.type && bt!==search.type) return -1;
   /* "Anything else?" keyword — snapshot decks only, and never while
      an Explore by Style deck is being ordered (styleLabel set). */
-  if(!state.liveMode && !styleLabel){
+  if(!styleLabel){
     var kw = keywordMatch();
     if(kw.tokens.length){
       var kt = carKwText(car), kwHit = false;
@@ -4839,7 +4958,7 @@ function updateMatchesCard(){
      deck is the Dec 2, 2026 snapshot. Live results name the
      source only. */
   var srcEl = $('matchesSrc');
-  if(srcEl) srcEl.textContent = state.liveMode ? 'Live listings via CarGurus' : 'Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
+  if(srcEl) srcEl.textContent = 'Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
   /* Similar-cars / same-segment view: the header names what this
      deck is and offers the way back to the full filtered deck. The
      count above is state.deck.length either way — in a compare
@@ -5662,7 +5781,7 @@ function noMatchText(){
   else if(search.min != null) bits.push('over ' + money(search.min));
   if(search.stockType) bits.push(search.stockType === 'new' ? 'New' : search.stockType === 'used' ? 'Used' : 'Certified');
   (search.exclColors || []).forEach(function(cn){ bits.push('no ' + cn.toLowerCase()); });
-  var where = state.liveMode ? 'the live results for your ZIP' : 'the current ' + pool.length + '-car snapshot';
+  var where = 'the current ' + pool.length + '-car Piazza snapshot';
   return 'Nothing in ' + where + ' matches ' + (bits.length ? bits.join(' \u00B7 ') : 'this search') + '. ' + noMatchAdvice();
 }
 /* The same VIN twice in the pool (a car pulled into both the
@@ -5699,7 +5818,7 @@ function diversifyDeck(deck){
 }
 function buildSeedDeck(applyFilters){
   styleLabel = ''; state.similarOf = null; state.segmentOf = null;
-  state.liveMode = false; state._liveLoading = false; state.livePaging = null; state.widened = ''; state.exactCount = 0; state.noMatch = false; relaxedFeats = [];
+  state.widened = ''; state.exactCount = 0; state.noMatch = false; relaxedFeats = [];
   var pool = allPool();
   /* The pool this deck is filtered from, kept so the honest
      "No matches" breakdown counts against the same cars the
@@ -5714,7 +5833,7 @@ function buildSeedDeck(applyFilters){
      search), and a distance radius around a ZIP the snapshot can't
      measure from (its distances are all from 19090). */
   var kw = keywordMatch();
-  state.kwLiveOnly = !!(kw.any && !kw.tokens.length);
+  state.kwNotApplied = !!(kw.any && !kw.tokens.length);
   state._kwKey = search.anything || '';
   state.zipUntested = !!(search.dist != null && search.zip && search.zip !== '19090');
   state._zipKey = (search.zip || '') + '|' + search.dist;
@@ -5731,7 +5850,7 @@ function buildSeedDeck(applyFilters){
 }
 function deckLabelFor(car){
   if(!car) return '';
-  return car.source==='live' ? 'CarGurus via API.SH — snapshot checked Nov 25, 2026' : 'Land Rover Willow Grove — verified Nov 25, 2026';
+  return 'Land Rover Willow Grove — verified Nov 25, 2026';
 }
 
 /* ================= Similar cars (from Saved) =================
@@ -5753,7 +5872,6 @@ function similarDeck(anchorCar){
   if(!anchorCar) return;
   var anchor = simSnapshot(anchorCar);
   styleLabel = '';
-  state.liveMode = false;
   var pool = filterPool(allPool());
   var sims = dedupeDeck(pool.filter(function(c){ return isSimilarTo(anchor, c); }));
   sims.sort(function(a, b){
@@ -5801,7 +5919,6 @@ function segmentDeck(anchorCar){
   var seg = carSegment(anchorCar);
   if(!seg) return;
   styleLabel = '';
-  state.liveMode = false;
   var pool = filterPool(allPool());
   var cars = dedupeDeck(pool.filter(function(c){
     return c.id !== anchorCar.id && segmentKeyFor(c) === seg.key;
@@ -5827,428 +5944,11 @@ function segmentDeck(anchorCar){
   }
 }
 
-/* ================= Live-first search (Nov 30, 2026) =================
-   With a profile ZIP on file, the deck is LIVE results from
-   /api/search for that ZIP — the Nov 25 snapshot is fallback ONLY:
-   no ZIP on file, the live request fails, or it returns zero usable
-   cars. Credit discipline: page 1 (up to 24 cars) is fetched up
-   front — one API.SH credit per distinct search. Pages 2 and 3 are
-   LAZY (see the pagination block below): fetched only when the
-   shopper swipes down to the last few cards, appended behind the
-   current card, never up front — so a casual search costs 1 credit
-   and the most engaged swipe session costs 3. The cap is 3 pages /
-   72 cars PER SEARCH (per ZIP + filters); a new search starts
-   fresh. The session cache is keyed by the exact request, pages
-   included: every page is fetched at most once per search, so
-   repeats and re-opens cost 0 calls. When the last page is in and
-   swiped through, the deck ends honestly — no snapshot cars are
-   ever appended to a live deck. */
-var liveCache = {};     /* live request sig -> { pool, pages, done,
-                           failed }: the deduped mapped live pool
-                           accumulated across every page fetched for
-                           that search, how many pages are in, and
-                           whether the feed has no more pages for it
-                           (or a page fetch already failed) */
-var liveInflight = {};  /* live request sig (page 1) or sig#page ->
-                           true while that fetch runs */
-var liveGen = 0;        /* fetch generation: a stale response (an older
-                           search resolving after a newer one started)
-                           never overwrites the newer deck */
-var LIVE_MAX_PAGES = 3;   /* 3 pages x 24 = the 72-car cap per search */
-var LIVE_PREFETCH_AT = 5; /* fetch the next page when this many cards
-                             (or fewer) remain unswiped in the deck */
-var LIVE_FETCH_TIMEOUT_MS = 12000; /* a live page fetch that hasn't
-                             answered in 12s is treated as failed:
-                             page 1 falls back to the snapshot (Moe
-                             says so), a lazy page ends the deck
-                             honestly — a hung API.SH request never
-                             leaves a tap waiting on the network */
-/* The ZIP on file: the profile ZIP from Moe's guide / the Garage.
-   A typed filter-box ZIP is not "on file" — without a profile ZIP
-   the app falls back to the snapshot, honestly disclosed. */
-function liveZipOnFile(){
-  var z = '';
-  try { z = profileZip(); } catch(e){ z = ''; }
-  return /^\d{5}$/.test(z) ? z : '';
-}
-/* The exact live request a deck rebuild would send — ZIP plus every
-   filter the API receives. Two rebuilds with the same string are the
-   same search, so the second reuses the cached live pool. Filters
-   the API never sees (features, colours, MPG) are NOT in this key:
-   they are re-applied client-side by filterPool on the cached pool. */
-function liveRequestSig(){
-  return [liveZipOnFile(), MOTIV_FEED.distance, search.min, search.max, search.type, search.stockType,
-    search.transmission, search.fuelType, search.anything].join('|');
-}
-/* Build a deck from an already-fetched live pool (cached or fresh):
-   the same filterPool / sort / diversify as a fresh live fetch, so
-   a cached deck and a fresh deck are built by the same code. */
-function buildLiveDeck(pool, fromSearch, sig){
-  state.liveMode = true;
-  /* (Re)arm lazy pagination for this deck from the search's cache
-     entry: pages already fetched for this exact search are reused,
-     so rebuilding the same search never re-spends a credit, and
-     the 3-page cap carries across rebuilds of that search. */
-  var pgEntry = sig ? liveCache[sig] : null;
-  state.livePaging = { sig: sig || '', pages: pgEntry ? pgEntry.pages : 1, done: pgEntry ? !!(pgEntry.done || pgEntry.failed) : true, loading: false, failed: pgEntry ? !!pgEntry.failed : false };
-  state._deckPool = pool;
-  styleLabel = ''; state.similarOf = null; state.segmentOf = null;
-  state.kwLiveOnly = false; state.zipUntested = false; state.zipAway = false;
-  state.deck = filterPool(pool);
-  state.idx = 0; state.history = [];
-  state.deck.sort(deckCmp);
-  state.deck = diversifyDeck(state.deck);
-  state.deckSig = searchSig();
-  renderDeck(); if(fromSearch) go('discover');
-}
-/* Live-first deck rebuild: the single entry point for the normal
-   filtered deck. With a profile ZIP on file, live results are the
-   deck — from the session cache when this exact search was already
-   fetched, else one /api/search call (fetchLive). The snapshot is
-   fallback ONLY (see the header above). While a fetch for this
-   search is already running, a second rebuild just waits for it —
-   it never fires a duplicate request. */
 function rebuildDeck(fromSearch){
-  var z = liveZipOnFile();
-  if(!z){ buildSeedDeck(true); if(fromSearch) go('discover'); return; }
-  var sig = liveRequestSig();
-  if(liveCache[sig]){ buildLiveDeck(liveCache[sig].pool, fromSearch, sig); return; }
-  if(liveInflight[sig]){
-    /* The fetch for this exact search is already running and owns
-       the deck when it lands — but a tap that asked to OPEN
-       Discover (Find My Matches) must still navigate now: Discover
-       paints the "finding live cars" state while it waits, instead
-       of the tap appearing to do nothing. */
-    if(fromSearch) go('discover');
-    return;
-  }
-  /* Claim this search now, so a second open while the fetch runs
-     doesn't fire a duplicate request for it. */
-  state.deckSig = searchSig();
-  fetchLive(fromSearch, sig);
-  if(fromSearch){
-    /* Navigate NOW — never make the tap wait on the network. The
-       deck on screen belongs to the previous search (deckSig was
-       just claimed by this one), so park it: with the deck empty
-       and _liveLoading set by fetchLive, go('discover') paints the
-       "Finding live cars near you…" state in the same frame as the
-       tap, and the fetch swaps the real deck in when it lands (or
-       the snapshot fallback, with Moe saying so, when it can't).
-       Before this, a fresh-fetch tap sat on Home with no feedback
-       for the entire /api/search round trip — the "super laggy"
-       Find My Matches. Background rebuilds (fromSearch false)
-       keep the old deck until the new one lands, as before. */
-    state.deck = []; state.idx = 0; state.history = [];
-    go('discover');
-  }
+  buildSeedDeck(true);
+  if(fromSearch) go('discover');
 }
 
-/* ================= Live feed (CarGurus via API.SH) ================= */
-function mapListing(l){
-  var d = l.dealer||{};
-  var feats = [];
-  if(l.drivetrain && /awd|4wd|all/i.test(l.drivetrain)) feats.push('AWD');
-  (l.options||[]).forEach(function(o){
-    var lo = o.toLowerCase();
-    ['Heated Seats','Apple CarPlay','3rd Row','Sunroof','Heated Steering Wheel'].forEach(function(f){
-      if(lo.indexOf(f.toLowerCase().replace('apple ',''))>-1 && feats.indexOf(f)===-1) feats.push(f);
-    });
-    if((lo.indexOf('cooled seats')>-1 || lo.indexOf('ventilated seats')>-1) && feats.indexOf('Cooled Seats')===-1) feats.push('Cooled Seats');
-  });
-  /* Condition on live results: the API ignores the stock_type filter
-     it is sent, so its own label can't be trusted to mean New. A live
-     car counts as New only when the listing itself shows a 2025-or-
-     newer model year with under 500 miles; Certified still comes from
-     the listing's own label, and everything else is Used. (Snapshot
-     cars never pass through here: Piazza cars carry the dealer's own
-     real condition, and stockTypeOf trusts that baked label — this
-     proxy is for live cars only.) */
-  var stRaw = String(l.stock_type || l.condition || '').toLowerCase();
-  var yrN = +l.year || 0, miN = (l.mileage==null ? null : +l.mileage);
-  var stMapped = (yrN >= 2025 && miN != null && miN < 500) ? 'new'
-    : ((stRaw.indexOf('cert')>-1 || stRaw==='cpo') ? 'cpo' : 'used');
-  /* Fuel economy: the API returns fuel_economy.combined as
-     { value, unit } (verified live Nov 25, 2026); accept a plain
-     number too. Unstated stays null — never guessed. */
-  var feRaw = l.fuel_economy ? l.fuel_economy.combined : null;
-  var fe = null, feUnit = 'MPG';
-  if(feRaw!=null){
-    if(typeof feRaw==='object'){ if(feRaw.value!=null && !isNaN(+feRaw.value)) fe = +feRaw.value; if(feRaw.unit) feUnit = String(feRaw.unit); }
-    else if(!isNaN(+feRaw)) fe = +feRaw;
-  }
-  /* Extra photos: only when the listing itself returns more than
-     one (an images / photos / image_urls array). The feed normally
-     sends a single image — then photos stays null and the card
-     carousel honestly shows just that one photo ("1 / 1"). */
-  var extraPhotos = null;
-  var rawPhotos = l.images || l.photos || l.image_urls;
-  if(Array.isArray(rawPhotos)){
-    var pp = [];
-    rawPhotos.forEach(function(p){ if(typeof p === 'string'){ var u = safeUrl(p); if(u) pp.push(u); } });
-    if(pp.length) extraPhotos = pp;
-  }
-  return {
-    id: String(l.vin || l.id || ''), year:+l.year||'', make:String(l.make||''), model:String(l.model||''), trim:String(l.trim||''),
-    engine: l.engine ? String(l.engine) : null,
-    name: ((+l.year||'')+' '+(l.make||'')+' '+(l.model||'')).trim(),
-    price: +l.price||0, mileage: (l.mileage==null?null:+l.mileage), drivetrain: String(l.drivetrain||'—'),
-    transmission: l.transmission ? String(l.transmission) : null,
-    fuelType: (l.fuel || l.fuel_type) ? String(l.fuel || l.fuel_type) : null,
-    /* Colours: exterior_color is a field the feed returns (it is
-       what the snapshot's color came from). interior_color is
-       carried ONLY when the listing itself returns it — the
-       snapshot deck has no interior colour data at all, so on
-       snapshot cars this stays undefined and nothing is shown.
-       Never derived, never guessed. */
-    fuelEconomy: fe, mpgUnit: feUnit, color: l.exterior_color?String(l.exterior_color):null, interiorColor: l.interior_color?String(l.interior_color):null, img: safeUrl(l.image||''), photos: extraPhotos, cutout:false, stockPhoto:false,
-    features: feats, bodyType: String(l.body_type||''), stockType: stMapped, dealRating: l.deal_rating?String(l.deal_rating):null,
-    expectedPrice: l.expected_price?+l.expected_price:null, dealer:{ name:String(d.name||'Dealer'), city:String((d.city||'')+(d.region?', '+d.region:'')), rating:null, reviews:null, ratingSource:null,
-    /* Distance from the shopper's ZIP, straight from the feed
-       (dealer.distance_miles) — baseScore enforces the radius
-       client-side against it. Null when the feed doesn't state one;
-       never derived, never guessed. */
-    distanceMiles:(d.distance_miles!=null && !isNaN(+d.distance_miles)) ? +d.distance_miles : null },
-    url: safeUrl(l.url||''), source:'live'
-  };
-}
-/* The query params every live page of a search shares: the
-   shopper's ZIP, radius and every filter the API receives. Page
-   fetches (page 1 up front, pages 2–3 lazy) differ only in page=,
-   so the params are built once, here — a lazy page can never
-   drift from the search page 1 ran. */
-function liveQueryBase(){
-  /* Price filters: the API.SH CarGurus endpoint takes min_price /
-     max_price (it echoes them back as minPrice / maxPrice in
-     applied_filters). price_min / price_max are silently ignored. */
-  var base = [];
-  /* Live search measures from the SHOPPER's ZIP — the profile ZIP
-     first, then the current search ZIP — never a hardcoded one.
-     The distance goes out with it, so the API's radius is centred
-     on the shopper, not on Willow Grove. */
-  var liveZip = '19090';
-  try { liveZip = profileZip() || search.zip || MOTIV_FEED.zip || '19090'; } catch(e){ liveZip = search.zip || MOTIV_FEED.zip || '19090'; }
-  MOTIV_FEED.zip = liveZip;
-  base.push('zip=' + encodeURIComponent(liveZip));
-  if(MOTIV_FEED.distance!=null) base.push('distance=' + encodeURIComponent(MOTIV_FEED.distance));
-  if(search.min!=null) base.push('min_price=' + search.min);
-  if(search.max!=null) base.push('max_price=' + search.max);
-  if(search.type) base.push('body_type=' + encodeURIComponent(search.type));
-  if(search.stockType) base.push('stock_type=' + encodeURIComponent(search.stockType));
-  /* Transmission / fuel: verified live Nov 25, 2026 — the API honors
-     transmission= and fuel= (echoed back as transmissionTypes /
-     fuelTypes in applied_filters; fuel=ELECTRIC, fuel=GASOLINE and
-     transmission=MANUAL are honored as-is). There is NO plug-in fuel
-     value: fuel=PHEV and fuel=Plug-In Hybrid both return HTTP 400, and
-     plug-ins come back with fuel "Hybrid" — so Hybrid and Plug-in
-     Hybrid searches both send fuel=HYBRID, and normFuel then splits
-     the returned listings client-side (plug-in markers in the model /
-     trim / engine text) when filterPool runs over them below. MPG: no
-     query parameter is honored (min_fuel_economy, mpg_min, min_mpg,
-     fuel_economy_min, minFuelEconomy and fuelEconomyMin all tested and
-     ignored), so the minimum is enforced on every mapped listing by
-     baseScore instead — which is what filterPool runs over the live
-     results below. */
-  if(search.transmission) base.push('transmission=' + encodeURIComponent(search.transmission==='manual' ? 'MANUAL' : 'AUTOMATIC'));
-  if(search.fuelType){
-    var fuelParam = { 'gas':'GASOLINE', 'electric':'ELECTRIC', 'hybrid':'HYBRID', 'plug-in hybrid':'HYBRID', 'diesel':'DIESEL' }[search.fuelType];
-    if(fuelParam) base.push('fuel=' + encodeURIComponent(fuelParam));
-  }
-  if(search.anything) base.push('keyword=' + encodeURIComponent(search.anything));
-  base.push('page_size=' + MOTIV_FEED.pageSize);
-  return base;
-}
-/* One page of live results: the raw listings array from the app's
-   own same-origin /api/search (deployed on Vercel, the server
-   holds the API.SH key and proxies CarGurus — no key or URL is
-   ever entered in the app). One page = one API.SH credit. */
-function liveFetchPage(base, p){
-  var qs = base.concat(['page=' + p]).join('&');
-  /* Hard timeout (LIVE_FETCH_TIMEOUT_MS): fetch() alone can hang
-     for as long as the network stack lets it, and API.SH scraping
-     CarGurus is the slowest link in the app — an unanswered page
-     must reject into the callers' existing failure paths (snapshot
-     fallback for page 1, honest end-of-deck for lazy pages), never
-     leave the shopper staring at a spinner. The timer is cleared
-     the moment the page settles, either way. */
-  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, LIVE_FETCH_TIMEOUT_MS) : null;
-  function settle(){ if(timer){ clearTimeout(timer); timer = null; } }
-  return fetch(apiUrl('/api/search') + '?' + qs, ctrl ? { signal: ctrl.signal } : undefined)
-    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(function(data){
-      var list = data.results || data.listings || data.data || data;
-      if(!Array.isArray(list)) throw new Error('Unexpected response shape');
-      settle();
-      return list;
-    }, function(err){ settle(); throw err; });
-}
-/* Map a raw page of listings and dedupe it against the ids already
-   in a pool: returns only the cars that are actually new. The same
-   car can surface on two pages of a live feed; it enters the pool
-   once. Cars with no id keep their place, as on page 1. */
-function mapLivePage(list, pool){
-  var seenIds = {};
-  (pool || []).forEach(function(c){ if(c.id) seenIds[c.id] = 1; });
-  var out = [];
-  list.map(mapListing).filter(function(c){ return c.price; }).forEach(function(c){
-    if(c.id){ if(seenIds[c.id]) return; seenIds[c.id] = 1; }
-    out.push(c);
-  });
-  return out;
-}
-function fetchLive(fromSearch, cacheSig){
-  var base = liveQueryBase();
-  var sig = cacheSig || liveRequestSig();
-  var gen = ++liveGen;
-  liveInflight[sig] = true;
-  /* While this fetch runs, Discover's empty state says "finding
-     live cars" instead of "you've seen them all" (renderDeck). */
-  state._liveLoading = true;
-  liveFetchPage(base, 1)
-    .then(function(list){
-      delete liveInflight[sig];
-      /* A newer search started while this one was in flight: this
-         response belongs to an older search and must not overwrite
-         the newer deck. The newer fetch owns the outcome. */
-      if(gen !== liveGen) return;
-      state._liveLoading = false;
-      var deduped = mapLivePage(list, null);
-      if(!deduped.length){
-        /* Live answered but returned zero usable cars — fall back
-           to the verified snapshot deck rather than an empty
-           screen, and SAY SO. (A live pool that HAS cars but none
-           pass the shopper's hard filters is different: that is a
-           genuine no-match, shown honestly — it does NOT fall
-           back, because the snapshot would answer a different
-           question than the one asked.) */
-        buildSeedDeck(true); if(fromSearch) go('discover');
-        moeSay('Live search came back empty — showing the saved snapshot instead.');
-        return;
-      }
-      /* A short page 1 (fewer listings than a full page) means the
-         feed has no more cars for this search — lazy pagination
-         starts out done. A full page leaves pages 2–3 to the
-         swipe-triggered fetcher below. */
-      liveCache[sig] = { pool: deduped, pages: 1, done: list.length < MOTIV_FEED.pageSize };
-      buildLiveDeck(deduped, fromSearch, sig);
-    })
-    .catch(function(err){
-      delete liveInflight[sig];
-      if(gen !== liveGen) return;
-      state._liveLoading = false;
-      /* No live server answered (e.g. the static preview has no
-         /api/search) — fall back to the verified snapshot deck rather
-         than leaving the buyer with nothing, and SAY SO: the buyer
-         asked for a live search and must not be served the snapshot
-         as if it were the live result. */
-      buildSeedDeck(true); if(fromSearch) go('discover');
-      moeSay('Live search didn’t answer — showing the saved snapshot instead.');
-    });
-}
-/* ================= Lazy live pagination (Nov 30, 2026) =================
-   Pages 2 and 3 of a live search, fetched ONLY as the shopper
-   approaches the end of the deck they already have — never up
-   front. Hard cap: LIVE_MAX_PAGES pages (72 cars) per search; the
-   cap lives on the search's cache entry, so it survives deck
-   rebuilds of the same search and resets only for a new search. */
-/* The trigger, called after every swipe (and from the desktop
-   grid's scroll): fetch the next page when the unswiped remainder
-   of the deck runs down to LIVE_PREFETCH_AT cards. fromScroll
-   skips the remainder test — on desktop the whole deck is on
-   screen at once, so the scroll position IS the "near the end"
-   signal. Every guard that keeps credits honest lives here and in
-   fetchNextLivePage: live decks only, one fetch in flight, never
-   past the cap, never after a failure. */
-function maybeFetchNextLivePage(fromScroll){
-  var pg = state.livePaging;
-  if(!state.liveMode || !pg || !pg.sig) return;
-  if(pg.done || pg.loading || pg.failed) return;
-  if(pg.pages >= LIVE_MAX_PAGES){ pg.done = true; return; }
-  if(!fromScroll && state.deck.length - state.idx > LIVE_PREFETCH_AT) return;
-  fetchNextLivePage();
-}
-function fetchNextLivePage(){
-  var pg = state.livePaging;
-  var sig = pg.sig, page = pg.pages + 1;
-  var key = sig + '#p' + page;
-  if(liveInflight[key] || liveInflight[sig]) return;
-  var entry = liveCache[sig];
-  if(!entry) return;
-  /* This page was already fetched for this search earlier in the
-     session (the deck has been rebuilt since): reuse it — repeats
-     of a search cost 0 calls, pages included. */
-  if(entry.pages >= page){
-    pg.pages = entry.pages; pg.done = !!entry.done;
-    appendLiveCars(entry);
-    return;
-  }
-  liveInflight[key] = true;
-  pg.loading = true;
-  var gen = liveGen;
-  liveFetchPage(liveQueryBase(), page)
-    .then(function(list){
-      delete liveInflight[key];
-      /* Merge into the session cache first: even if the shopper
-         has moved on to a newer search, this page now belongs to
-         its own search's cache and is never fetched — or paid
-         for — twice. */
-      var fresh = mapLivePage(list, entry.pool);
-      entry.pool = entry.pool.concat(fresh);
-      entry.pages = Math.max(entry.pages, page);
-      if(list.length < MOTIV_FEED.pageSize || entry.pages >= LIVE_MAX_PAGES) entry.done = true;
-      /* Generation + session guard: a stale page response never
-         touches a newer deck — it only warms its own cache. */
-      if(gen !== liveGen || state.livePaging !== pg) return;
-      pg.loading = false;
-      pg.pages = entry.pages; pg.done = !!entry.done;
-      appendLiveCars(entry);
-    })
-    .catch(function(){
-      delete liveInflight[key];
-      /* The failure is recorded on the search's cache entry too:
-         rebuilding this same search later in the session does not
-         re-spend a credit retrying a page that already failed. */
-      entry.failed = true;
-      if(gen !== liveGen || state.livePaging !== pg) return;
-      pg.loading = false;
-      /* A page that won't load ends this deck where it stands —
-         honestly, with the end state in renderDeck — instead of
-         retrying on every swipe or quietly topping the deck up
-         from the snapshot. */
-      pg.failed = true; pg.done = true;
-      if(state.idx >= state.deck.length) renderDeck();
-    });
-}
-/* Append the cars a newly arrived page adds to this deck: the
-   accumulated pool is re-run through filterPool, so body-type
-   normalisation, the price band (stated max, 90% floor),
-   condition, client-side radius and feature rules apply to pages
-   2–3 exactly as they did to page 1 — then only the cars not
-   already in the deck are sorted, diversified and appended behind
-   the current card. The current card and the one behind it never
-   move, and no snapshot car is ever appended to a live deck. */
-function appendLiveCars(entry){
-  if(!entry) return;
-  state._deckPool = entry.pool;
-  var inDeck = {};
-  state.deck.forEach(function(c){ if(c.id) inDeck[c.id] = 1; });
-  var fresh = filterPool(entry.pool).filter(function(c){ return !(c.id && inDeck[c.id]); });
-  if(fresh.length){
-    fresh.sort(deckCmp);
-    state.deck = state.deck.concat(diversifyDeck(fresh));
-  }
-  if(deckGestureActive){
-    /* A swipe (or its fly-out) is on screen right now: never
-       rebuild the deck under the shopper's finger. The new cars
-       are already in state.deck — the swipe's own renderDeck
-       shows them — and the counts are refreshed in place so the
-       header and the Home trust line read the true deck size. */
-    updateMatchesCard();
-    try { updateHomeLines(); } catch(e){}
-    return;
-  }
-  renderDeck();
-}
 /* ================= Swipe deck rendering ================= */
 function stars(r){ var f=Math.round(r); var s=''; for(var i=0;i<5;i++) s += i<f?'★':'☆'; return s; }
 function vinLabel(car){ return (/^[A-HJ-NPR-Z0-9]{17}$/.test(car.id) ? 'VIN ' : 'Listing ref ') + car.id; }
@@ -6344,7 +6044,7 @@ function photoLinkHTML(car, cls){
 function viewLink(car, cls){
   var u = safeUrl(car.url);
   if(!u) return '<span style="color:#9daab5;font-weight:600;">Listing link opens in the live feed</span>';
-  var label = car.source==='live' ? 'View Listing on CarGurus ↗' : 'View on Dealer&rsquo;s Site ↗';
+  var label = 'View on Dealer&rsquo;s Site ↗';
   if(cls) return '<a class="' + cls + '" href="' + esc(u) + '" data-car-link="' + esc(car.id) + '" target="_blank" rel="noopener">' + label + '</a>';
   return '<a href="' + esc(u) + '" data-car-link="' + esc(car.id) + '" target="_blank" rel="noopener">' + label + '</a>';
 }
@@ -8379,24 +8079,6 @@ function renderDeck(){
   $('deckEmpty').style.display = empty ? 'block' : 'none';
   deck.style.display = empty ? 'none' : 'block';
   if(empty){
-    if(state._liveLoading){
-      /* A live fetch for this search is still in flight — say so
-         honestly instead of the "You've seen them all" empty
-         state: the cars are coming, they just haven't arrived. */
-      $('emptyTitle').textContent = 'Finding live cars near you…';
-      $('emptyText').textContent = 'Moe is checking live listings for your ZIP — one moment.';
-      updateBadge(); renderDiscInsights(); return;
-    }
-    if(state.liveMode && state.livePaging && !state.livePaging.done && state.idx > 0){
-      /* The shopper swiped through everything loaded so far, but
-         this live search still has pages to give: say more are
-         coming (and make sure the fetch is actually running)
-         instead of declaring the deck finished early. */
-      $('emptyTitle').textContent = 'Finding more live cars…';
-      $('emptyText').textContent = 'Moe is pulling the next page of live listings for your ZIP — one moment.';
-      maybeFetchNextLivePage(true);
-      updateBadge(); renderDiscInsights(); return;
-    }
     if(state.similarOf && state.deck.length===0){
       $('emptyTitle').textContent = 'No similar cars in your matches';
       $('emptyText').textContent = 'No other ' + state.similarOf.make + ' ' + state.similarOf.model + ' like this in the deck right now — nothing else in your filtered deck matches its make and model within 20% of its price and a couple of years of its year. Tap “Show all matches” above to see the full deck.';
@@ -8411,15 +8093,6 @@ function renderDeck(){
       $('emptyText').textContent = noMatchText();
       var nmk = searchSig();
       if(state._noMatchNoted !== nmk){ state._noMatchNoted = nmk; moeSay('No matches for that one. ' + noMatchAdvice()); }
-    } else if(state.liveMode && state.livePaging && state.livePaging.done && state.deck.length){
-      /* Honest end of a live deck: every page for this search is
-         in (3 pages / 72 cars at most) and swiped through. Say so
-         plainly — the deck never loops, and it is never quietly
-         topped up with snapshot cars. */
-      $('emptyTitle').textContent = 'That’s all the live cars in your area for now';
-      $('emptyText').textContent = state.livePaging.failed
-        ? 'Moe loaded every live car that came through for this search, but the next page wouldn’t load. Try widening your filters or check back — new cars list all the time.'
-        : 'You’ve seen every live car for this search — all ' + state.deck.length + ' of them. Try widening your filters or check back — new cars list all the time.';
     } else {
       $('emptyTitle').textContent = 'You’ve seen them all';
       $('emptyText').textContent = 'That’s every car in this deck. Check your matches in Saved, compare your favorites, or widen the search.';
@@ -8441,18 +8114,18 @@ function renderDeck(){
        live search), or pass cars whose distance from the buyer's ZIP
        was never tested (snapshot distances are measured from 19090).
        One short Moe note, once per search — swipes stay quiet. */
-    if(state.kwLiveOnly && state._kwShown !== state._kwKey){
+    if(state.kwNotApplied && state._kwShown !== state._kwKey){
       state._kwShown = state._kwKey;
-      moeSay('Your “Anything else” keyword works in live search — it isn’t applied to this snapshot.');
+      moeSay('Your “Anything else” keyword isn’t applied to the Piazza listings — Moe matches on your filters instead.');
     } else if(state.zipAway && state._zipAwayShown !== state._zipAwayKey){
       /* The shopper's ZIP is outside the snapshot's Willow Grove
          area: say plainly that these are Willow Grove cars while
          their area loads — never let them read as local. */
       state._zipAwayShown = state._zipAwayKey;
-      moeSay('These are cars near Willow Grove while we load your area — live results for ' + state._zipAwayKey + ' arrive with the next update.');
+      moeSay('These are Piazza Auto Group cars near Willow Grove — that’s where the listings are centered, so distances run from there, not ' + state._zipAwayKey + '.');
     } else if(state.zipUntested && state._zipShown !== state._zipKey){
       state._zipShown = state._zipKey;
-      moeSay('Distances in this snapshot are measured from 19090 — your ZIP’s radius applies in live search.');
+      moeSay('Distances are measured from Willow Grove (19090), where the Piazza listings are centered.');
     }
   }
   var top = deck.querySelector('.scar:not(.behind)');
@@ -8522,9 +8195,6 @@ function doSwipe(dir){
          dismisses itself; no button is added to any card. */
       if(isNewSave) showSaveBar(car);
     } else { renderDeck(); }
-    /* Lazy live pagination: a swipe is what earns the next page —
-       checked after every card, fired only near the deck's end. */
-    maybeFetchNextLivePage(false);
   });
 }
 /* ---- Post-save bar: "Have Moe ask for numbers" for the car
@@ -9177,13 +8847,12 @@ function currentPrices(){
   return map;
 }
 function priceDrops(){
-  /* Snapshot mode is a fixed file: its prices can never change, so
-     a price drop can never genuinely fire there — comparing a saved
-     snapshot price against the same snapshot would only ever echo
-     the snapshot itself. Drops are a live-feed signal only; in
-     snapshot mode the Insights price-drop line and the You page's
+  /* The Piazza pool is a fixed file: its prices can never change,
+     so a price drop can never genuinely fire — comparing a saved
+     price against the same file would only ever echo the file
+     itself. The Insights price-drop line and the You page's
      Price-alerts count both read this and stay silent / at zero. */
-  if(!state.liveMode) return [];
+  return [];
   var fresh = currentPrices(), out = [];
   state.savedOrder.forEach(function(id){
     var sv = state.saved[id], cur = fresh[id];
@@ -9652,14 +9321,14 @@ function updateHomeLines(){
      shown are Willow Grove cars, so the line names Willow Grove —
      "near you" is only claimed for the shopper's own area (the
      19090 snapshot, or live results measured from their ZIP). */
-  var near = search.dist == null ? '' : ((!state.liveMode && state.zipAway) ? 'near Willow Grove' : 'near you');
+  var near = search.dist == null ? '' : (state.zipAway ? 'near Willow Grove' : 'near you');
   /* Inventory transparency (Nov 30, 2026): the trust line also
      names where the listings come from and when this deck was
      pulled — the deck is a Piazza Auto Group snapshot pulled
      Dec 2, 2026. In live mode the cars are live results, not that
      snapshot, so only the source is named, never the snapshot
      date. */
-  var src = state.liveMode ? ' \u00B7 Live listings via CarGurus' : ' \u00B7 Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
+  var src = ' \u00B7 Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
   tl.textContent = deck.length ? 'Guided search \u2014 ' + deck.length + ' car' + (deck.length === 1 ? '' : 's') + (near ? ' ' + near : '') + ' right now' + src : '';
 }
 /* ---- Garage — real cars that fit the budget ----
@@ -9763,7 +9432,6 @@ function openFitDeck(){
   try { fit = budgetFitCars(); } catch(e){ fit = null; }
   if(!fit || !fit.cars.length) return;
   styleLabel = '';
-  state.liveMode = false;
   state.similarOf = null;
   state.segmentOf = null;
   state.deck = fit.cars.slice();
@@ -10500,11 +10168,12 @@ function validEmail(s){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').t
 function fmtDT(iso){ if(!iso) return ''; return new Date(iso).toLocaleString('en-US',{ month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' }); }
 function fmtD(iso){ if(!iso) return ''; return new Date(iso).toLocaleDateString('en-US',{ month:'long', day:'numeric' }); }
 
-/* ---- Moetiv server (live search + deal outreach) ----
-   Same-origin only, pinned: the app calls its own /api/search and
-   /api/deal-outreach endpoints and nothing else — no server URL is
-   entered or stored anywhere, so search results and the buyer's
-   deal packet can only ever go to this app's own server. */
+/* ---- Moetiv server (deal outreach + anonymous event counts) ----
+   Same-origin only, pinned: the app calls its own /api/deal-outreach
+   and /api/events endpoints and nothing else — no server URL is
+   entered or stored anywhere, so the buyer's deal packet can only
+   ever go to this app's own server. Search never leaves the device:
+   the deck is the baked Piazza snapshot (see the inventory layer). */
 function apiUrl(path){ return path; }
 /* A car counts as "picked" only when the buyer explicitly hands it to the
    agent in this open — an AI Agent button on a
@@ -12077,7 +11746,7 @@ function paintStyleCounts(){
 }
 function styleDeck(style){
   var label = { luxury:'Luxury', offroad:'Off-Road', performance:'Performance', hybrid:'Hybrid / EV' }[style] || '';
-  state.liveMode = false; state.similarOf = null; state.segmentOf = null;
+  state.similarOf = null; state.segmentOf = null;
   var budgeted = styleBudgeted();
   state.styleBudgeted = budgeted;
   var cars;
@@ -12134,7 +11803,6 @@ function goDiscoverTab(mode){
 function forYouDeck(seg){
   try { readSearch(); } catch(e){}
   styleLabel = '';
-  state.liveMode = false;
   var pool = filterPool(allPool());
   var cars = dedupeDeck(pool.filter(function(c){ return segmentKeyFor(c) === seg.key; }));
   cars.sort(deckCmp);
@@ -12530,24 +12198,33 @@ function renderDeskCompare(){
     return;
   }
   var cars = deskCmp.map(function(id){ return map[id]; });
-  var cols = cars.map(function(c){
+  var slots = cars.map(function(c){
     return '<div class="dcmp-car">' + photoHTML(c, '') +
       '<button class="dcmp-rm" data-dcrm="' + esc(c.id) + '" type="button" aria-label="Remove ' + esc(c.name) + ' from Compare">✕</button>' +
       '<div class="ci"><div class="cn">' + esc(c.name) + '</div><div class="ct">' + esc(c.trim) + '</div><div class="cp">' + money(c.price) + '</div></div></div>';
   });
   var remaining = state.savedOrder.filter(function(id){ return deskCmp.indexOf(id) < 0; });
   if(deskCmp.length < 3){
-    cols.push('<div class="dcmp-add"><h4>Add Vehicle</h4>' +
+    slots.push('<div class="dcmp-add"><h4>Add Vehicle</h4>' +
       (remaining.length ? remaining.map(function(id){
         var c = map[id];
         return '<button data-dcadd="' + esc(id) + '" type="button">' + esc(c.name) + ' — ' + esc(c.trim) + '<small>' + money(c.price) + '</small></button>';
       }).join('') : '<p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.5;">Every saved car is already in Compare.</p>') +
       '</div>');
   }
+  /* Column geometry (Dec 2, 2026): the cars row and the spec table
+     share one grid — a 190px label column (a spacer leads the cars
+     row) and three equal car slots, padded with quiet empty slots
+     when fewer than three cars are in, so a single car no longer
+     stretches across half the page and the table's values always
+     line up under their cars. */
+  while(slots.length < 3) slots.push('<div class="dcmp-empty-slot" aria-hidden="true"></div>');
+  var cols = ['<div class="dcmp-spacer" aria-hidden="true"></div>'].concat(slots);
   var html = '<div class="dcmp-head"><h3>Compare Vehicles</h3><span class="dcount" style="font-size:13.5px;font-weight:600;color:var(--muted);">From your Saved cars only</span></div>' +
-    '<div class="dcmp-cols" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr));">' + cols.join('') + '</div>';
+    '<div class="dcmp-cols" style="grid-template-columns:190px repeat(3,minmax(0,1fr));">' + cols.join('') + '</div>';
   if(cars.length){
     function drow(label, vals){
+      while(vals.length < 3) vals.push('');
       return '<tr><th>' + label + '</th>' + vals.map(function(v){ return '<td>' + v + '</td>'; }).join('') + '</tr>';
     }
     html += '<table class="cmp">' +
@@ -12606,8 +12283,42 @@ function renderDesktop(){
   try { deskCounts(); } catch(e){}
   try { renderDeskSide(); } catch(e){}
   try { renderDeskGrid(); } catch(e){}
+  try { deskDeckChrome(); } catch(e){}
   if(state.view === 'compare'){ try { renderDeskCompare(); } catch(e){} }
 }
+/* ----- Discover: deck click controls (Dec 2, 2026) -----
+   The desktop deck had no click affordances at all — a mouse user
+   who never thought to drag was stuck. Pass / Save buttons and a
+   "Car n of N" position line now sit under the deck (wide screens
+   only; the element is display:none on the phone and this function
+   keeps it hidden unless a live, ungated deck is on screen). The
+   buttons call the same doSwipe a drag ends in — fly-out, learn,
+   save, post-save bar and all — and the arrow keys drive it too. */
+function deskDeckChrome(){
+  var a = $('deskActions'); if(!a) return;
+  if(!deskIsWide()){ a.hidden = true; return; }
+  var gated = false;
+  try { gated = !(profileComplete() || profileSkipped()); } catch(e){}
+  var live = !gated && state.deck && state.idx < state.deck.length;
+  a.hidden = !live;
+  if(live){
+    var p = $('deskProg');
+    if(p) p.textContent = 'Car ' + (state.idx + 1) + ' of ' + state.deck.length;
+  }
+}
+var _deskPassBtn = $('deskPassBtn');
+if(_deskPassBtn) _deskPassBtn.addEventListener('click', function(){ try { doSwipe(-1); } catch(e){} });
+var _deskSaveBtn = $('deskSaveBtn');
+if(_deskSaveBtn) _deskSaveBtn.addEventListener('click', function(){ try { doSwipe(1); } catch(e){} });
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if(!deskIsWide() || state.view !== 'discover') return;
+  var t = e.target;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if(document.querySelector('.moesheet:not([hidden])')) return;
+  e.preventDefault();
+  try { doSwipe(e.key === 'ArrowRight' ? 1 : -1); } catch(err){}
+});
 var _goDesktop = go;
 go = function(view){
   _goDesktop(view);
@@ -12616,30 +12327,14 @@ go = function(view){
 var _renderDeckDesktop = renderDeck;
 renderDeck = function(){
   _renderDeckDesktop();
+  try { deskCounts(); } catch(e){}
   try { renderDeskSide(); } catch(e){}
   try { renderDeskGrid(); } catch(e){}
+  try { deskDeckChrome(); } catch(e){}
   if(deskDetailId && !$('deskDetail').hidden){
     if(!allCars()[deskDetailId]){ $('deskDetail').hidden = true; deskDetailId = null; }
   }
 };
-/* Desktop lazy pagination: the grid shows the whole deck at once,
-   so "about 5 cards remaining" is a scroll position here — when
-   the matches grid's bottom nears the viewport, fetch the next
-   live page (the same capped, deduped, per-search fetch the phone
-   deck's swipes trigger; its own guards make repeat scrolls free). */
-var deskLazyTick = false;
-window.addEventListener('scroll', function(){
-  if(deskLazyTick) return; deskLazyTick = true;
-  requestAnimationFrame(function(){
-    deskLazyTick = false;
-    try {
-      if(!deskIsWide() || state.view !== 'discover') return;
-      var grid = $('deskGrid'); if(!grid) return;
-      var r = grid.getBoundingClientRect();
-      if(r.bottom && r.bottom < window.innerHeight + 700) maybeFetchNextLivePage(true);
-    } catch(e){}
-  });
-}, { passive: true });
 var _renderSavedDesktop = renderSaved;
 renderSaved = function(){
   _renderSavedDesktop();
