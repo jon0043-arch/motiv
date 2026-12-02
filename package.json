@@ -1,0 +1,1 @@
+{"dependencies":{"@neondatabase/serverless":"^1.0.0"},"description":"Moetiv serverless API (Vercel functions in /api).","name":"motiv","private":true,"version":"1.0.0"}
