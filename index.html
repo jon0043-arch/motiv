@@ -3015,6 +3015,47 @@
     #view-home .dh-cats{gap:8px}
   }
 
+  /* Semi-transparent desktop header + blinking nav Moe (Jon, Dec 2, 2026):
+     (1) The desktop top nav was a solid white bar (the last word was
+     background:#fff on Home, .94 white elsewhere). It is now glass in
+     the house recipe (the Ask Moe panel / filter pills): a translucent
+     white gradient at ~.74 -> .64 with blur(14px) saturate(165%), so
+     on Home — where the bar sits absolute over the hero photo — the
+     sunset shows through, blurred. The bar is in-flow (not sticky)
+     on the other views, where the same glass simply reads as a soft
+     white bar; a translucent bottom border plus a faint shadow keep
+     it reading as a bar over plain white sections. Nav text is dark
+     ink on ~2/3 white, so wordmark, links, bell and the Moe AI pill
+     stay legible over the bright sky at the photo's top and over
+     white content alike. Height, layout and contents unchanged.
+     (2) The nav's Moe icon gets the app's own live-Moe treatment
+     (the same .moe-live markup the phone tab bar ships: dark eye
+     ellipses at percentage geometry — left 26%/40% 27%x21%, right
+     57%/37% 24%x21% — over the cutout's painted closed eyes, so the
+     eyes track the icon box at any rendered size). The desktop nav
+     arc runs a calmer cadence than the tab's 6s loop: one blink per
+     4.4s, closed for ~150ms. The image itself is unchanged, the
+     overlay children are absolutely positioned (no layout shift),
+     and the animation is only assigned under
+     prefers-reduced-motion: no-preference — with reduced motion the
+     global .moe-arc{animation:none} rule governs, as on mobile.
+     Desktop only: every rule sits in the min-width:1024px band at
+     the very end of the stylesheet, after every earlier .desknav
+     background (equal-specificity selectors, last word wins). */
+  @media(min-width:1024px){
+    .app .desknav,.app:has(#view-home.active) .desknav{
+      background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.64));
+      -webkit-backdrop-filter:blur(14px) saturate(165%);
+      backdrop-filter:blur(14px) saturate(165%);
+      border-bottom:1px solid rgba(190,208,224,.55);
+      box-shadow:0 1px 14px rgba(8,31,50,.06);
+    }
+    @keyframes moeBlinkNav{0%,100%{transform:scaleY(1);}4%{transform:scaleY(.06);}8%{transform:scaleY(1);}}
+    @media (prefers-reduced-motion: no-preference){
+      .desknav-moe .moe-arc{animation:moeBlinkNav 4.4s ease-in-out infinite;}
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -3038,7 +3079,7 @@
         <button id="deskSearchBtn" type="button">Search</button>
       </div>
       <button class="desknav-icon" id="deskBell" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg></button>
-      <button class="desknav-moe" id="deskMoeBtn" type="button"><span class="moe" aria-hidden="true"></span>Moe AI</button>
+      <button class="desknav-moe" id="deskMoeBtn" type="button"><span class="moe moe-live" aria-hidden="true"><span class="moe-eye moe-eye-l"><span class="moe-glance"><span class="moe-arc"></span></span></span><span class="moe-eye moe-eye-r"><span class="moe-glance"><span class="moe-arc"></span></span></span></span>Moe AI</button>
     </div>
   </header>
 
