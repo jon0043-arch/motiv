@@ -3418,7 +3418,7 @@
         <li>Your search preferences — budget, vehicle type, condition, features, ZIP code and distance.</li>
         <li>The cars you save as favorites.</li>
       </ul>
-      <p>Moetiv also records anonymous swipe and save counts on its server: which cars get swiped right, swiped left, saved and unsaved, with the car&rsquo;s year, make, model, price and dealer. Those counts are tied to a random device number generated on your phone — never to a name, email address or account, because there are none — and we use them to learn which cars people want. Nothing about who you are is attached to them.</p>
+      <p>Moetiv also records anonymous swipe and save counts on its server: which cars get swiped right, swiped left, saved and unsaved, with the car&rsquo;s year, make, model, price and dealer. Those counts are tied to a random device number generated on your phone — never to a name, email address or account, because there are none — and we use them to learn which cars people want. Nothing about who you are is attached to them. So your favorites survive a refresh, the cars you save are also stored on Moetiv&rsquo;s server under that same random device number — the car&rsquo;s details only, still with no identity attached — and Delete My Data deletes that copy.</p>
       <p>Only if you use the AI agent (Moe), we also collect what you type into that flow:</p>
       <ul>
         <li>Your name and email address, and your phone number if you choose to add it (it&rsquo;s optional).</li>
@@ -3439,10 +3439,10 @@
       </ul>
 
       <h3>Where your data lives</h3>
-      <p>Your favorites and any deal packet you&rsquo;re still working on stay on your own phone. The only browsing data that leaves it is the anonymous swipe and save counts described above — a car and what you did with it, under a random device number, with no identity attached. If you choose to send a deal, the packet is emailed to the dealer through the Moetiv server, with a copy (CC) to you, so you can see exactly what was sent.</p>
+      <p>Your favorites live on your own phone, with a backup copy on Moetiv&rsquo;s server under your random device number so a refresh can&rsquo;t lose them; any deal packet you&rsquo;re still working on stays on your phone. The browsing data that leaves the phone is the anonymous swipe and save counts described above, plus that saved-cars backup — a car and what you did with it, under a random device number, with no identity attached. If you choose to send a deal, the packet is emailed to the dealer through the Moetiv server, with a copy (CC) to you, so you can see exactly what was sent.</p>
 
       <h3>How long we keep it, and how to delete it</h3>
-      <p>Data on your phone stays there until you clear it. The app&rsquo;s <b>Delete My Data</b> wipes everything on the phone and resets the anonymous device number, so any swipes and saves after that count under a brand-new number that can&rsquo;t be linked back to the old one. To ask us to delete data from a deal you sent, email <a href="mailto:privacy@motiv.app">privacy@motiv.app</a> and ask for a <b>Delete my data</b> request. We will honor it, and we will also ask the dealer to delete their copy — but we cannot delete a copy the dealer has already received and kept in their own systems.</p>
+      <p>Data on your phone stays there until you clear it. The app&rsquo;s <b>Delete My Data</b> wipes everything on the phone, deletes the server backup of your saved cars, and resets the anonymous device number, so any swipes and saves after that count under a brand-new number that can&rsquo;t be linked back to the old one. To ask us to delete data from a deal you sent, email <a href="mailto:privacy@motiv.app">privacy@motiv.app</a> and ask for a <b>Delete my data</b> request. We will honor it, and we will also ask the dealer to delete their copy — but we cannot delete a copy the dealer has already received and kept in their own systems.</p>
 
       <h3>Adults only</h3>
       <p>Moetiv is for people 18 and older. We do not knowingly collect children&rsquo;s data, and if we learn we have, we will delete it.</p>
@@ -3507,7 +3507,7 @@
       <p>Moe is your AI assistant. When you find a car you like, Moe introduces you to the dealer and asks for their numbers — the best out-the-door price, the monthly payment, a trade-in appraisal, and whether the car is still available. That&rsquo;s the whole job: an introduction and one ask. Moe never negotiates or haggles, charges you no fee, and makes no commitment on your behalf. Nothing is ever sent until you&rsquo;ve reviewed it and ticked the consent box, and whatever the dealer sends back goes straight to you.</p>
 
       <h3>Your privacy</h3>
-      <p>There are no accounts on Moetiv. Your profile, your saved cars and your deals stay on your phone — they live on this device, not on a Moetiv server. One small thing does leave the phone: anonymous counts of which cars get swiped and saved, recorded on Moetiv&rsquo;s server under a random device number with no name, email or account attached, so we can learn which cars people actually want. Delete My Data resets that number. The only time anything with your details in it leaves your phone is when you review a deal and tap send: then your packet goes to the one dealer you picked, with a copy to you. The full details are in the <a data-legal="privacy">Privacy Policy</a>.</p>
+      <p>There are no accounts on Moetiv. Your profile and your deals stay on your phone. Your saved cars live on your phone too — and, so a refresh or a cleared browser can&rsquo;t lose them, a backup copy is kept on Moetiv&rsquo;s server under a random device number with no name, email or account attached. Anonymous counts of which cars get swiped and saved are recorded under that same number, so we can learn which cars people actually want. Delete My Data wipes the phone, deletes the server backup of your saved cars, and resets that number. The only time anything with your details in it leaves your phone is when you review a deal and tap send: then your packet goes to the one dealer you picked, with a copy to you. The full details are in the <a data-legal="privacy">Privacy Policy</a>.</p>
     </div>
   </section>
 
@@ -5371,10 +5371,36 @@ function eventCarSnapshot(car){
   if(dn) snap.dealer = dn;
   return snap;
 }
+/* The FULL card snapshot carried by a 'save' event: everything a
+   Saved card renders (name, trim, mileage, photo, dealer + city,
+   listing link), so the server's per-device copy (device_saves)
+   can rebuild the shopper's list on a browser that lost its
+   on-device store. Other event types keep the small counts
+   snapshot above — counts don't need the whole card. */
+function savedCarSnapshot(car){
+  var s = {};
+  if(car.name) s.name = String(car.name);
+  if(car.year != null && car.year !== '') s.year = +car.year || car.year;
+  if(car.make) s.make = String(car.make);
+  if(car.model) s.model = String(car.model);
+  if(car.trim) s.trim = String(car.trim);
+  if(car.price != null && car.price !== '') s.price = Math.round(+car.price) || 0;
+  if(car.mileage != null && car.mileage !== '') s.mileage = Math.round(+car.mileage) || 0;
+  if(car.color) s.color = String(car.color);
+  if(car.img) s.img = String(car.img);
+  if(car.dealer){
+    if(typeof car.dealer === 'string') s.dealer = { name: car.dealer, city: '' };
+    else s.dealer = { name: String(car.dealer.name || ''), city: String(car.dealer.city || '') };
+  }
+  if(car.url) s.url = String(car.url);
+  if(car.bodyType) s.bodyType = String(car.bodyType);
+  if(car.stockType) s.stockType = String(car.stockType);
+  return s;
+}
 function recordEvent(type, car){
   try {
     if(!car || !car.id) return;
-    eventsQueue.push({ type: type, carId: String(car.id), car: eventCarSnapshot(car), ts: new Date().toISOString() });
+    eventsQueue.push({ type: type, carId: String(car.id), car: (type === 'save') ? savedCarSnapshot(car) : eventCarSnapshot(car), ts: new Date().toISOString() });
     if(eventsQueue.length > 200) eventsQueue.splice(0, eventsQueue.length - 200);
     persistEventsQueue();
     if(eventsQueue.length >= EVENTS_BATCH_SIZE) flushEvents(false);
@@ -5479,6 +5505,114 @@ function learnRecordUnsave(car){
   persistLearning();
   /* Demand-events mirror: removing a car from Saved counts too. */
   try { recordEvent('unsave', car); } catch(e){}
+}
+/* ================= Saved list — durable store (Dec 2, 2026) ====
+   The Saved list itself, on this phone: motiv_saved_v1 holds the
+   full car objects in save order, is rewritten synchronously on
+   EVERY change (persistSaved is called from toggleSave, doSwipe
+   and picksSwipe — every path that adds or removes a car), and is
+   restored at boot by loadSavedStore below. Before this build the
+   list lived only in page memory (state.saved) and every refresh
+   emptied it — nothing was ever written anywhere.
+   The list is ALSO mirrored to Moetiv's server under the
+   anonymous device number: 'save' events carry the full card
+   snapshot into the device_saves table, and syncSavedFromServer
+   (bottom of this block) pulls that copy back at boot and unions
+   it in — it can restore a car this phone's storage lost, and it
+   never removes a car the phone still has. Delete My Data wipes
+   both copies (the server wipe fires in deleteMyData, before the
+   device identity is reset). */
+var SAVED_KEY = 'motiv_saved_v1';
+function persistSaved(){
+  try {
+    var cars = {};
+    state.savedOrder.forEach(function(id){ if(state.saved[id]) cars[id] = state.saved[id]; });
+    localStorage.setItem(SAVED_KEY, JSON.stringify({ v:1, cars: cars, order: state.savedOrder.slice() }));
+  } catch(e){}
+}
+function loadSavedStore(){
+  var raw = null;
+  try { raw = localStorage.getItem(SAVED_KEY); } catch(e){}
+  if(raw){
+    try {
+      var s = JSON.parse(raw);
+      if(s && s.v === 1 && s.cars && s.order instanceof Array){
+        s.order.forEach(function(id){ if(s.cars[id] && !state.saved[id]){ state.saved[id] = s.cars[id]; state.savedOrder.push(id); } });
+      }
+    } catch(e){}
+    return;
+  }
+  /* One-time seeding: saves made before this build left only the
+     learning store's stubs (an id and a name — the cars themselves
+     were never stored). Resolve those ids against the current
+     pool and rebuild the list from the real cars: a best-effort
+     recovery of pre-fix saves. A stub whose car has left the pool
+     simply doesn't come back. */
+  try {
+    if(learnStore && learnStore.savedOrder && learnStore.savedOrder.length){
+      var pool = {};
+      SEED.forEach(function(c){ pool[c.id] = c; });
+      PIAZZA.forEach(function(c){ pool[c.id] = c; });
+      learnStore.savedOrder.forEach(function(id){
+        var c = pool[id];
+        if(c && !state.saved[id]){ state.saved[id] = c; state.savedOrder.push(id); }
+      });
+      if(state.savedOrder.length) persistSaved();
+    }
+  } catch(e){}
+}
+loadSavedStore();
+try { updateBadge(); } catch(e){}
+/* Boot merge with the server's copy of the list
+   (GET /api/events?saves=1&deviceId=…). Fire-and-forget, exactly
+   like the outbox: any failure — no endpoint in this preview, the
+   database not configured yet, offline — leaves the on-phone list
+   exactly as loadSavedStore restored it. Union by car id: a car
+   the server has and the phone lacks is added; a car only the
+   phone has is pushed up with a 'save' event so the server
+   catches up; a merge never removes a car. */
+function syncSavedFromServer(){
+  try {
+    if(!window.fetch) return;
+    var id = eventsDeviceId();
+    fetch('/api/events?saves=1&deviceId=' + encodeURIComponent(id), { method: 'GET' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        try {
+          if(!data || !data.ok || !(data.saves instanceof Array)) return;
+          var changed = false, serverIds = {};
+          data.saves.forEach(function(c){
+            if(!c || !c.id) return;
+            serverIds[String(c.id)] = true;
+            if(!state.saved[c.id]){ state.saved[c.id] = c; state.savedOrder.push(c.id); changed = true; }
+          });
+          state.savedOrder.forEach(function(cid){
+            if(!serverIds[String(cid)] && state.saved[cid]){ try { recordEvent('save', state.saved[cid]); } catch(e){} }
+          });
+          if(changed){ persistSaved(); try { updateBadge(); } catch(e){} }
+        } catch(e){}
+      }, function(){});
+  } catch(e){}
+}
+syncSavedFromServer();
+/* Delete My Data's server half: tell the server to delete this
+   device number's saved-cars copy (and its app_users row) BEFORE
+   the identity is reset — after the reset the old number is gone
+   and a wipe could no longer find its rows. Best-effort: if the
+   POST never lands, the orphaned rows sit under a number nothing
+   can reach or link anymore. */
+function sendServerWipe(){
+  try {
+    var id = null;
+    try { id = localStorage.getItem(EVENTS_DEVICE_KEY); } catch(e){}
+    if(!id) return;
+    var body = JSON.stringify({ deviceId: id, events: [{ type: 'wipe', ts: new Date().toISOString() }] });
+    if(window.fetch){
+      fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).then(function(){}, function(){});
+    } else if(navigator.sendBeacon){
+      try { navigator.sendBeacon('/api/events', new Blob([body], { type: 'application/json' })); } catch(e){}
+    }
+  } catch(e){}
 }
 function learnRecordCompare(a, b){
   if(!a || !b || !a.id || !b.id || a.id === b.id) return;
@@ -5782,7 +5916,7 @@ function picksSwipe(dir){
   markSwipeTourSeen();
   learn(car, dir > 0);
   if(dir > 0){
-    if(!state.saved[car.id]){ state.saved[car.id] = car; state.savedOrder.push(car.id); updateBadge(); }
+    if(!state.saved[car.id]){ state.saved[car.id] = car; state.savedOrder.push(car.id); persistSaved(); updateBadge(); }
     toast('♥ Saved to Favorites');
   }
   picksUI.idx++;
@@ -8893,7 +9027,7 @@ function doSwipe(dir){
     learn(car, dir>0);
     if(dir>0){
       var isNewSave = !state.saved[car.id];
-      if(isNewSave){ state.saved[car.id]=car; state.savedOrder.push(car.id); updateBadge(); }
+      if(isNewSave){ state.saved[car.id]=car; state.savedOrder.push(car.id); persistSaved(); updateBadge(); }
       renderDeck();
       toast('♥ Saved to Favorites');
       /* Post-save bar — Nov 30, 2026: surface the conversion
@@ -9045,6 +9179,7 @@ function toggleSave(car, silent){
     try { learnRecordSave(car); } catch(e){}
     if(!silent) toast('Saved to favorites');
   }
+  persistSaved();
   updateBadge();
 }
 function updateBadge(){
@@ -10605,7 +10740,7 @@ function accountCardHTML(){
     '</div>';
   h += '<div class="ypanel" id="youSharePanel" hidden><p class="ypnote" style="margin:0;">' + sharingText() + '</p></div>';
   h += '<div class="ypanel" id="youDeletePanel" hidden>' +
-    '<p class="ypnote" style="margin-top:0;">This deletes everything Moetiv stores on this phone: your profile, your deal packets and trade-in photos, your saved cars, and what Moe has learned about your taste. It also resets the anonymous device number your swipes and saves are counted under, so a fresh start counts as a new device. It can&rsquo;t be undone. A deal you already emailed to a dealer can&rsquo;t be recalled — email <a href="mailto:privacy@motiv.app">privacy@motiv.app</a> to ask for that copy to be deleted too.</p>' +
+    '<p class="ypnote" style="margin-top:0;">This deletes everything Moetiv stores on this phone: your profile, your deal packets and trade-in photos, your saved cars, and what Moe has learned about your taste. It also deletes the backup copy of your saved cars kept on Moetiv&rsquo;s server under your anonymous device number, and resets that number, so a fresh start counts as a new device. It can&rsquo;t be undone. A deal you already emailed to a dealer can&rsquo;t be recalled — email <a href="mailto:privacy@motiv.app">privacy@motiv.app</a> to ask for that copy to be deleted too.</p>' +
     '<div style="display:flex;gap:9px;"><button type="button" class="delbtn" id="youDeleteYes">Delete my data</button><button type="button" class="btn-ghost" id="youDeleteNo" style="flex:1;">Keep my data</button></div>' +
     '</div>';
   h += '<p class="privnote">Your info stays on your phone until you tell Moe to send it to a dealer.</p>';
@@ -10613,7 +10748,11 @@ function accountCardHTML(){
   return h;
 }
 function deleteMyData(){
-  try { localStorage.removeItem('motiv_packet_v1'); localStorage.removeItem('motiv_deals_v1'); localStorage.removeItem('motiv_profile_v1'); localStorage.removeItem('motiv_prefs_v1'); localStorage.removeItem('motiv_learning_v1'); localStorage.removeItem('motiv_swipe_tour_seen_v1'); } catch(e){}
+  try { localStorage.removeItem('motiv_packet_v1'); localStorage.removeItem('motiv_deals_v1'); localStorage.removeItem('motiv_profile_v1'); localStorage.removeItem('motiv_prefs_v1'); localStorage.removeItem('motiv_learning_v1'); localStorage.removeItem('motiv_swipe_tour_seen_v1'); localStorage.removeItem('motiv_saved_v1'); } catch(e){}
+  /* The server's backup copy of the saved cars is deleted too —
+     fired BEFORE the identity reset, while the old device number
+     can still find its rows. */
+  try { sendServerWipe(); } catch(e){}
   /* The anonymous demand-events identity goes too: the device
      number and any unflushed swipe/save counts are wiped, so a
      fresh start counts under a brand-new number. */
