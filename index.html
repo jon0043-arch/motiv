@@ -2744,8 +2744,7 @@
   .app:has(#view-home.active) .desknav-brand .wordmark{font-size:28px}
   .app:has(#view-home.active) .desknav-links button{font-size:14px;color:#111827}
   .app:has(#view-home.active) .desknav-links button.active{background:#e2edff;color:#007cf0}
-  .app:has(#view-home.active) #deskMoeBtn{display:inline-flex;background:none;color:#111827;padding:8px 12px}
-  .app:has(#view-home.active) #deskMoeBtn .moe{display:none}
+  .app:has(#view-home.active) #deskMoeBtn{display:inline-flex}
   #view-home{--home-gutter:clamp(28px,8.2vw,142px);--home-hero-height:clamp(580px,43vw,710px);padding-top:68px;background:#fff}
   #view-home .home-bg{top:68px;height:calc(var(--home-hero-height) - 68px);background:#fff}
   #view-home .home-bg-photo{inset:0;background-position:70% 35%;background-size:cover}
@@ -3468,7 +3467,7 @@
       <p>Moetiv is a vehicle discovery platform: it helps you find cars and, if you ask, reach out to a dealer. Moetiv is <b>not</b> a dealership, not a broker, and not a lender. We don&rsquo;t own or sell the cars shown, and we don&rsquo;t finance purchases.</p>
 
       <h3>Listings can change or be wrong</h3>
-      <p>Prices, mileage, photos, and availability come from the dealers themselves and from listing sources such as Piazza Auto Group. They can change at any time and can sometimes be wrong. Always verify the price, the car, and its availability with the dealer before you buy.</p>
+      <p>Prices, mileage, photos, and availability come from the dealers themselves and from listing sources such as our listing partners. They can change at any time and can sometimes be wrong. Always verify the price, the car, and its availability with the dealer before you buy.</p>
 
       <h3>What Moe can and can&rsquo;t do</h3>
       <p>Moe, the AI agent, can ask a dealer for their best out-the-door price, monthly payment, trade-in appraisal, and availability. Moe cannot guarantee a price, a reply from the dealer, a trade-in value, or that a car is still available. Any number a dealer sends back is the dealer&rsquo;s offer, not Moetiv&rsquo;s promise.</p>
@@ -3502,7 +3501,7 @@
       <p>Built by Jon, a car salesman. Moetiv is a small, independent project — not a dealership, not a lender, and not a big company with a sales team. It&rsquo;s the tool he wished the people on his lot had before they walked in.</p>
 
       <h3>How the inventory works</h3>
-      <p>The cars you see are real listings from Piazza Auto Group — 35 dealerships across Pennsylvania, Delaware, and New Jersey. For now, the deck refreshes in batches rather than the instant a car is listed, so a car can sell before the next batch lands — always confirm a car is still available with the dealer. Live updates are coming. Prices, mileage and photos come from the listings themselves, and the dealer&rsquo;s own numbers are the ones that count in the end.</p>
+      <p>The cars you see are real listings from our listing partners — 35 dealerships across Pennsylvania, Delaware, and New Jersey. For now, the deck refreshes in batches rather than the instant a car is listed, so a car can sell before the next batch lands — always confirm a car is still available with the dealer. Live updates are coming. Prices, mileage and photos come from the listings themselves, and the dealer&rsquo;s own numbers are the ones that count in the end.</p>
 
       <h3>What Moe does</h3>
       <p>Moe is your AI assistant. When you find a car you like, Moe introduces you to the dealer and asks for their numbers — the best out-the-door price, the monthly payment, a trade-in appraisal, and whether the car is still available. That&rsquo;s the whole job: an introduction and one ask. Moe never negotiates or haggles, charges you no fee, and makes no commitment on your behalf. Nothing is ever sent until you&rsquo;ve reviewed it and ticked the consent box, and whatever the dealer sends back goes straight to you.</p>
@@ -5236,7 +5235,7 @@ function updateMatchesCard(){
      deck is the Dec 2, 2026 snapshot. Live results name the
      source only. */
   var srcEl = $('matchesSrc');
-  if(srcEl) srcEl.textContent = 'Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
+  if(srcEl) srcEl.textContent = 'Updated Dec 2, 2026';
   /* Similar-cars / same-segment view: the header names what this
      deck is and offers the way back to the full filtered deck. The
      count above is state.deck.length either way — in a compare
@@ -6059,7 +6058,7 @@ function noMatchText(){
   else if(search.min != null) bits.push('over ' + money(search.min));
   if(search.stockType) bits.push(search.stockType === 'new' ? 'New' : search.stockType === 'used' ? 'Used' : 'Certified');
   (search.exclColors || []).forEach(function(cn){ bits.push('no ' + cn.toLowerCase()); });
-  var where = 'the current ' + pool.length + '-car Piazza snapshot';
+  var where = 'the current ' + pool.length + '-car snapshot';
   return 'Nothing in ' + where + ' matches ' + (bits.length ? bits.join(' \u00B7 ') : 'this search') + '. ' + noMatchAdvice();
 }
 /* The same VIN twice in the pool (a car pulled into both the
@@ -8826,16 +8825,16 @@ function renderDeck(){
        One short Moe note, once per search — swipes stay quiet. */
     if(state.kwNotApplied && state._kwShown !== state._kwKey){
       state._kwShown = state._kwKey;
-      moeSay('Your “Anything else” keyword isn’t applied to the Piazza listings — Moe matches on your filters instead.');
+      moeSay('Your “Anything else” keyword isn’t applied to the listings — Moe matches on your filters instead.');
     } else if(state.zipAway && state._zipAwayShown !== state._zipAwayKey){
       /* The shopper's ZIP is outside the snapshot's Willow Grove
          area: say plainly that these are Willow Grove cars while
          their area loads — never let them read as local. */
       state._zipAwayShown = state._zipAwayKey;
-      moeSay('These are Piazza Auto Group cars near Willow Grove — that’s where the listings are centered, so distances run from there, not ' + state._zipAwayKey + '.');
+      moeSay('These are cars near Willow Grove — that’s where the listings are centered, so distances run from there, not ' + state._zipAwayKey + '.');
     } else if(state.zipUntested && state._zipShown !== state._zipKey){
       state._zipShown = state._zipKey;
-      moeSay('Distances are measured from Willow Grove (19090), where the Piazza listings are centered.');
+      moeSay('Distances are measured from Willow Grove (19090), where the listings are centered.');
     }
   }
   var top = deck.querySelector('.scar:not(.behind)');
@@ -10038,7 +10037,7 @@ function updateHomeLines(){
      Dec 2, 2026. In live mode the cars are live results, not that
      snapshot, so only the source is named, never the snapshot
      date. */
-  var src = ' \u00B7 Listings via Piazza Auto Group \u00B7 Updated Dec 2, 2026';
+  var src = ' \u00B7 Updated Dec 2, 2026';
   tl.textContent = deck.length ? 'Guided search \u2014 ' + deck.length + ' car' + (deck.length === 1 ? '' : 's') + (near ? ' ' + near : '') + ' right now' + src : '';
 }
 /* ---- Garage — real cars that fit the budget ----
