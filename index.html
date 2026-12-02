@@ -2867,6 +2867,46 @@
     #view-home .talkbar-wrap{display:none;}
   }
 
+  /* Desktop hero refinement (Dec 2, 2026 — Jon's notes on the live page):
+     1) The filter row and Find My Matches move DOWN, clear of the car:
+        grid row 2 (filterstrip + More Filters) gets a deep fluid top
+        margin; the CTA row follows in the grid flow.
+     2) Liquid glass: the filter controls are white glass; Find My
+        Matches carries the mobile brand gradient (--grad) under a
+        glass finish — sheen, blur, light border, soft shadow.
+     3) No white fade: the vertical white gradient on the hero shade is
+        removed, and the photo is composed (size/position) so its
+        baked-in white bottom band (measured: wash begins ~82% of frame
+        height, fully white ~89%) falls outside the visible window.
+        Visible window ≈ frame 11–77%: the whole Range Rover (roofline
+        ~24%, tires ~68%, ground shadow ~72%) stays in frame and the
+        photo ends on road — a clean edge, no fade. */
+  @media(min-width:1024px){
+    #view-home .home-bg-photo{background-size:122% auto;background-position:68% 36%}
+    #view-home.dh-new-hero .home-bg-photo{background-size:122% auto;background-position:68% 36%}
+    #view-home .home-bg-shade{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 36%,transparent 62%)}
+    #view-home.dh-new-hero .home-bg-shade{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 36%,transparent 62%)}
+    #view-home .dh-filterstrip{margin-top:clamp(64px,6.5vw,132px)}
+    #view-home .more-filters-link{margin-top:clamp(64px,6.5vw,132px)}
+    #view-home .dh-filter{background:linear-gradient(160deg,rgba(255,255,255,.80),rgba(255,255,255,.52));backdrop-filter:blur(14px) saturate(165%);-webkit-backdrop-filter:blur(14px) saturate(165%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 26px rgba(18,42,66,.14),inset 0 1px 0 rgba(255,255,255,.85)}
+    #view-home .cta{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.05) 52%,rgba(255,255,255,0) 72%),var(--grad);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);border:1px solid rgba(255,255,255,.55);box-shadow:0 12px 28px rgba(1,129,236,.38),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,70,140,.15)}
+  }
+  @media(min-width:1024px) and (max-width:1199px){
+    /* Narrow desktops: hero height min-clamps at 580px, so zoom further
+       and lift the window to keep the same framing (car in, fade out),
+       with a deeper row-2 margin to clear the tires. */
+    #view-home .home-bg-photo{background-size:148% auto;background-position:68% 28%}
+    #view-home.dh-new-hero .home-bg-photo{background-size:148% auto;background-position:68% 28%}
+    #view-home .dh-filterstrip{margin-top:clamp(76px,7.5vw,96px)}
+    #view-home .more-filters-link{margin-top:clamp(76px,7.5vw,96px)}
+  }
+  @media(min-width:2200px){
+    /* Very wide: plain cover already frames the car (window ≈ frame
+       19–78%); keep the position that holds the fade out. */
+    #view-home .home-bg-photo{background-size:cover;background-position:68% 46%}
+    #view-home.dh-new-hero .home-bg-photo{background-size:cover;background-position:68% 46%}
+  }
+
 </style>
 </head>
 <body>
