@@ -6876,8 +6876,10 @@ document.addEventListener('click', function(e){
 /* ================= Trade-in rough estimator =================
    A ROUGH range from comparable listings already in the app's own
    deck: same make + model, year within ±2, mileage in a similar
-   band. Trade-in ≈ 80–85% of comparable retail (the assumption is
-   printed wherever the number shows). Condition adjusts it with a
+   band. Trade-in ≈ 80–85% of the MEDIAN comparable listing (the
+   assumption is printed wherever the number shows) — both ends of
+   the range come from that one central value, never from the
+   cheapest/priciest comps. Condition adjusts it with a
    stated multiplier (Excellent ×1.05, Good ×1.00, Fair ×0.90).
    Fewer than 3 comps → NO number, ever. This is not KBB, Edmunds
    or Black Book data and never claims to be — the dealer confirms
@@ -6929,16 +6931,22 @@ function tradeEstimate(tr){
   });
   if(comps.length < 3) return { ok:false, count:comps.length, parsed:p };
   var prices = comps.map(function(c){ return c.price; }).sort(function(a, b){ return a - b; });
-  var q = function(f){ return prices[Math.min(prices.length - 1, Math.max(0, Math.round(f * (prices.length - 1))))]; };
-  var compLow = q(0.25), compHigh = q(0.75);
+  var compMin = prices[0], compMax = prices[prices.length - 1];
+  var midIdx = Math.floor(prices.length / 2);
+  var compMedian = (prices.length % 2) ? prices[midIdx] : (prices[midIdx - 1] + prices[midIdx]) / 2;
   var condKey = (tr.cond && TRADE_COND[tr.cond]) ? tr.cond : 'good';
   var mult = TRADE_COND[condKey].mult;
   var r50 = function(v){ return Math.round(v / 50) * 50; };
-  var low = r50(compLow * 0.80 * mult), high = r50(compHigh * 0.85 * mult);
+  /* BOTH ends of the band come from the ONE central comp value:
+     80–85% of the median, then the condition multiplier. (The old
+     math took 80% of the low-quartile comp and 85% of the
+     high-quartile comp — stacking a rich comp with the richest
+     percentage produced a high end no dealer would pay.) */
+  var low = r50(compMedian * 0.80 * mult), high = r50(compMedian * 0.85 * mult);
   if(high < low) high = low;
   var owe = parseFloat(String(tr.owe || '').replace(/[^0-9.]/g, ''));
   owe = isNaN(owe) ? 0 : owe;
-  return { ok:true, count:comps.length, parsed:p, compLow:compLow, compHigh:compHigh,
+  return { ok:true, count:comps.length, parsed:p, compMedian:compMedian, compMin:compMin, compMax:compMax,
     low:low, high:high, owe:owe, condKey:condKey, condLabel:TRADE_COND[condKey].label, mult:mult,
     eqLow: low - owe, eqHigh: high - owe };
 }
@@ -6966,7 +6974,7 @@ function tradeEstimateHTML(tr){
     eqLine = '<span class="trest-eq">Paid off — that full amount is equity toward your next car.</span>';
   }
   return '<div class="trest"><span class="trest-range">' + money(est.low) + ' – ' + money(est.high) + '</span> <b>rough trade-in estimate</b>' +
-    '<span class="trest-note">From ' + est.count + ' similar cars in the app right now (' + est.parsed.year + ' ±2 yrs ' + esc(est.parsed.make) + ' ' + esc(est.parsed.model) + ', similar miles) listed at ' + money(est.compLow) + '–' + money(est.compHigh) + '. Dealers typically pay about 80–85% of retail; condition (' + est.condLabel + ', ×' + est.mult.toFixed(2) + ') applied. Rough estimate — not an offer. The dealer confirms the real number.</span>' +
+    '<span class="trest-note">From ' + est.count + ' similar cars in the app right now (' + est.parsed.year + ' ±2 yrs ' + esc(est.parsed.make) + ' ' + esc(est.parsed.model) + ', similar miles), listed around ' + money(Math.round(est.compMedian)) + ' (median; they run ' + money(est.compMin) + '–' + money(est.compMax) + '). Dealers typically pay about 80–85% of that typical price; condition (' + est.condLabel + ', ×' + est.mult.toFixed(2) + ') applied. Rough estimate — not an offer. The dealer confirms the real number.</span>' +
     eqLine + '</div>';
 }
 /* Live-paint the estimate inside Moe's Trade-in step from the
