@@ -6488,25 +6488,36 @@ function exitSimilar(){
 /* ================= Same-segment cars (from Saved) =================
    A saved car's "Same segment" action opens Discover on a deck of
    the other cars in that car's competitive class — other luxury
-   midsize SUVs for a Range Rover Sport, other full-size trucks
-   for a full-size truck — different makes and models welcome. Candidates come
-   from filterPool over the whole pool, so the buyer's hard
-   filters (budget, body, condition, distance, transmission, fuel,
-   MPG) apply exactly as they do for the normal deck; the segment
-   only narrows that deck. The deck is ordered by price closeness
-   to the saved car, the header names the segment ("Luxury midsize
-   SUVs like your Range Rover Sport"), and the count reads this deck — the
-   same pattern as the similar-cars view. A car whose segment
-   can't be determined gets no "Same segment" button at all, so a
-   wrong segment is never shown. */
+   midsize SUVs for a Range Rover Sport, RAV4s, Rogues, Tucsons and
+   CX-5s for a CR-V — different makes and models welcome: the class
+   is the segment, never the brand. The candidates come from the
+   WHOLE pool, not from the shopper's current search: the search's
+   make / model narrowing (the Path A pick and the "Anything else?"
+   keyword) and its budget band would pin the deck to the saved car
+   itself (Dec 2, 2026: under a CR-V pick the deck came back CR-Vs
+   only, and with the band on it came back empty), so none of them
+   apply here — this is browsing, as "Similar cars" is browsing.
+   The one search rule that carries in is the condition preference
+   (New / Used), applied with the same stockTypeOf test baseScore
+   uses. The deck is ordered by price closeness to the saved car,
+   the header names the segment ("Luxury midsize SUVs like your
+   Range Rover Sport"), and the count reads this deck — the same
+   pattern as the similar-cars view. A car whose segment can't be
+   determined gets no "Same segment" button at all, so a wrong
+   segment is never shown. */
 function segmentDeck(anchorCar){
   if(!anchorCar) return;
   var seg = carSegment(anchorCar);
   if(!seg) return;
   styleLabel = '';
-  var pool = filterPool(allPool());
-  var cars = dedupeDeck(pool.filter(function(c){
-    return c.id !== anchorCar.id && segmentKeyFor(c) === seg.key;
+  var cars = dedupeDeck(allPool().filter(function(c){
+    if(c.id === anchorCar.id) return false;
+    if(segmentKeyFor(c) !== seg.key) return false;
+    /* The condition preference (New / Used) is the one search rule
+       that carries into this browsing view — the same stockTypeOf
+       test baseScore applies. */
+    if(search.stockType && stockTypeOf(c) !== search.stockType) return false;
+    return true;
   }));
   cars.sort(function(a, b){
     var d = Math.abs(a.price - anchorCar.price) - Math.abs(b.price - anchorCar.price);
@@ -6516,6 +6527,10 @@ function segmentDeck(anchorCar){
   state.segmentOf = { key:seg.key, label:seg.label, plural:seg.plural, lean:seg.lean, anchorName:((anchorCar.make || '') + ' ' + (anchorCar.model || '')).trim() };
   state.deck = diversifyDeck(cars);
   state.idx = 0; state.history = [];
+  /* No filterPool ran, so clear the flags it used to own: no
+     widening note may ride over this deck. */
+  state.widened = ''; relaxedFeats = [];
+  state.exactCount = cars.length;
   state.noMatch = cars.length === 0;
   renderDeck();
   /* The deck was just built by hand — go('discover') must not
@@ -9109,7 +9124,9 @@ function renderDeck(){
       $('emptyText').textContent = 'No other ' + state.similarOf.make + ' ' + state.similarOf.model + ' like this in the deck right now — nothing else in your filtered deck matches its make and model within 20% of its price and a couple of years of its year. Tap “Show all matches” above to see the full deck.';
     } else if(state.segmentOf && state.deck.length===0){
       $('emptyTitle').textContent = 'No other cars in this segment';
-      $('emptyText').textContent = 'No other ' + state.segmentOf.lean + ' in your filtered deck right now — nothing else in this class passes your search. Tap “Show all matches” above to see the full deck.';
+      $('emptyText').textContent = state.segmentOf.fromLikes
+        ? 'No other ' + state.segmentOf.lean + ' in your filtered deck right now — nothing else in this class passes your search. Tap “Show all matches” above to see the full deck.'
+        : 'No other ' + state.segmentOf.lean + ' in the deck right now. Tap “Show all matches” above to see the full deck.';
     } else if(state.deck.length===0 && state.noMatch){
       $('emptyTitle').textContent = 'No matches in this deck';
       /* The honest breakdown — real pool, real counts, and the
