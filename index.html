@@ -4673,13 +4673,18 @@ function normBodyType(bt){
    was not applied, instead of silently showing other brands. Live
    decks skip this entirely — the API already applied the keyword. */
 var _kwCache = { text: null, tokens: [], any: false };
+/* The car's side of the keyword is squished the same way the
+   query's tokens already are (bare [a-z0-9] runs): hyphens and
+   spaces never decide a match, so the "crv" a shopper typed
+   finds the "CR-V" the listing carries (Dec 2, 2026). */
+function kwSquish(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
 function keywordMatch(){
   var raw = String(search.anything || '').trim().toLowerCase();
   if(_kwCache.text === raw) return _kwCache;
   var toks = raw.split(/[^a-z0-9]+/).filter(function(t){ return t.length >= 2; });
   var applicable = [];
   if(toks.length){
-    var hays = allPool().map(function(c){ return carKwText(c); });
+    var hays = allPool().map(function(c){ return kwSquish(carKwText(c)); });
     toks.forEach(function(t){
       if(applicable.indexOf(t) > -1) return;
       for(var i = 0; i < hays.length; i++){ if(hays[i].indexOf(t) > -1){ applicable.push(t); break; } }
@@ -4805,7 +4810,7 @@ function baseScore(car){
   if(!styleLabel){
     var kw = keywordMatch();
     if(kw.tokens.length){
-      var kt = carKwText(car), kwHit = false;
+      var kt = kwSquish(carKwText(car)), kwHit = false;
       for(var ki = 0; ki < kw.tokens.length; ki++){ if(kt.indexOf(kw.tokens[ki]) > -1){ kwHit = true; break; } }
       if(!kwHit) return -1;
     }
@@ -5613,7 +5618,7 @@ function picksFiltered(){
   var q = picksUI.q.trim().toLowerCase();
   if(!q) return picksUI.list;
   return picksUI.list.filter(function(c){
-    return carKwText(c).indexOf(q) > -1 ||
+    return kwSquish(carKwText(c)).indexOf(kwSquish(q)) > -1 ||
       (c.dealer && c.dealer.name && c.dealer.name.toLowerCase().indexOf(q) > -1) ||
       String(c.year || '').indexOf(q) > -1;
   });
@@ -8316,6 +8321,29 @@ function paintPickChip(){
    lands on Discover through readSearch + rebuildDeck. */
 var talkCrit = null;
 function talkNorm(s){ return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '; }
+/* Punctuation-blind name matching (Dec 2, 2026): a make / model
+   counts as named when the shopper's own tokens carry it with
+   the punctuation ignored — the name's squished form ("CR-V" ->
+   "crv") must appear as ONE typed token ("crv") or as a run of
+   consecutive typed tokens ("cr" + "v", "grand" + "cherokee").
+   So "crv", "cr v" and "CR-V" all name the CR-V, while a
+   look-alike substring buried in a longer word never does. */
+function talkSquish(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+function talkNameHit(norm, name){
+  var target = talkSquish(name);
+  if(target.length < 3) return false;
+  if(norm.indexOf(' ' + talkNorm(name).trim() + ' ') > -1) return true;
+  var toks = norm.split(' ').filter(function(t){ return t.length > 0; });
+  for(var i = 0; i < toks.length; i++){
+    var acc = '';
+    for(var j = i; j < toks.length && j < i + 4; j++){
+      acc += toks[j];
+      if(acc === target) return true;
+      if(acc.length > target.length) break;
+    }
+  }
+  return false;
+}
 function parseTalk(text){
   var crit = { type:null, cond:null, max:null, monthly:null, make:'', model:'', feats:null, extColors:[], exclColors:[], zip:'' };
   var raw = String(text || '');
@@ -8368,14 +8396,12 @@ function parseTalk(text){
   } catch(e){}
   var modelNames = Object.keys(models).sort(function(a, b){ return b.length - a.length; });
   for(var j = 0; j < modelNames.length; j++){
-    var mn = talkNorm(modelNames[j]).trim();
-    if(mn.length >= 3 && norm.indexOf(' ' + mn + ' ') > -1){ crit.model = modelNames[j]; crit.make = models[modelNames[j]]; break; }
+    if(talkNameHit(norm, modelNames[j])){ crit.model = modelNames[j]; crit.make = models[modelNames[j]]; break; }
   }
   if(!crit.model){
     var makeNames = Object.keys(makes).sort(function(a, b){ return b.length - a.length; });
     for(var k = 0; k < makeNames.length; k++){
-      var mk = talkNorm(makeNames[k]).trim();
-      if(mk.length >= 3 && norm.indexOf(' ' + mk + ' ') > -1){ crit.make = makeNames[k]; break; }
+      if(talkNameHit(norm, makeNames[k])){ crit.make = makeNames[k]; break; }
     }
   }
   return crit;
@@ -12994,6 +13020,22 @@ $('dhSearchForm').addEventListener('submit', function(e){
   if(!deskIsWide()) return;
   var query=$('dhSearchInput').value.trim();
   if(!query){ $('findBtn').click(); return; }
+  /* The Ask Moe box reads the sentence the way the mobile Talk
+     bar does (Dec 2, 2026 fix): the SAME on-device parser turns
+     make / model, a stated budget and new / used into real
+     criteria in the shared search state, applied through
+     applyTalk — "honda crv under 25k used" becomes a Honda CR-V
+     pick, a $25,000 stated max (with the visible 90%-floor band)
+     and Used, not four loose keywords with the budget and the
+     condition silently dropped. A sentence the parser catches
+     nothing searchable in keeps the keyword path below, with
+     its honesty note when a keyword can't apply. */
+  var crit = null;
+  try { crit = parseTalk(query); } catch(err){ crit = null; }
+  if(crit){
+    talkCrit = crit;
+    if(talkChips().length){ applyTalk(); return; }
+  }
   $('deskSearch').value=query;
   deskDoSearch();
 });
