@@ -2751,7 +2751,7 @@
   #view-home.dh-new-hero .home-bg-shade{background:linear-gradient(180deg,transparent 70%,#fff 100%),linear-gradient(90deg,rgba(255,255,255,.15),transparent 55%)}
   #view-home .home-inner,#view-home .home-lower{max-width:1720px;padding-inline:var(--home-gutter);width:100%;margin-inline:auto}
   #view-home .home-inner{padding-top:clamp(30px,3vw,50px);padding-bottom:clamp(18px,1.4vw,24px)}
-  #view-home h1.find{max-width:65%;font-size:clamp(42px,3.7vw,65px);line-height:1.02;letter-spacing:-.055em;font-weight:800;color:#111827;text-shadow:none;margin:0 0 14px}
+  #view-home h1.find{max-width:65%;font-family:Inter,sans-serif;font-size:clamp(40px,3.3vw,56px);line-height:1.12;letter-spacing:-.025em;word-spacing:normal;font-weight:700;color:#111827;text-shadow:none;margin:0 0 14px}
   #view-home h1.find em{color:#005eff;font-style:normal}
   #view-home .sub{display:block;max-width:53%;font-size:clamp(15px,1.2vw,20px);font-weight:500;color:#16243a;line-height:1.5;margin:0}
   #view-home .home-lower{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto auto auto auto auto;gap:16px 0;align-items:start;align-content:start;margin-top:0;padding-bottom:32px}
@@ -2805,6 +2805,15 @@
   #view-home .dh-cats{gap:8px}
 }
 
+
+@media(min-width:1024px){
+#view-home .dh-assist-heading b,#view-home .dh-picks h2{font-weight:600;letter-spacing:-.02em}
+#view-home .sub{font-weight:400;letter-spacing:normal}
+#view-home .dh-filter select{font-weight:600;letter-spacing:normal}
+#view-home .dh-assist-panel,#view-home .dh-filterstrip,#view-home .dh-categories,.desknav{font-family:Inter,sans-serif;letter-spacing:normal}
+#view-home.dh-new-hero .home-bg-photo{background-size:cover;background-position:center 42%}
+#view-home.dh-new-hero .home-bg-shade{background:linear-gradient(180deg,transparent 65%,#fff 100%),linear-gradient(90deg,rgba(255,255,255,.88),rgba(255,255,255,.5) 34%,transparent 65%)}
+}
 </style>
 </head>
 <body>
@@ -2841,7 +2850,7 @@
         <button class="brand brand-btn" id="homeBrand" type="button" aria-label="Moetiv — back to Home"><span class="bars"><i></i><i></i></span><span class="wordmark">Moetiv</span></button>
         <button class="you-btn bell-btn" id="bellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>
       </div>
-      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find your next car<br>with <em>Moe.</em></span></h1>
+      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find your next car with <em>Moe.</em></span></h1>
       <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Search cars, get personalized picks,<br>compare, and let Moe make it easier.</span></p>
     </div>
     <div class="home-bg" aria-hidden="true">
