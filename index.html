@@ -1482,6 +1482,31 @@
   .matches-edit{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 4px 12px rgba(16,34,50,.08);color:#2177b6;font-size:13.5px;font-weight:700;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer;font-family:inherit;}
   .matches-edit svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;}
   .matches-edit:active{transform:scale(.96);}
+  /* ---------- Discover — "Your matches" header, phones (Dec 2, 2026) ----------
+     Jon's screenshots (15:16 + 18:08): the blue count printed ON TOP
+     of the "Your matches" title. Cause: .matches-side is flex:none
+     and its max-content (count + Reset pill + sliders + Edit pill +
+     gaps, ~345-365px) is as wide as the whole phone row (346px at a
+     390px viewport, 316px at 360px), so the flex row crushed
+     .matches-title-block to ~0px (its min-width:0 allows exactly
+     that), the title's words overflowed their box and stacked, and
+     the vertically centered, background-less count painted across
+     the seam between the two title lines. Fix: below 1024px the
+     header stacks — the title takes its own full-width line, the
+     count takes its own line directly under the title (the side
+     group wraps, count on a full first line), and the Reset /
+     sliders / Edit controls sit on their own row under that.
+     Separate flex lines cannot overlap. The compare header
+     (.is-compare) already stacks its own way and is excluded;
+     desktop (>=1024px) is untouched. */
+  @media (max-width:1023px){
+    #view-discover .matches-head:not(.is-compare) .matches-row{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;}
+    #view-discover .matches-head:not(.is-compare) .matches-title-block{flex:none;width:100%;}
+    #view-discover .matches-head:not(.is-compare) .matches-title{white-space:nowrap;}
+    #view-discover .matches-head:not(.is-compare) .matches-side{flex:none;width:100%;flex-wrap:wrap;gap:8px 10px;}
+    #view-discover .matches-head:not(.is-compare) .matches-count{order:-1;flex:0 0 100%;}
+    #view-discover .matches-head:not(.is-compare) .matches-edit{min-height:40px;}
+  }
   /* ---------- Discover fit — action row fully above the footer ----------
      The tabbed layout's deck was sized from the viewport with a fixed
      allowance, and with the taller "Your matches" card on top the sum
