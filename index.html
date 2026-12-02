@@ -719,6 +719,8 @@
   .more-filters-link{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:rgba(226,242,255,.88);font-size:15.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:10px;position:relative;z-index:1;}
   .more-filters-link svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;}
   .more-filters-link:active{opacity:.75;}
+  .reset-search-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;background:none;border:0;color:rgba(226,242,255,.75);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .reset-search-link:active{opacity:.7;}
   /* Floating pill bottom nav (all views) */
   .tabbar{height:auto;border-top:0;background:var(--bg);padding:10px 14px calc(12px + env(safe-area-inset-bottom));justify-content:center;}
   .tabbar.on-dark{background:#0a131a;border-top:0;}
@@ -859,6 +861,7 @@
   #view-home h1.find{text-shadow:0 1px 16px rgba(255,255,255,.65);}
   #view-home .you-btn{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.9);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 16px rgba(16,34,50,.12);}
   .more-filters-link{color:#30597a;}
+  .reset-search-link{color:#5a7186;}
   .fcol{color:var(--ink);}
   .fcol + .fcol{border-left-color:rgba(19,26,31,.12);}
   .fcol:active{background:rgba(255,255,255,.35);}
@@ -2767,7 +2770,9 @@
   #view-home .dh-assist-heading button{min-height:28px;padding:6px 12px;border-radius:999px;background:#e1edff;color:#007cf0;font-size:12px;margin-top:1px;white-space:nowrap}
   #view-home .dh-search-form{min-height:56px;border-radius:15px;border-color:#d7dfeb}
   #view-home .dh-search-form button{min-height:46px;background:linear-gradient(110deg,#007cf0,#1798f6 48%,#35b9fa);border-radius:12px;font-size:14px;padding-inline:20px}
-  #view-home .dh-filterstrip{grid-area:2/1/3/11;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  #view-home .dh-filterstrip{grid-area:2/1/3/11;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:12px}
+  #view-home .dh-reset{align-self:end;justify-self:start;background:none;border:0;color:#205782;font:600 13.5px Inter,sans-serif;cursor:pointer;padding:8px 2px;min-height:40px;white-space:nowrap}
+  #homeResetSearch{display:none}
   #view-home .dh-filter{min-height:56px;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:8px 14px;border:1px solid #e0e5ee;border-radius:12px;background:#fff;box-shadow:0 4px 9px #182a4210;text-align:left;color:#111827}
   #view-home .dh-filter label,#view-home .dh-filter small{font-size:12px;font-weight:500;line-height:1.3;color:#39465a}
   #view-home .dh-filter select{width:100%;min-width:0;border:0;background:transparent;font:700 14px Inter,sans-serif;color:#111827;min-height:20px;outline-offset:3px}
@@ -3009,6 +3014,7 @@
 <label class="dh-filter"><small>Model</small><select id="dhModel" aria-label="Model"><option value="">Any</option></select></label>
 <button class="dh-filter" id="dhBudget" type="button"><small>Price</small><b id="dhBudgetVal">Any</b></button>
 <label class="dh-filter"><small>Distance</small><select id="dhDistance" aria-label="Distance"><option value="">Nationwide</option></select></label>
+<button class="dh-reset" id="dhResetSearch" type="button">Reset search</button>
 </div>
       <div class="fcard-wrap" id="fcardWrap">
         <div class="fcard" role="group" aria-label="Search filters">
@@ -3046,6 +3052,7 @@
       <p class="trustline" id="homeTrustLine" aria-live="polite"></p>
 
       <button class="more-filters-link" id="prefsLink" type="button">More Filters<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M18 7.5h2M4 16.5h2.5M12 16.5h8"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="9.2" cy="16.5" r="2.3"/></svg></button>
+      <button class="reset-search-link" id="homeResetSearch" type="button">Reset search</button>
 
       <div class="style-head">
         <h2>Explore by Style</h2>
@@ -3210,6 +3217,7 @@
           </div>
           <div class="matches-side">
             <div class="matches-count" id="matchesCount" aria-live="polite"></div>
+            <button class="matches-edit" id="matchesResetSearch" type="button">Reset search</button>
             <button class="matches-edit" id="matchesAll" type="button" style="display:none;">Show all matches</button>
             <button class="matches-tune" id="matchesTune" type="button" aria-label="More Filters — adjust your search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M18 7.5h2M4 16.5h2.5M12 16.5h8"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="9.2" cy="16.5" r="2.3"/></svg></button>
             <button class="matches-edit" id="matchesEdit" type="button" aria-label="Edit filters — open More Filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.5M18 7.5h2M4 16.5h2.5M12 16.5h8"/><circle cx="15.2" cy="7.5" r="2.3"/><circle cx="9.2" cy="16.5" r="2.3"/></svg>Edit</button>
@@ -12683,12 +12691,22 @@ function deskApplyFilters(){
   rebuildDeck(false);
   renderDeck();
 }
-function deskClearFilters(){
-  $('vtype').value = '';
+/* Reset search (Jon, Dec 2, 2026): ONE reset for the whole app —
+   the Home filter card (mobile), the desktop Home filter strip,
+   the Discover matches header and the desktop sidebar's Clear All
+   all run this. It returns ONLY the search state to the shipped
+   defaults and rebuilds the full pool: filters Any, keyword
+   empty, Talk criteria gone, the interview / Talk exact pick
+   off, the stated budget gone (so no 90% band remains) and
+   distance back to Nationwide. It never touches the profile /
+   preferences, the Garage budget (packet), saved cars, the
+   learning store or the device ID — clearing a stuck search
+   must not cost the shopper their setup. */
+function resetSearch(){
+  var vt = $('vtype'); if(vt) vt.value = '';
   document.querySelectorAll('#stockChips .chip').forEach(function(c){
     c.setAttribute('aria-pressed', c.getAttribute('data-stock') === '' ? 'true' : 'false');
   });
-  document.querySelectorAll('#featChips .chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
   document.querySelectorAll('#transChips .chip').forEach(function(c){
     c.setAttribute('aria-pressed', c.getAttribute('data-trans') === '' ? 'true' : 'false');
   });
@@ -12698,16 +12716,48 @@ function deskClearFilters(){
   document.querySelectorAll('#mpgChips .chip').forEach(function(c){
     c.setAttribute('aria-pressed', c.getAttribute('data-mpg') === '' ? 'true' : 'false');
   });
+  /* Features return to the SHIPPED chip state (the More Filters
+     markup ships with the AWD + Heated Seats boosts on and every
+     other feature off) — the shopper's own additions clear, and
+     the reset state is exactly a fresh load's state. */
+  document.querySelectorAll('#featChips .chip').forEach(function(c){
+    var f = c.getAttribute('data-feat');
+    c.setAttribute('aria-pressed', (f === 'AWD' || f === 'Heated Seats') ? 'true' : 'false');
+  });
   setExtColorChips([]);
   setIntColorChips('');
   search.exclColors = [];
   var ai = $('anything'); if(ai) ai.value = '';
-  try { pickSel = null; pickYearSel = null; } catch(e){}
+  var ds = $('deskSearch'); if(ds) ds.value = '';
+  var dhi = $('dhSearchInput'); if(dhi) dhi.value = '';
+  talkCrit = null;
+  var ti = $('talkInput'); if(ti) ti.value = '';
+  var tsi = $('talkSheetInput'); if(tsi) tsi.value = '';
+  var tc = $('talkChips'); if(tc) tc.innerHTML = '';
+  var tb = $('talkBubble'); if(tb) tb.innerHTML = '';
+  var tm = $('talkMissed'); if(tm) tm.innerHTML = '';
+  closeTalk();
+  pickSel = null; pickYearSel = null;
   budgetSel.min = null; budgetSel.max = null; budgetMinManual = null;
+  setDist(null);
+  var dm = $('dhMake');
+  if(dm && dm.value){ dm.value = ''; dm.dispatchEvent(new Event('change')); }
+  var dc = $('dhCondition'); if(dc) dc.value = '';
+  var dd = $('dhDistance'); if(dd) dd.value = '';
   syncHomeCols();
-  deskApplyFilters();
-  toast('Filters cleared');
+  try { readSearch(); } catch(e){}
+  rebuildDeck(false);
+  renderDeck();
+  paintPickChip();
+  toast('Search reset');
 }
+function deskClearFilters(){
+  resetSearch();
+}
+['homeResetSearch', 'dhResetSearch', 'matchesResetSearch'].forEach(function(id){
+  var b = $(id);
+  if(b) b.addEventListener('click', resetSearch);
+});
 
 /* ----- Discover: matches grid ----- */
 function renderDeskGrid(){
