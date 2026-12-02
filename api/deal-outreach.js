@@ -223,7 +223,7 @@ module.exports = async function(req, res) {
   const lines = [];
   lines.push('Hi ' + dealer.name + ' team,');
   lines.push('');
-  lines.push('I’m Moe — I’m the AI assistant who helps ' + buyer.name
+  lines.push('I’m Moe — I’m the AI assistant from Moetiv who helps ' + buyer.name
     + ' with their car search. ' + first + ' found the car below on your lot, liked it, and asked me to reach out with everything in one email, so you don’t have to chase down a single detail.');
   lines.push('');
   lines.push('THE CAR');
@@ -302,7 +302,7 @@ module.exports = async function(req, res) {
     attachments.push({ filename: p.name || 'trade-in-photo.jpg', content: m[2] });
   }
 
-  const from = process.env.MOTIV_FROM_EMAIL || 'Motiv <deals@motiv.app>';
+  const from = process.env.MOTIV_FROM_EMAIL || 'Moetiv <deals@moetiv.com>';
   const destination = channel === 'crm' ? crmEntry.crmEmail : dealerEmail;
   const emailPayload = {
     from: from,
