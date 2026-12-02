@@ -2603,6 +2603,7 @@
     #view-home .dh-picks{grid-column-end:13;}
     #view-home .dh-quick{grid-area:7/1/8/13;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;}
     #view-home .dh-how{grid-row:8;padding:18px;gap:10px;}
+  }
   /* ---------- Desktop layout repair (Dec 2, 2026) ----------
      Second desktop pass, from a screen-by-screen audit at 1440px
      (Jon: "the desktop version is trash"). The Nov 27 desktop layer
@@ -2732,6 +2733,78 @@
     #youProfile #youFitCars{column-span:all;}
   }
 
+
+/* Dec 2 — desktop marketplace homepage. Mobile remains on original layout. */
+#view-home .dh-filterstrip{display:none}
+@media(min-width:1024px){
+  .app:has(#view-home.active) .desknav{height:68px;padding-inline:max(5vw,calc((100vw - 1430px)/2));background:#fff;gap:32px}
+  .app:has(#view-home.active) .desknav-brand .wordmark{font-size:28px}
+  .app:has(#view-home.active) .desknav-links button{font-size:14px;color:#111827}
+  .app:has(#view-home.active) .desknav-links button.active{background:#e2edff;color:#0056ed}
+  .app:has(#view-home.active) #deskMoeBtn{display:inline-flex;background:none;color:#111827;padding:8px 12px}
+  .app:has(#view-home.active) #deskMoeBtn .moe{display:none}
+  #view-home{--home-gutter:clamp(28px,8.2vw,142px);--home-hero-height:clamp(580px,43vw,710px);padding-top:68px;background:#fff}
+  #view-home .home-bg{top:68px;height:calc(var(--home-hero-height) - 68px);background:#fff}
+  #view-home .home-bg-photo{inset:0;background-position:70% 35%;background-size:cover}
+  #view-home.dh-new-hero .home-bg-photo{background-image:url('assets/desktop-hero.webp');background-size:110% auto;background-position:left 41%}
+  #view-home .home-bg-shade{background:linear-gradient(180deg,transparent 60%,rgba(255,255,255,.65) 88%,#fff 100%),linear-gradient(90deg,rgba(255,255,255,.6),rgba(255,255,255,.20) 38%,transparent 60%)}
+  #view-home.dh-new-hero .home-bg-shade{background:linear-gradient(180deg,transparent 70%,#fff 100%),linear-gradient(90deg,rgba(255,255,255,.15),transparent 55%)}
+  #view-home .home-inner,#view-home .home-lower{max-width:1720px;padding-inline:var(--home-gutter);width:100%;margin-inline:auto}
+  #view-home .home-inner{padding-top:clamp(30px,3vw,50px);padding-bottom:clamp(18px,1.4vw,24px)}
+  #view-home h1.find{max-width:65%;font-size:clamp(42px,3.7vw,65px);line-height:1.02;letter-spacing:-.055em;font-weight:800;color:#111827;text-shadow:none;margin:0 0 14px}
+  #view-home h1.find em{color:#005eff;font-style:normal}
+  #view-home .sub{display:block;max-width:53%;font-size:clamp(15px,1.2vw,20px);font-weight:500;color:#16243a;line-height:1.5;margin:0}
+  #view-home .home-lower{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto auto auto auto auto;gap:16px 0;align-items:start;align-content:start;margin-top:0;padding-bottom:32px}
+  #view-home .home-lower:before{content:none}
+  #view-home .dh-assist{grid-area:1/1/2/8;grid-template-columns:clamp(104px,11vw,180px) minmax(0,1fr);align-items:center;display:grid;gap:0;position:relative}
+  #view-home .dh-mascot{width:110%;height:clamp(120px,11.4vw,188px);margin-left:-10%;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 6px 10px rgba(0,103,230,.18));z-index:2}
+  #view-home.dh-new-moe .dh-mascot{background-image:url('assets/desktop-moe.webp')}
+  #view-home .dh-assist-panel{border:1px solid #e0e5ed;border-radius:20px;background:rgba(255,255,255,.95);box-shadow:0 6px 20px #23334e18;padding:clamp(14px,1.4vw,22px);margin-left:-6px}
+  #view-home .dh-assist-panel:before{content:none}
+  #view-home .dh-assist-heading{justify-content:flex-start;align-items:flex-start;gap:12px;margin-bottom:12px}
+  #view-home .dh-assist-heading b{font-size:clamp(21px,1.6vw,29px);color:#101827}
+  #view-home .dh-assist-heading p{font-size:clamp(12px,.9vw,15px);color:#344054}
+  #view-home .dh-assist-heading button{min-height:28px;padding:6px 12px;border-radius:999px;background:#e1edff;color:#0056ed;font-size:12px;margin-top:1px;white-space:nowrap}
+  #view-home .dh-search-form{min-height:56px;border-radius:15px;border-color:#d7dfeb}
+  #view-home .dh-search-form button{min-height:46px;background:linear-gradient(110deg,#0052ff,#008bff);border-radius:12px;font-size:14px;padding-inline:20px}
+  #view-home .dh-filterstrip{grid-area:2/1/3/11;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  #view-home .dh-filter{min-height:56px;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:8px 14px;border:1px solid #e0e5ee;border-radius:12px;background:#fff;box-shadow:0 4px 9px #182a4210;text-align:left;color:#111827}
+  #view-home .dh-filter label,#view-home .dh-filter small{font-size:12px;font-weight:500;line-height:1.3;color:#39465a}
+  #view-home .dh-filter select{width:100%;min-width:0;border:0;background:transparent;font:700 14px Inter,sans-serif;color:#111827;min-height:20px;outline-offset:3px}
+  #view-home button.dh-filter{cursor:pointer;font:inherit}
+  #view-home .dh-filter b{font-size:14px;line-height:1.4}
+  #view-home .fcard-wrap{display:none}
+  #view-home .more-filters-link{grid-area:2/11/3/13;align-self:stretch;min-height:54px;background:none;box-shadow:none;border:0;font-size:14px;color:#005bff}
+  #view-home .cta{grid-area:3/1/4/4;min-height:38px;max-width:235px;border-radius:10px;font-size:14px;margin:0;background:#0867ef}
+  #view-home .trustline{grid-area:3/4/4/10;align-self:center;line-height:1.5;margin:0;text-align:left}
+  #view-home .psetup-prompt{grid-area:3/10/4/13;align-self:center;margin:0;justify-self:end}
+  #view-home .dh-cats{display:grid;grid-area:4/1/5/13;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin:0}
+  #view-home .dh-cats button{border:1px solid #dce4ef;border-radius:12px;min-height:92px;background:#f8fafc;gap:4px;box-shadow:none;font-size:14px;padding:8px 3px}
+  #view-home .dh-cats button img{width:85%;height:50px;object-fit:contain;display:block;mix-blend-mode:multiply}
+  #view-home .dh-cats button:has(img) svg{display:none}
+  #view-home .dh-cats svg{width:37px;height:35px;stroke:#37516c}
+  #view-home .dh-picks{grid-area:5/1/6/13;margin:28px 0 0;min-width:0}
+  #view-home .dh-picks h2{font-size:clamp(24px,2.1vw,34px);color:#111827}
+  #view-home .dh-picks p{font-size:14px;color:#344054}
+  #view-home .dh-pickgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  #view-home .dh-pick{border-radius:12px;box-shadow:none;cursor:pointer}
+  #view-home .dh-pick .dh-photo,#view-home .dh-pick .nophoto{aspect-ratio:1.6;height:auto;width:100%;object-fit:cover}
+  #view-home .dh-pick-save{color:#172233}
+  #view-home .dh-quick{grid-area:6/1/7/13;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 0}
+  #view-home .dh-quick button[data-dh-action]{display:grid}
+  #view-home .dh-how{grid-area:7/1/8/13;margin-top:12px}
+  #view-home .sitefoot{grid-area:8/1/9/13}
+  #view-home .dh-pick:focus-visible,#view-home .dh-filter:focus-within{outline:2px solid #007bff;outline-offset:3px}
+}
+@media(min-width:1024px) and (max-width:1199px){
+  #view-home{--home-gutter:36px}
+  #view-home .dh-assist{grid-column-end:9}
+  #view-home h1.find{max-width:65%}
+  #view-home .dh-assist-heading{gap:8px}
+  #view-home .dh-filterstrip{gap:8px}
+  #view-home .dh-cats{gap:8px}
+}
+
 </style>
 </head>
 <body>
@@ -2755,7 +2828,7 @@
         <button id="deskSearchBtn" type="button">Search</button>
       </div>
       <button class="desknav-icon" id="deskBell" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg></button>
-      <button class="desknav-moe" id="deskMoeBtn" type="button"><span class="moe" aria-hidden="true"></span>Ask Moe</button>
+      <button class="desknav-moe" id="deskMoeBtn" type="button"><span class="moe" aria-hidden="true"></span>Moe AI</button>
     </div>
   </header>
 
@@ -2768,8 +2841,8 @@
         <button class="brand brand-btn" id="homeBrand" type="button" aria-label="Moetiv — back to Home"><span class="bars"><i></i><i></i></span><span class="wordmark">Moetiv</span></button>
         <button class="you-btn bell-btn" id="bellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>
       </div>
-      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find the right car. <em>Faster.</em></span></h1>
-      <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Discover cars that fit your life, compare your favorites, and get personalized help from Moe.</span></p>
+      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find your next car<br>with <em>Moe.</em></span></h1>
+      <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Search cars, get personalized picks,<br>compare, and let Moe make it easier.</span></p>
     </div>
     <div class="home-bg" aria-hidden="true">
       <div class="home-bg-photo"></div>
@@ -2779,8 +2852,8 @@
       <div class="desk-home-only dh-assist" aria-label="Search vehicles with Moetiv">
         <span class="moe dh-mascot" aria-hidden="true"></span>
         <div class="dh-assist-panel">
-          <div class="dh-assist-heading"><div><b>Meet Moe</b><p>Your personal car-shopping companion.</p></div><button type="button" id="dhAskMoe">Ask Moe <span aria-hidden="true">↗</span></button></div>
-          <form id="dhSearchForm" class="dh-search-form" role="search"><label class="dh-search-label" for="dhSearchInput">Search vehicles by keyword</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="dhSearchInput" type="search" placeholder="Search make, model or keyword…" autocomplete="off"><button type="submit" aria-label="Search vehicles">Search <span aria-hidden="true">→</span></button></form>
+          <div class="dh-assist-heading"><div><b>Ask Moe</b><p>Tell me what you’re looking for, and I’ll find the best matches.</p></div><button type="button" id="dhAskMoe">AI Car Assistant</button></div>
+          <form id="dhSearchForm" class="dh-search-form" role="search"><label class="dh-search-label" for="dhSearchInput">Search vehicles by keyword</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="dhSearchInput" type="search" placeholder="e.g. 3-row SUV under $50k" autocomplete="off"><button type="submit" aria-label="Search vehicles">Find Cars <span aria-hidden="true">→</span></button></form>
         </div>
       </div>
 
@@ -2795,6 +2868,13 @@
         <button id="profilePromptBtn" type="button"><span class="profile-setup-short">Set up</span><span class="profile-setup-long">Set up your profile</span></button>
       </div>
 
+      <div class="desk-home-only dh-filterstrip" aria-label="Desktop vehicle filters">
+<label class="dh-filter"><small>New or Used</small><select id="dhCondition" aria-label="New or used"><option value="">Any</option><option value="new">New</option><option value="used">Used</option><option value="cpo">Certified</option></select></label>
+<label class="dh-filter"><small>Make</small><select id="dhMake" aria-label="Make"><option value="">Any</option></select></label>
+<label class="dh-filter"><small>Model</small><select id="dhModel" aria-label="Model"><option value="">Any</option></select></label>
+<button class="dh-filter" id="dhBudget" type="button"><small>Price</small><b id="dhBudgetVal">Any</b></button>
+<label class="dh-filter"><small>Distance</small><select id="dhDistance" aria-label="Distance"><option value="">Nationwide</option></select></label>
+</div>
       <div class="fcard-wrap" id="fcardWrap">
         <div class="fcard" role="group" aria-label="Search filters">
           <button class="fcol" id="colType" type="button" aria-haspopup="true" aria-expanded="false">
@@ -2854,9 +2934,9 @@
       </footer>
 
       <div class="desk-home-only dh-quick" aria-label="Shopping tools"><button type="button" data-dh-action="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span><b>Find Your Match</b><small>Personalized results from Moe.</small></span><i aria-hidden="true">›</i></button><button type="button" data-dh-action="compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 21h14M4 6h16M5 6l-3 7h6L5 6m14 0-3 7h6l-3-7"/></svg><span><b>Compare</b><small>See specs and pricing side by side.</small></span><i aria-hidden="true">›</i></button><button type="button" data-dh-action="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span><b>Saved</b><small>Revisit your favorite cars.</small></span><i aria-hidden="true">›</i></button><button type="button" data-dh-action="garage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11H3zM7 21v-9h10v9M8 17h8"/></svg><span><b>My Garage</b><small>Your cars, budget and preferences.</small></span><i aria-hidden="true">›</i></button></div>
-      <div class="desk-home-only dh-cats" aria-label="Browse cars by category"><button type="button" data-dh-cat="SUV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>SUV</span></button><button type="button" data-dh-cat="Sedan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Sedan</span></button><button type="button" data-dh-cat="Truck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3zm11 3h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Truck</span></button><button type="button" data-dh-cat="hybrid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg><span>Hybrid / EV</span></button><button type="button" data-dh-cat="luxury"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4-5h10l4 5-9 13zM3 8h18M7 3l5 18 5-18"/></svg><span>Luxury</span></button><button type="button" data-dh-cat="performance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 1 1 18 0M12 14l5-6M5 18h14"/><circle cx="12" cy="14" r="1"/></svg><span>Performance</span></button><button type="button" data-dh-cat="offroad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18l-2-8H8l-3 4H3zM8 8v5h11"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg><span>Off-Road</span></button><button type="button" data-dh-cat="family"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 20v-4a6 6 0 0 1 12 0v4M15 13a5 5 0 0 1 7 5v2"/></svg><span>Family</span></button></div>
+      <div class="desk-home-only dh-cats" aria-label="Browse cars by category"><button type="button" data-dh-cat="SUV" data-dh-art="suv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>SUVs</span></button><button type="button" data-dh-cat="Truck" data-dh-art="truck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Trucks</span></button><button type="button" data-dh-cat="Sedan" data-dh-art="sedan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Cars</span></button><button type="button" data-dh-cat="electric" data-dh-art="electric"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Electric</span></button><button type="button" data-dh-cat="hybrid" data-dh-art="hybrid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Hybrid</span></button><button type="button" data-dh-cat="luxury" data-dh-art="luxury"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Luxury</span></button><button type="button" data-dh-cat="performance" data-dh-art="performance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 2-5h12l2 5v5H4zM4 13h16M7 17v2m10-2v2"/><circle cx="7" cy="14.5" r=".7"/><circle cx="17" cy="14.5" r=".7"/></svg><span>Performance</span></button><button type="button" data-dh-cat="all" data-dh-art=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>All Vehicles</span></button></div>
       <section class="desk-home-only dh-picks" aria-labelledby="dhPicksTitle">
-        <div class="dh-picks-head"><div class="dh-picks-title"><span class="bars" aria-hidden="true"><i></i><i></i></span><div><h2 id="dhPicksTitle">Moe’s Picks For You</h2><p id="dhPicksSub">Find cars that match your preferences.</p></div></div><button type="button" id="dhPicksMore">See More Picks →</button></div>
+        <div class="dh-picks-head"><div class="dh-picks-title"><span class="bars" aria-hidden="true"><i></i><i></i></span><div><h2 id="dhPicksTitle">Moe’s Picks for You</h2><p id="dhPicksSub">Cars matched to your preferences and search activity.</p></div></div><button type="button" id="dhPicksMore">See More Picks →</button></div>
         <div class="dh-pickgrid" id="dhPickGrid"></div>
       </section>
       <section class="desk-home-only dh-how" aria-label="How Moetiv works"><div class="dh-how-intro"><h2>How Moetiv works</h2><p>A simpler way to shop for your next car.</p></div><button type="button" data-dh-action="find"><span class="dh-step">01</span><span><b>Discover</b><small>Explore cars that fit your preferences.</small></span></button><button type="button" data-dh-action="compare"><span class="dh-step">02</span><span><b>Compare</b><small>See your favorites side by side.</small></span></button><button type="button" id="dhHowMoe"><span class="dh-step">03</span><span><b>Ask Moe</b><small>Get personalized shopping help.</small></span></button></section>
@@ -12407,6 +12487,85 @@ if(window.matchMedia){
   if(_mqWide.addEventListener) _mqWide.addEventListener('change', _mqWideFn);
   else if(_mqWide.addListener) _mqWide.addListener(_mqWideFn);
 }
+
+
+/* Desktop home uses existing shared filter, inventory and saved-car actions. */
+(function(){
+  var home=$('view-home'), make=$('dhMake'), model=$('dhModel'), cond=$('dhCondition'), distance=$('dhDistance'), picks=$('dhPickGrid');
+  if(!home||!make||!model||!cond||!distance||!picks) return;
+  var loaded=false, lastPool=-1, pendingMake='', pendingModel='';
+  function options(sel, values, value){
+    sel.innerHTML='<option value="">Any</option>'+values.map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+'</option>';}).join('');
+    sel.value=value||'';
+  }
+  function models(){
+    var m=make.value, names=Object.create(null);
+    if(m) allPool().forEach(function(c){if(c.make===m&&c.model) names[c.model]=true;});
+    options(model,Object.keys(names).sort(),pendingModel);
+    model.disabled=!m;
+  }
+  function sync(){
+    if(!deskIsWide()||state.view!=='home') return;
+    var pool=allPool();
+    if(lastPool!==pool.length){lastPool=pool.length;var names=Object.create(null);pool.forEach(function(c){if(c.make)names[c.make]=true;});options(make,Object.keys(names).sort(),pendingMake);models();}
+    cond.value=pressedVal('stockChips','data-stock')||'';
+    distance.value=distSel==null?'':String(distSel);
+    $('dhBudgetVal').textContent=budgetShort();
+    renderPicksPreview();
+  }
+  function loadArt(){
+    if(loaded||!deskIsWide())return; loaded=true;
+    [['desktop-hero.webp','dh-new-hero'],['desktop-moe.webp','dh-new-moe']].forEach(function(a){var img=new Image();img.onload=function(){home.classList.add(a[1]);};img.src='assets/'+a[0];});
+    home.querySelectorAll('[data-dh-art]').forEach(function(b){
+      var key=b.getAttribute('data-dh-art');if(!key)return;
+      var img=new Image();img.alt='';img.onload=function(){b.insertBefore(img,b.firstChild);};img.src='assets/category-'+key+'.webp';
+    });
+  }
+  distance.innerHTML='<option value="">Nationwide</option>'+DIST_OPTIONS.filter(function(v){return v!=null;}).map(function(v){return '<option value="'+v+'">'+v+' miles</option>';}).join('');
+  cond.addEventListener('change',function(){document.querySelectorAll('#stockChips .chip').forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-stock')===cond.value));});syncHomeCols();});
+  distance.addEventListener('change',function(){setDist(distance.value?Number(distance.value):null);});
+  make.addEventListener('change',function(){pendingMake=make.value;pendingModel='';models();});
+  model.addEventListener('change',function(){pendingModel=model.value;});
+  $('dhBudget').addEventListener('click',function(){openWheel({title:'Budget',budget:true});});
+  function applyMakeModel(){
+    if(!make.value)return;
+    var ai=$('anything'); if(ai) ai.value=(make.value+' '+model.value).trim();
+    pickSel=model.value?{make:make.value,model:model.value,year:null}:null;pickYearSel=null;
+  }
+  $('findBtn').addEventListener('click',function(){if(deskIsWide())applyMakeModel();},true);
+  $('dhSearchForm').addEventListener('submit',function(){if(!deskIsWide())return;if($('dhSearchInput').value.trim()){pendingMake='';pendingModel='';make.value='';models();}},true);
+  home.querySelectorAll('[data-dh-cat]').forEach(function(b){b.addEventListener('click',function(){
+    if(!deskIsWide())return;
+    if(!profileComplete()&&!profileSkipped()){openMoeGuide();return;}
+    var k=b.getAttribute('data-dh-cat');
+    if(k==='luxury'||k==='performance'){styleDeck(k);return;}
+    $('vtype').value=['SUV','Truck','Sedan'].indexOf(k)>=0?k:'';
+    document.querySelectorAll('#fuelChips .chip').forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-fuel')===(k==='electric'||k==='hybrid'?k:'')));});
+    syncHomeCols();$('findBtn').click();
+  });});
+  home.querySelectorAll('[data-dh-action]').forEach(function(b){b.addEventListener('click',function(){
+    if(!deskIsWide())return;
+    var k=b.getAttribute('data-dh-action');if(k==='find')$('findBtn').click();else go(k==='garage'?'more':k);
+  });});
+  $('dhPicksMore').addEventListener('click',function(){if(deskIsWide())openPicks();});
+  function renderPicksPreview(){
+    var list=computePicks().list.slice(0,4);
+    if(!list.length){picks.innerHTML='<p class="desk-empty-note">No matches for these preferences yet. Try widening your filters.</p>';return;}
+    picks.innerHTML=list.map(function(c){
+      var saved=!!state.saved[c.id];
+      return '<article class="dh-pick" tabindex="0" role="button" data-dh-open="'+esc(c.id)+'" aria-label="See '+esc(c.name)+'">'+photoHTML(c,'dh-photo')+'<button class="dh-pick-save" type="button" data-dh-save="'+esc(c.id)+'" aria-label="'+(saved?'Remove saved car':'Save car')+'">'+(saved?'♥':'♡')+'</button><div class="dh-pick-body"><b>'+esc(c.name)+'</b><div class="dh-pick-meta"><span>'+esc(c.trim||'')+'</span><strong>'+money(c.price)+'</strong></div></div></article>';
+    }).join('');
+  }
+  picks.addEventListener('click',function(e){
+    var save=e.target.closest('[data-dh-save]');if(save){e.stopPropagation();var c=allCars()[save.getAttribute('data-dh-save')];if(c){toggleSave(c);renderPicksPreview();deskCounts();}return;}
+    var item=e.target.closest('[data-dh-open]');if(item)openCarInApp(item.getAttribute('data-dh-open'));
+  });
+  picks.addEventListener('keydown',function(e){if(e.target.matches('[data-dh-open]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCarInApp(e.target.getAttribute('data-dh-open'));}});
+  var oldRender=renderDesktop;renderDesktop=function(){oldRender();if(deskIsWide()){loadArt();try{sync();}catch(e){}}};
+  var oldDeck=renderDeck;renderDeck=function(){oldDeck();if(deskIsWide()&&state.view==='home'){try{sync();}catch(e){}}};
+  $('wheelDone').addEventListener('click',function(){if(deskIsWide())setTimeout(function(){try{sync();}catch(e){}},80);});
+  renderDesktop();
+})();
 
 </script>
 </body>
