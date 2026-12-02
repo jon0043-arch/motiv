@@ -2867,42 +2867,57 @@
     #view-home .talkbar-wrap{display:none;}
   }
 
-  /* Desktop hero refinement (Dec 2, 2026 — Jon's notes on the live page):
-     1) The filter row and Find My Matches move DOWN, clear of the car:
-        grid row 2 (filterstrip + More Filters) gets a deep fluid top
-        margin; the CTA row follows in the grid flow.
-     2) Liquid glass: the filter controls are white glass; Find My
-        Matches carries the mobile brand gradient (--grad) under a
-        glass finish — sheen, blur, light border, soft shadow.
-     3) No white fade: the vertical white gradient on the hero shade is
-        removed, and the photo is composed (size/position) so its
-        baked-in white bottom band (measured: wash begins ~82% of frame
-        height, fully white ~89%) falls outside the visible window.
-        Visible window ≈ frame 11–77%: the whole Range Rover (roofline
-        ~24%, tires ~68%, ground shadow ~72%) stays in frame and the
-        photo ends on road — a clean edge, no fade. */
+  /* Desktop hero correction (Dec 2, 2026 — Jon's follow-up on the live
+     refinement): the deep row-2 margin is OUT and the CTA no longer
+     dangles at the hero's bottom edge. The control stack sits tight
+     under the Ask Moe panel in natural grid flow — headline, panel,
+     filter row, Find My Matches — with 12px row gaps and a trimmed
+     inner bottom pad, so the whole stack lands inside the hero at
+     every desktop width (worst realistic case leaves ~30px between
+     the CTA's bottom and the photo's bottom edge).
+     The car sits SMALLER: 105% auto instead of 122%/148%, the
+     visible window anchored to the frame's left (position 0% 22%)
+     so the whole Range Rover (frame x ~51-93.5%, roofline ~24%,
+     tires ~68%, ground shadow ~72%) stays in frame, pushed to the
+     right of the screen, and the window (frame ~6-79% vertically in
+     the main band) still ends above the baked-in white wash (~82%).
+     The panel's right edge clears the car's hood line; only the
+     bumper's lowest corner can graze the filter row's right end,
+     as in Jon's own shipped composition.
+     Liquid glass stands: the filter controls stay white glass and
+     Find My Matches keeps the mobile brand gradient (--grad) under
+     its glass finish. The Ask Moe panel now joins the glass family
+     with the same values; its search form keeps its solid white
+     background, so typed text stays crisp and all copy readable.
+     The 1024-1199 band zooms a touch more (118%) because the hero
+     height min-clamps there; the >=2200 band keeps the previous
+     cover framing, which already satisfied every constraint.
+     Mobile (<1024px) is untouched: every rule sits in >=1024px
+     media bands at the end of the stylesheet. */
   @media(min-width:1024px){
-    #view-home .home-bg-photo{background-size:122% auto;background-position:68% 36%}
-    #view-home.dh-new-hero .home-bg-photo{background-size:122% auto;background-position:68% 36%}
+    #view-home .home-bg-photo{background-size:105% auto;background-position:0% 22%}
+    #view-home.dh-new-hero .home-bg-photo{background-size:105% auto;background-position:0% 22%}
     #view-home .home-bg-shade{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 36%,transparent 62%)}
     #view-home.dh-new-hero .home-bg-shade{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.16) 36%,transparent 62%)}
-    #view-home .dh-filterstrip{margin-top:clamp(64px,6.5vw,132px)}
-    #view-home .more-filters-link{margin-top:clamp(64px,6.5vw,132px)}
+    #view-home .home-inner{padding-bottom:8px}
+    #view-home .home-lower{gap:12px 0}
+    #view-home .dh-filterstrip{margin-top:0}
+    #view-home .more-filters-link{margin-top:0}
     #view-home .dh-filter{background:linear-gradient(160deg,rgba(255,255,255,.80),rgba(255,255,255,.52));backdrop-filter:blur(14px) saturate(165%);-webkit-backdrop-filter:blur(14px) saturate(165%);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 26px rgba(18,42,66,.14),inset 0 1px 0 rgba(255,255,255,.85)}
     #view-home .cta{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.05) 52%,rgba(255,255,255,0) 72%),var(--grad);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);border:1px solid rgba(255,255,255,.55);box-shadow:0 12px 28px rgba(1,129,236,.38),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,70,140,.15)}
+    #view-home .dh-assist-panel{background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.55));backdrop-filter:blur(14px) saturate(165%);-webkit-backdrop-filter:blur(14px) saturate(165%);border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 32px rgba(18,42,66,.16),inset 0 1px 0 rgba(255,255,255,.85)}
   }
   @media(min-width:1024px) and (max-width:1199px){
-    /* Narrow desktops: hero height min-clamps at 580px, so zoom further
-       and lift the window to keep the same framing (car in, fade out),
-       with a deeper row-2 margin to clear the tires. */
-    #view-home .home-bg-photo{background-size:148% auto;background-position:68% 28%}
-    #view-home.dh-new-hero .home-bg-photo{background-size:148% auto;background-position:68% 28%}
-    #view-home .dh-filterstrip{margin-top:clamp(76px,7.5vw,96px)}
-    #view-home .more-filters-link{margin-top:clamp(76px,7.5vw,96px)}
+    /* Narrow desktops: hero height min-clamps at 580px, so the
+       window needs more zoom to hold the same framing (whole car
+       in, wash out); the window hugs the frame's right so the
+       rear of the car stays in frame. */
+    #view-home .home-bg-photo{background-size:118% auto;background-position:65% 2%}
+    #view-home.dh-new-hero .home-bg-photo{background-size:118% auto;background-position:65% 2%}
   }
   @media(min-width:2200px){
     /* Very wide: plain cover already frames the car (window ≈ frame
-       19–78%); keep the position that holds the fade out. */
+       23–73%); keep the position that holds the fade out. */
     #view-home .home-bg-photo{background-size:cover;background-position:68% 46%}
     #view-home.dh-new-hero .home-bg-photo{background-size:cover;background-position:68% 46%}
   }
