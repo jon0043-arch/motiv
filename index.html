@@ -679,6 +679,13 @@
      the headline stands alone (Jon, Nov 28). Desktop media-query
      rules later in this file show it again at >=1024px. */
   #view-home .sub{display:none;}
+  /* Headline swap (Dec 2, 2026): the swipe line is the
+     headline now, with "car." in the brand gradient; "Let's find your
+     next car." rides under it on mobile only — the .sub above stays
+     desktop-only and untouched, so the mobile line is its own element
+     (mobile-home-copy hides it again in desk-mode). */
+  #view-home .hero-subline{font-size:15px;line-height:1.45;font-weight:600;color:#42576c;margin:2px 0 0;}
+  #view-home h1.find em.grad-word,html.desk-mode #view-home h1.find em.grad-word{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-style:normal;}
   .home-lower{padding:0 20px;position:relative;z-index:1;margin-top:auto;}
   .fcard-wrap{position:relative;z-index:60;}
   .fcard{position:relative;display:flex;background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 45%,rgba(1,129,236,.05));border:1px solid rgba(255,255,255,.42);border-radius:22px;backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);padding:10px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -14px 28px rgba(255,255,255,.03),0 18px 36px rgba(2,12,20,.28);}
@@ -3121,7 +3128,8 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
         <button class="brand brand-btn" id="homeBrand" type="button" aria-label="Moetiv — back to Home"><span class="bars"><i></i><i></i></span><span class="wordmark">Moetiv</span></button>
         <button class="you-btn bell-btn" id="bellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>
       </div>
-      <h1 class="find"><span class="mobile-home-copy">Let&rsquo;s find your<br> next car.</span><span class="desktop-home-copy">Find your next car with <em>Moe.</em></span></h1>
+      <h1 class="find"><span class="mobile-home-copy">Swipe right on<br>your next <em class="grad-word">car.</em></span><span class="desktop-home-copy">Swipe right on your next <em class="grad-word">car.</em></span></h1>
+      <p class="hero-subline mobile-home-copy">Let&rsquo;s find your next car.</p>
       <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Search cars, get personalized picks,<br>compare, and let Moe make it easier.</span></p>
     </div>
     <div class="home-bg" aria-hidden="true">
