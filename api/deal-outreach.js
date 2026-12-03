@@ -64,6 +64,23 @@
 const { buildAdfLead } = require('./adf-lead');
 const { findCrmAddress } = require('./crm-directory');
 
+// A real first AND last name (Jon, Dec 2, 2026: "I want the people
+// to put their real name in"). Dealers only work leads with a real
+// name on them, so the server enforces the same rule the app's
+// deal flow does — the client is never trusted on this. Structural
+// sanity only: two or more parts, each at least two letters
+// (hyphens and apostrophes inside a part are fine). This is a form
+// requirement, not identity verification, and nothing claims the
+// name is verified.
+function validRealName(s) {
+  const v = String(s || '').trim().replace(/\s+/g, ' ');
+  if (!v) return false;
+  const parts = v.split(' ');
+  if (parts.length < 2) return false;
+  return parts.every((p) => p.length >= 2
+    && /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(p));
+}
+
 module.exports = async function(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -98,6 +115,15 @@ module.exports = async function(req, res) {
   if (missing.length) {
     return res.status(400).json({ ok: false, error: 'Missing required field(s): ' + missing.join(', ') });
   }
+  // The name must be a real first AND last name — a first name alone
+  // (or junk) makes the lead worthless to the dealer, so it is
+  // rejected here even if a client let it through. The name is then
+  // normalized once, so the email, the call script and the ADF lead
+  // all carry the same clean customer name.
+  if (!validRealName(buyer.name)) {
+    return res.status(400).json({ ok: false, error: 'buyer.name must be the buyer’s real first and last name — dealers only work leads with a real name on them' });
+  }
+  buyer.name = String(buyer.name).trim().replace(/\s+/g, ' ');
 
   // --- Dealer destination: a plain email address, a CRM intake
   // address, or neither. A known CRM intake address is a destination

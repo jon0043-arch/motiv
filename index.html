@@ -11334,6 +11334,31 @@ function carBubble(car){
 }
 function scrollChat(){ var v=$('view-agent'); v.scrollTop = v.scrollHeight; window.scrollTo(0, document.body.scrollHeight); }
 function validEmail(s){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').trim()); }
+/* A real first AND last name — the deal flow's send requirement
+   (Jon, Dec 2, 2026: "I want the people to put their real name
+   in"). Dealers only work leads with a real name on them, so a
+   packet cannot send on a first name alone. Light sanity only —
+   two or more parts, each at least two letters (hyphens and
+   apostrophes inside a part are fine), no obvious junk. This is
+   a form requirement, NOT identity verification, and no copy
+   anywhere claims the name is verified. Browsing, swiping,
+   saving and Picks never ask for it — it is required only at
+   the send moment, and enforced again server-side. */
+function validRealName(s){
+  var v = String(s || '').trim().replace(/\s+/g, ' ');
+  if(!v) return false;
+  var parts = v.split(' ');
+  if(parts.length < 2) return false;
+  var junk = { test:1, asdf:1, qwerty:1, none:1, unknown:1, fake:1, xxx:1, na:1 };
+  for(var i = 0; i < parts.length; i++){
+    var p = parts[i];
+    if(p.length < 2) return false;
+    if(!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(p)) return false;
+    if(junk[p.toLowerCase()]) return false;
+    if(/^(.)\1+$/i.test(p)) return false;
+  }
+  return true;
+}
 function fmtDT(iso){ if(!iso) return ''; return new Date(iso).toLocaleString('en-US',{ month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' }); }
 function fmtD(iso){ if(!iso) return ''; return new Date(iso).toLocaleDateString('en-US',{ month:'long', day:'numeric' }); }
 
@@ -11414,7 +11439,7 @@ function tradeDecided(){
 }
 function askNeededSteps(){
   var steps = [];
-  if(!(packet.contact.name && validEmail(packet.contact.email))) steps.push(1);
+  if(!(validRealName(packet.contact.name) && validEmail(packet.contact.email))) steps.push(1);
   /* No Deal terms step (2) — ever. Terms live in the profile,
      collected up front by Moe's guide; they are context in the
      dealer email, never a question at ask time. */
@@ -12110,14 +12135,15 @@ function renderStep(){
   }
   else if(agentStep===1){
     box.innerHTML = '<div class="astep">' + wizHead(1,'About you') +
-      '<label>Name *</label><input id="byName" autocomplete="name" placeholder="Your name" value="' + esc(packet.contact.name) + '">' +
+      '<label>Your real name *</label><input id="byName" autocomplete="name" placeholder="First and last name" value="' + esc(packet.contact.name) + '">' +
+      '<p style="font-size:13px;line-height:1.55;margin:9px 0 2px;opacity:.88;">Dealers only work leads with a real name on them &mdash; a fake name kills your deal before it starts. Your name goes only to the one dealer you pick, and only when you tap send &mdash; browsing, swiping and saving stay anonymous.</p>' +
       '<label>Email *</label><input id="byEmail" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(packet.contact.email) + '">' +
       '<label>Phone (optional)</label><input id="byPhone" type="tel" autocomplete="tel" placeholder="Optional" value="' + esc(packet.contact.phone) + '">' +
       '<div class="formerr" id="byErr" style="display:none;"></div>' +
       wizNav('Next →', { back: wizBackFor(1) }) + '</div>';
     box.querySelector('[data-next]').addEventListener('click', function(){
-      var nm = $('byName').value.trim(), em = $('byEmail').value.trim(), err = $('byErr');
-      if(!nm || !validEmail(em)){ err.style.display = 'block'; err.textContent = 'Name and a valid email are required.'; scrollChat(); return; }
+      var nm = $('byName').value.trim().replace(/\s+/g, ' '), em = $('byEmail').value.trim(), err = $('byErr');
+      if(!validRealName(nm) || !validEmail(em)){ err.style.display = 'block'; err.textContent = 'Your real first and last name and a valid email are required — dealers only work leads with a real name on them.'; scrollChat(); return; }
       packet.contact.name = nm; packet.contact.email = em; packet.contact.phone = $('byPhone').value.trim();
       persistPacket(); goNext();
     });
@@ -12463,7 +12489,7 @@ function applyOutreachChannelCopy(){
 function probeOutreachChannel(){
   if(!agentLocked) return;
   var c = packetCar(); if(!c) return;
-  if(!packet.contact.name || !validEmail(packet.contact.email)) return;
+  if(!validRealName(packet.contact.name) || !validEmail(packet.contact.email)) return;
   var key = c.id + '|' + (c.dealer ? c.dealer.name : '');
   if(outreachChannelInfo.key === key && outreachChannelInfo.channel){ applyOutreachChannelCopy(); return; }
   if(outreachChannelPending === key) return;
@@ -12490,7 +12516,7 @@ function classifyResult(res){
 }
 function sendOutreach(){
   var c = packetCar(); if(!c) return;
-  if(!packet.contact.name || !validEmail(packet.contact.email)){ botSay('I need your name and a valid email first.'); agentStep = 1; renderStep(); go('agent'); return; }
+  if(!validRealName(packet.contact.name) || !validEmail(packet.contact.email)){ botSay('I need your real first and last name and a valid email first.'); agentStep = 1; renderStep(); go('agent'); return; }
   if(!packet.deal) packet.deal = newDeal();
   packet.deal.emailDraft = buildDealerEmail();
   if(!packet.deal.createdAt) packet.deal.createdAt = new Date().toISOString();

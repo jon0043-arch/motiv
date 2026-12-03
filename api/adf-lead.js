@@ -148,6 +148,13 @@ function buildAdfLead(body) {
 
   const missing = [];
   if (!buyer.name || !String(buyer.name).trim()) missing.push('buyer.name');
+  else {
+    // The CRM lead needs a real first AND last name for its
+    // <name part="first"> / <name part="last"> fields — a one-part
+    // name is not guessed into a pair; it is missing data.
+    const nmParts = splitName(buyer.name);
+    if (!nmParts.first || !nmParts.last) missing.push('buyer.name (real first and last name required)');
+  }
   if ((!buyer.email || !String(buyer.email).trim())
     && (!buyer.phone || !String(buyer.phone).trim())) missing.push('buyer.email or buyer.phone');
   if (!car.year) missing.push('car.year');
