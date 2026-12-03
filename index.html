@@ -680,11 +680,8 @@
      rules later in this file show it again at >=1024px. */
   #view-home .sub{display:none;}
   /* Headline swap (Dec 2, 2026): the swipe line is the
-     headline now, with "car." in the brand gradient; "Let's find your
-     next car." rides under it on mobile only — the .sub above stays
-     desktop-only and untouched, so the mobile line is its own element
-     (mobile-home-copy hides it again in desk-mode). */
-  #view-home .hero-subline{font-size:15px;line-height:1.45;font-weight:600;color:#42576c;margin:2px 0 0;}
+     headline now, with "car." in the brand gradient; the headline
+     stands alone — the .sub below it stays desktop-only. */
   #view-home h1.find em.grad-word,html.desk-mode #view-home h1.find em.grad-word{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-style:normal;}
   .home-lower{padding:0 20px;position:relative;z-index:1;margin-top:auto;}
   .fcard-wrap{position:relative;z-index:60;}
@@ -3129,7 +3126,6 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
         <button class="you-btn bell-btn" id="bellBtn" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.5v-5.2a5.8 5.8 0 0 1 11.6 0v5.2l1.3 2.8H4.9l1.3-2.8z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>
       </div>
       <h1 class="find"><span class="mobile-home-copy">Swipe right on<br>your next <em class="grad-word">car.</em></span><span class="desktop-home-copy">Swipe right on your next <em class="grad-word">car.</em></span></h1>
-      <p class="hero-subline mobile-home-copy">Let&rsquo;s find your next car.</p>
       <p class="sub"><span class="mobile-home-copy"></span><span class="desktop-home-copy">Search cars, get personalized picks,<br>compare, and let Moe make it easier.</span></p>
     </div>
     <div class="home-bg" aria-hidden="true">
