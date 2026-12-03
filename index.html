@@ -5847,9 +5847,25 @@ function picksPatternText(lean){
    missing EXACTLY ONE must-have, labeled "Missing: <feature>" —
    then Tier 3 — every must-have present but over the band,
    smallest overage first, labeled "Over your Garage budget".
-   The learned body-type lean and the shopper's condition are
-   never relaxed (both ride baseScore's gates in every pass);
-   with 6+ strict picks there is no dilution at all.
+   With 6+ strict picks there is no dilution at all.
+   NEVER EMPTY (Jon, Dec 2, 2026, later — "The moe is useless
+   when you click on it"): the ladder keeps widening, with the
+   same honest labels, until there are cars. Tier 4 relaxes the
+   shopper's CONDITION (a New preference admits Used and vice
+   versa; the card says which and that no fitting car in the
+   asked condition exists) under Tier 1–3's band / must-have
+   rules. Tier 5 relaxes MUST-HAVES cumulatively — a pick may
+   miss more than one, and its label names EVERY miss, combined
+   with the condition and over-band parts when those bend too.
+   The final fallback takes cars from the learned lean's own
+   segment regardless of band, must-haves and condition —
+   widening to the segment's parent body family when the
+   segment itself is exhausted — labeled "Outside your Garage
+   settings". Every label is composed from the car's actual
+   deviations, so a pick never bends a rule silently. Picks
+   returns empty only when the deck holds no car at all in the
+   widened body family. Individually passed cars stay excluded
+   at every rung.
    Ranking inside a tier is fit to the learned signals only:
    saved class strongest, then liked class, compared class,
    liked brands and features; passed classes sink and
@@ -5911,6 +5927,7 @@ function computePicks(){
      here and applied pass by pass, then search.min / search.max
      are restored to exactly what readSearch left. */
   var keepMin = search.min, keepMax = search.max;
+  var keepStock = search.stockType;
   var bandMin = keepMin, bandMax = keepMax;
   if(search.statedMax != null){
     bandMax = search.statedMax;
@@ -5947,7 +5964,7 @@ function computePicks(){
   });
   var byFit = function(a, b){ return (b.fit - a.fit) || (b.base - a.base) || (a.car.price - b.car.price); };
   tier1.sort(byFit); tier2.sort(byFit);
-  var labels = {}, list = [], n2 = 0, n3 = 0;
+  var labels = {}, list = [], n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0;
   if(tier1.length >= 6){
     list = tier1.slice(0, 24).map(function(x){ return x.car; });
   } else {
@@ -5976,13 +5993,137 @@ function computePicks(){
         if(list.length < TARGET){ list.push(x.car); labels[x.car.id] = 'Over your Garage budget'; n3++; }
       });
     }
+    /* Tiers 4–5 and the final fallback share one widening pass:
+       baseScore runs with the given condition and band settings,
+       and every car it admits that Picks has not already
+       classified is collected with its must-have misses. The
+       label is composed from the car's actual deviations —
+       condition part, every missed must-have, over-band part —
+       so nothing bends silently, and combined bends read as one
+       label in the same mechanics Tiers 2–3 use. */
+    function condPart(c){
+      if(!keepStock) return '';
+      var st = stockTypeOf(c);
+      if(st === keepStock) return '';
+      return st === 'used' ? 'Used — no new ones fit' : 'New — no used ones fit';
+    }
+    function widenLabel(x){
+      var parts = [];
+      var cp = condPart(x.car); if(cp) parts.push(cp);
+      if(x.miss.length) parts.push('Missing: ' + x.miss.join(' + '));
+      if(x.over > 0) parts.push('Over your Garage budget');
+      return parts.join(' · ');
+    }
+    function collectWidened(stock, useBand, overOnly, minMiss, maxMiss){
+      search.stockType = stock;
+      if(useBand){ search.min = bandMin; search.max = bandMax; }
+      else { search.min = null; search.max = null; }
+      var out = [];
+      pool.forEach(function(c){
+        if(seen[c.id] || learnStore.passIds.indexOf(c.id) > -1) return;
+        var miss = missingOf(c);
+        if(miss.length < minMiss) return;
+        if(maxMiss >= 0 && miss.length > maxMiss) return;
+        if(overOnly && !(bandMax != null && c.price > bandMax)) return;
+        var bs = baseScore(c);
+        if(bs < 0) return;
+        seen[c.id] = 1;
+        out.push({ car: c, fit: pickFit(c), base: bs, miss: miss,
+          over: (bandMax != null && c.price > bandMax) ? c.price - bandMax : 0 });
+      });
+      return out;
+    }
+    function pushWidened(entries, tier){
+      entries.forEach(function(x){
+        if(list.length < TARGET){
+          list.push(x.car);
+          labels[x.car.id] = widenLabel(x);
+          if(tier === 4) n4++; else n5++;
+        }
+      });
+    }
+    var byOverFit = function(a, b){ return (a.over - b.over) || (b.fit - a.fit) || (b.base - a.base); };
+    var byMissFit = function(a, b){ return (a.miss.length - b.miss.length) || (b.fit - a.fit) || (b.base - a.base) || (a.car.price - b.car.price); };
+    var byMissOver = function(a, b){ return (a.miss.length - b.miss.length) || (a.over - b.over) || (b.fit - a.fit) || (b.base - a.base); };
+    /* Tier 4 — the condition relaxes; everything else follows
+       the Tier 1–3 rules (in the band with at most one miss,
+       then over the band with at most one miss, smallest
+       overage first). Only cars in the OTHER condition are new
+       here — same-condition cars were classified above. */
+    if(list.length < TARGET && keepStock){
+      var t4a = collectWidened('', true, false, 0, 1);
+      t4a.sort(byFit);
+      pushWidened(t4a, 4);
+      if(list.length < TARGET && bandMax != null){
+        var t4b = collectWidened('', false, true, 0, 1);
+        t4b.sort(byOverFit);
+        pushWidened(t4b, 4);
+      }
+    }
+    /* Tier 5 — must-haves relax cumulatively: a pick may miss
+       two or more, fewest misses first. The condition and the
+       band come back on first and relax again only as the list
+       still runs short: in band, then over the band, then the
+       other condition in band, then the other condition over
+       the band. */
+    if(list.length < TARGET){
+      var t5a = collectWidened(keepStock, true, false, 2, -1);
+      t5a.sort(byMissFit);
+      pushWidened(t5a, 5);
+      if(list.length < TARGET && bandMax != null){
+        var t5b = collectWidened(keepStock, false, true, 2, -1);
+        t5b.sort(byMissOver);
+        pushWidened(t5b, 5);
+      }
+      if(list.length < TARGET && keepStock){
+        var t5c = collectWidened('', true, false, 2, -1);
+        t5c.sort(byMissFit);
+        pushWidened(t5c, 5);
+        if(list.length < TARGET && bandMax != null){
+          var t5d = collectWidened('', false, true, 2, -1);
+          t5d.sort(byMissOver);
+          pushWidened(t5d, 5);
+        }
+      }
+    }
+    /* Final fallback — the learned lean's own segment,
+       regardless of band, must-haves and condition, labeled
+       "Outside your Garage settings". When the segment itself
+       is exhausted, the same label carries cars from its parent
+       body family. This rung reads the pool directly (no
+       baseScore), so Picks is empty only when the deck holds
+       no car at all in the widened family. */
+    if(list.length < TARGET){
+      var leanNow = picksLean();
+      if(leanNow){
+        var fam = null;
+        if(leanNow.key.indexOf('suv') > -1 || leanNow.key === 'body:SUV') fam = ['SUV'];
+        else if(leanNow.key.indexOf('truck') > -1) fam = ['Truck'];
+        else if(leanNow.key.indexOf('van') > -1) fam = ['Van'];
+        else if(leanNow.key.indexOf('car') > -1) fam = ['Sedan', 'Hatchback', 'Coupe', 'Convertible', 'Wagon'];
+        else if(leanNow.key.indexOf('body:') === 0) fam = [leanNow.key.slice(5)];
+        var segCars = [], famCars = [];
+        pool.forEach(function(c){
+          if(seen[c.id] || learnStore.passIds.indexOf(c.id) > -1) return;
+          var sg = null;
+          try { sg = carSegment(c); } catch(e){ sg = null; }
+          if(sg && sg.key === leanNow.key){ seen[c.id] = 1; segCars.push({ car: c, fit: pickFit(c), base: 0 }); return; }
+          if(fam && fam.indexOf(normBodyType(c.bodyType || 'SUV')) > -1){ seen[c.id] = 1; famCars.push({ car: c, fit: pickFit(c), base: 0 }); }
+        });
+        segCars.sort(byFit); famCars.sort(byFit);
+        segCars.concat(famCars).forEach(function(x){
+          if(list.length < TARGET){ list.push(x.car); labels[x.car.id] = 'Outside your Garage settings'; n6++; }
+        });
+      }
+    }
   }
   search.min = keepMin; search.max = keepMax;
+  search.stockType = keepStock;
   relaxedFeats = keepRelaxed; styleLabel = keepStyle;
   var hasGuide = false;
   try { hasGuide = prefsAnswered() || garageBudgetPrice() != null || profileComplete(); } catch(e){ hasGuide = false; }
   return { list: list, labels: labels,
-    tier1: Math.min(tier1.length, list.length), tier2: n2, tier3: n3,
+    tier1: Math.min(tier1.length, list.length), tier2: n2, tier3: n3, tier4: n4, tier5: n5, tier6: n6,
     lean: picksLean(), hasSignals: learnHasSignals(), hasGuide: hasGuide,
     forgotten: !!learnStore.forgotten };
 }
@@ -6009,7 +6150,7 @@ function renderPicks(){
   if(!body) return;
   var r = computePicks();
   picksUI.list = r.list; picksUI.lean = r.lean; picksUI.hasSignals = r.hasSignals;
-  picksUI.labels = r.labels || {}; picksUI.near = (r.tier2 || 0) + (r.tier3 || 0);
+  picksUI.labels = r.labels || {}; picksUI.near = (r.tier2 || 0) + (r.tier3 || 0) + (r.tier4 || 0) + (r.tier5 || 0) + (r.tier6 || 0);
   if(picksUI.idx >= picksUI.list.length) picksUI.idx = 0;
   if(!r.hasSignals && (!r.hasGuide || r.forgotten)){
     /* Honest empty state: nothing learned yet (or Moe was asked
@@ -6029,8 +6170,8 @@ function renderPicks(){
   var line;
   if(!r.list.length){
     line = r.lean
-      ? 'You seem to gravitate toward ' + picksDescriptor(r.lean.seg, r.lean.threeRow) + ' — but nothing fits right now. I checked your band and must-haves, then near-misses too (one must-have short, or just over the band), and still came up empty.'
-      : 'Nothing fits what Moe has to work with right now — I checked your band and must-haves, then near-misses too, and came up empty. Widen the budget in your Garage or drop a must-have and I&rsquo;ll look again.';
+      ? 'You seem to gravitate toward ' + picksDescriptor(r.lean.seg, r.lean.threeRow) + ' — but nothing fits right now. I widened step by step — near-misses, the other condition, cars missing more must-haves, even your whole class outside your Garage settings — and still came up empty.'
+      : 'Nothing fits what Moe has to work with right now — I widened past your band, your must-haves and your condition step by step, and still came up empty. Widen the budget in your Garage or drop a must-have and I&rsquo;ll look again.';
   } else if(picksUI.near > 0){
     line = r.lean
       ? 'You seem to gravitate toward ' + picksDescriptor(r.lean.seg, r.lean.threeRow) + '. Only a few hit every mark, so I filled in honest near-misses — any pick that bends a rule says so right on its card.'
@@ -6088,7 +6229,7 @@ function renderPicksMain(){
   if(!list.length){
     main.innerHTML = '<div class="picks-none"><p>' + (picksUI.q
       ? 'No picks match \u201c' + esc(picksUI.q) + '\u201d — try a make or a model.'
-      : 'Nothing fits right now. Moe checked your budget band and must-haves, then near-misses too — cars missing just one must-have, and cars just over the band — and still came up empty. Widen the budget in your Garage or drop a must-have and Moe will look again.') + '</p></div>';
+      : 'Nothing fits right now. Moe widened step by step — near-misses, the other condition, cars missing more than one must-have, and finally your class outside your Garage settings — and still came up empty. Widen the budget in your Garage or drop a must-have and Moe will look again.') + '</p></div>';
     return;
   }
   if(picksUI.mode === 'swipe'){ renderPicksSwipe(main, list); return; }
@@ -6274,13 +6415,13 @@ function whyLines(){
       d: 'A max you state yourself wins for that search: picks and Discover use it until you change the budget. It was never silently capped back to the band.' });
   } else if(search.garageMax != null){
     out.push({ t: 'Your budget band is ' + (search.garageMin != null ? '~' + money(search.garageMin) + ' \u2013 ' : 'up to ') + money(search.garageMax) + '.',
-      d: 'From your Garage budget — the max is tax-aware, the min sits 10% under it automatically. Picks start inside the band; if too few cars fit, Moe adds cars just over it rather than showing you nothing — each one is labeled \u201cOver your Garage budget\u201d on its card.' });
+      d: 'From your Garage budget — the max is tax-aware, the min sits 10% under it automatically. Picks start inside the band; if too few cars fit, Moe widens step by step rather than showing you nothing — cars just over the band, the other condition, cars missing must-haves, and finally cars from your class outside your Garage settings — and every widened pick is labeled on its card with exactly what it bends.' });
   } else if(search.max != null){
-    out.push({ t: 'Your budget cap is ' + money(search.max) + '.', d: 'Picks start under it; if too few cars fit, an over-budget near-miss can appear — labeled on its card, never silently.' });
+    out.push({ t: 'Your budget cap is ' + money(search.max) + '.', d: 'Picks start under it; if too few cars fit, Moe widens step by step — over the cap, the other condition, cars missing must-haves — each one labeled on its card, never silently.' });
   }
   if(search.feats && search.feats.length){
     out.push({ t: 'Must-haves from your guide: ' + search.feats.join(' + ') + '.',
-      d: 'Picks start with cars that have every one. If too few fit, a car missing exactly one can appear — labeled \u201cMissing: \u2026\u201d on its card, so you always know which one it\u2019s short.' });
+      d: 'Picks start with cars that have every one. If too few fit, a car missing one can appear — and only if the list is still short, a car missing more. Every miss is named on its card — \u201cMissing: \u2026\u201d — so you always know exactly what a pick is short.' });
   }
   if(search.type){
     out.push({ t: 'You\u2019re shopping for: ' + search.type + '.', d: 'Set in your guide — picks stay inside it.' });
