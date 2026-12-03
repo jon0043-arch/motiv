@@ -6949,7 +6949,8 @@ function paymentIsPersonal(){
   return !!z;
 }
 /* Out the door = listing price + estimated sales tax. Dealer fees
-   are never in it — see carFeesLine. */
+   and dealer add-ons (Recovr and the like) are never in it — the
+   math reads price and tax only — see carFeesLine. */
 function carOtd(price){
   if(!price || price <= 0) return null;
   var tax = null;
@@ -6968,7 +6969,7 @@ function carFeeData(car){
 }
 function carFeesLine(car){
   var fee = carFeeData(car);
-  return 'Dealer fees not included' + (fee != null ? ' — the listing states ' + money(fee) + ' in dealer fees, not counted above' : ' — this listing doesn&rsquo;t state them') + '.';
+  return 'Dealer fees and add-ons not included' + (fee != null ? ' — the listing states ' + money(fee) + ' in dealer fees, not counted above' : ' — this listing doesn&rsquo;t state them') + '.';
 }
 /* The assumptions line, in plain words: APR, term, down payment,
    tax. The APR leads as a tappable chip (tap to edit) wherever
@@ -8950,9 +8951,41 @@ function talkMissed(){
   if(missed.length === 3) return 'I didn&rsquo;t catch a budget, a vehicle type, or new vs. used &mdash; that&rsquo;s alright: tap Show my cars and I&rsquo;ll work with what I&rsquo;ve got, or add it in the field above.';
   return 'I didn&rsquo;t catch ' + missed.join(' or ') + ' &mdash; everything else is set.';
 }
+/* Moe answers a plain question about a dealer add-on instead of
+   treating it as search words: Recovr — the GPS theft-recovery
+   service dealers put on their cars before sale — and its close
+   variants (theft recovery, addendum, dealer add-on, GPS tracker).
+   Factual and neutral: what it is, that it is not a tax or a state
+   fee, and that Moe's out-the-door numbers never include dealer
+   add-ons. No price, term or benefit figure is ever stated — the
+   dealer confirms those for a specific car. Returns null for
+   anything else, so ordinary search parsing proceeds untouched. */
+var RECOVR_ANSWER = '<b>Recovr</b> is a vehicle theft-recovery service. It uses GPS so the car can be located and recovered if it&rsquo;s ever stolen, usually with an app that shows where the car is. Some dealers put it on their cars before they&rsquo;re sold, so it can turn up as an add-on in a car&rsquo;s paperwork. It isn&rsquo;t a tax or a state fee &mdash; it&rsquo;s a product the dealer added. My out-the-door numbers never include dealer add-ons like Recovr. If it&rsquo;s listed on a car you&rsquo;re looking at, the dealer can confirm its price and terms.';
+function moeTopicAnswer(text){
+  var w = ' ' + String(text || '').toLowerCase() + ' ';
+  if(/\brecovr\b/.test(w)) return RECOVR_ANSWER;
+  if(/theft[\s-]?recovery/.test(w)) return RECOVR_ANSWER;
+  if(/\baddendum\b/.test(w)) return RECOVR_ANSWER;
+  if(/(dealer\s+)?add[\s-]?ons?\b/.test(w)) return RECOVR_ANSWER;
+  if(/gps\s+(tracker|tracking|recovery)/.test(w)) return RECOVR_ANSWER;
+  if(/(anti[\s-]?theft|stolen[\s-]car)\s+(tracker|tracking|device|system|service)/.test(w)) return RECOVR_ANSWER;
+  return null;
+}
 function renderTalk(){
   var bubble = $('talkBubble'), chipsBox = $('talkChips'), missed = $('talkMissed');
   if(!bubble || !talkCrit) return;
+  /* A plain question about a dealer add-on gets Moe's answer, not
+     a search read-back. The submitted words sit in the sheet field
+     on every path that lands here (bar, sheet, voice, examples),
+     and a topic hit leaves the search state exactly as it was. */
+  var siT = $('talkSheetInput');
+  var topic = siT ? moeTopicAnswer(siT.value) : null;
+  if(topic){
+    bubble.innerHTML = topic;
+    if(chipsBox) chipsBox.innerHTML = '';
+    if(missed) missed.innerHTML = '';
+    return;
+  }
   var chips = talkChips();
   if(!chips.length){
     bubble.innerHTML = 'Hmm &mdash; I didn&rsquo;t catch anything I can search on there. Try naming a type (&ldquo;SUV&rdquo;), a budget (&ldquo;under $35k&rdquo;), new or used, a make, or a must-have like heated seats.';
@@ -12531,7 +12564,7 @@ function followupDue(p){
 
 /* ---- Dealer reply: buyer pastes it in, agent parses + grades it ---- */
 function parseReply(text){
-  var res = { price:null, priceKind:'', monthly:null, trade:null, availability:false };
+  var res = { price:null, priceKind:'', monthly:null, trade:null, availability:false, recovr:false };
   var amounts = [];
   var re = /\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?/g, m;
   while((m = re.exec(text))){ amounts.push({ v: parseFloat((m[1] + (m[2] || '')).replace(/,/g, '')), i: m.index }); }
@@ -12551,6 +12584,9 @@ function parseReply(text){
     if(rest.length){ res.price = Math.max.apply(null, rest.map(function(a){ return a.v; })); res.priceKind = 'the largest figure in the reply'; }
   } else { res.priceKind = 'the figure the reply ties to the price / out-the-door'; }
   res.availability = /still available|is available|in stock|on our lot|we have it|still here|still on the lot/.test(text.toLowerCase());
+  /* A reply that lists Recovr (the dealer add-on) gets Moe's plain
+     explainer in the breakdown — see replyAnalysisHTML. */
+  res.recovr = /\brecovr\b|theft[\s-]?recovery/i.test(text);
   return res;
 }
 function ratingWord(r){ return r === 'great' ? 'Great' : r === 'good' ? 'Good' : r === 'fair' ? 'Fair' : r; }
@@ -12575,6 +12611,7 @@ function replyAnalysisHTML(pk){
   if(pk.trade && !p.trade) open.push('a trade-in appraisal');
   if(!p.availability) open.push('confirmation the car is still available');
   if(open.length) h += '<p class="statusline"><b>Still open:</b> ask the dealer for ' + open.join(', ') + '.</p>';
+  if(p.recovr) h += '<p class="statusline"><b>Recovr</b> is a GPS theft-recovery service the dealer adds to their cars &mdash; it helps locate the car if it&rsquo;s stolen, usually with an app. It isn&rsquo;t a tax or a state fee, and Moe&rsquo;s out-the-door figures never include dealer add-ons like it; the dealer confirms its price and terms.</p>';
   h += '<div class="summarybox"><b>Dealer&rsquo;s reply (as pasted)</b><br>' + esc(deal.reply.text) + '</div>';
   return h;
 }
@@ -13564,6 +13601,10 @@ $('dhSearchForm').addEventListener('submit', function(e){
      condition silently dropped. A sentence the parser catches
      nothing searchable in keeps the keyword path below, with
      its honesty note when a keyword can't apply. */
+  /* A plain question about a dealer add-on (Recovr and its close
+     variants) is a question, not a search: Moe answers it in the
+     Talk sheet rather than keyword-searching the deck for it. */
+  if(moeTopicAnswer(query)){ openTalk(query); return; }
   var crit = null;
   try { crit = parseTalk(query); } catch(err){ crit = null; }
   if(crit){
