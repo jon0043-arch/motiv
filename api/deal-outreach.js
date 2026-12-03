@@ -124,6 +124,12 @@ module.exports = async function(req, res) {
     return res.status(400).json({ ok: false, error: 'buyer.name must be the buyer’s real first and last name — dealers only work leads with a real name on them' });
   }
   buyer.name = String(buyer.name).trim().replace(/\s+/g, ' ');
+  // Buyer's ZIP (Jon, Dec 3, 2026: "the email should have the buyers zip
+  // code") — dealers need it for tax and fees on the out-the-door number.
+  // Optional: a send never fails for a missing ZIP; only a clean 5-digit
+  // ZIP is printed.
+  const buyerZip = /^\d{5}$/.test(String(buyer.zip || '').trim())
+    ? String(buyer.zip).trim() : '';
 
   // --- Dealer destination: a plain email address, a CRM intake
   // address, or neither. A known CRM intake address is a destination
@@ -260,7 +266,7 @@ module.exports = async function(req, res) {
   lines.push('Listing: ' + car.url);
   lines.push('');
   lines.push('THE BUYER');
-  lines.push(buyer.name + ' · ' + buyer.email + (buyer.phone ? ' · ' + buyer.phone : ''));
+  lines.push(buyer.name + ' · ' + buyer.email + (buyer.phone ? ' · ' + buyer.phone : '') + (buyerZip ? ' · ZIP ' + buyerZip : ''));
   if (body.timeline) lines.push('Looking to buy: ' + body.timeline);
   lines.push('');
   lines.push('HOW THEY’D LIKE TO BUY — BACKGROUND, NOT DEMANDS');

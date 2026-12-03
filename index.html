@@ -12798,7 +12798,7 @@ function buildDealerEmail(){
   if(c.url) L.push('Listing: ' + c.url);
   L.push('');
   L.push('THE BUYER');
-  L.push(b.name + ' · ' + b.email + (b.phone ? ' · ' + b.phone : ''));
+  L.push(b.name + ' · ' + b.email + (b.phone ? ' · ' + b.phone : '') + (packet.zip ? ' · ZIP ' + packet.zip : ''));
   /* The buyer's own stated timeline, in their own words —
      never dressed up as urgency they didn't express. */
   if(packet.timeline) L.push('Looking to buy: ' + packet.timeline);
@@ -12849,7 +12849,27 @@ var DEALER_EMAILS = {
   'philly auto': 'info@phillyauto.com',
   'autobay': 'sales@autobay.com',
   'autoproved': 'sales@autoproved.com',
-  'cartopia': 'bdc@mycartopia.com'
+  'cartopia': 'bdc@mycartopia.com',
+  'land rover harrisburg': 'sales@landroverharrisburg.edealerhub.com',
+  'maserati of the main line': 'sales@maseratiofthemainline.edealerhub.com',
+  'mercedes-benz of atlantic city': 'sales@mercedesbenzofatlanticcity.edealerhub.com',
+  'mercedes-benz of west chester': 'sales@mercedesbenzofwestchester.edealerhub.com',
+  'mercedes-benz of wilmington': 'sales@mercedesbenzofwilmington.edealerhub.com',
+  'mike piazza honda': 'sales@mikepiazzahonda.edealerhub.com',
+  'piazza acura of ardmore': 'sales@piazzaacuraardmore.edealerhub.com',
+  'piazza acura of west chester': 'sales@piazzaacuraofwestchester.edealerhub.com',
+  'piazza honda of philadelphia': 'sales@piazzahondaofphiladelphia.edealerhub.com',
+  'piazza honda of pottstown': 'sales@piazzahondaofpottstown.edealerhub.com',
+  'piazza honda of reading': 'sales@piazzahondaofreading.edealerhub.com',
+  'piazza honda of springfield': 'sales@piazzahondaofspringfield.edealerhub.com',
+  'piazza hyundai of pottstown': 'sales@piazzahyundaiofpottstown.edealerhub.com',
+  'piazza hyundai of west chester': 'sales@hyundaiofwestchester.edealerhub.com',
+  'piazza mazda of reading': 'sales@piazzamazdaofreading.edealerhub.com',
+  'piazza mazda of west chester': 'sales@piazzamazdaofwestchester.edealerhub.com',
+  'piazza nissan of ardmore': 'sales@nissanofardmore.edealerhub.com',
+  'piazza volkswagen of ardmore': 'sales@piazzavolkswagenofardmore.edealerhub.com',
+  'piazza volkswagen of langhorne': 'sales@piazzavolkswagenoflanghorne.edealerhub.com',
+  'porsche delaware': 'sales@porschedelaware.edealerhub.com'
 };
 function buildOutreachPayload(kind){
   var c = packetCar(); var b = packet.contact;
@@ -12880,7 +12900,7 @@ function buildOutreachPayload(kind){
   var payload = {
     type: kind || 'initial',
     consent: true,
-    buyer: { name: b.name, email: b.email, phone: b.phone || '' },
+    buyer: { name: b.name, email: b.email, phone: b.phone || '', zip: packet.zip || '' },
     car: { year: c.year, make: c.make, model: c.model, trim: c.trim, price: c.price, mileage: c.mileage, vin: vin, url: c.url || '', dealer: { name: dealerName, city: (c.dealer && c.dealer.city) || '', phone: (c.dealer && c.dealer.phone) || '' } },
     deal: deal,
     tradeIn: tradeIn,
