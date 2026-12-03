@@ -229,6 +229,17 @@
     html.desk-mode #view-picks .pickcard .nophoto{height:150px;}
     html.desk-mode #view-picks .deck{max-width:660px;margin:0 auto 10px;height:608px;width:100%;}
     html.desk-mode #view-picks .picks-hint{max-width:660px;margin:0 auto;}
+  /* ---------- Moe's Desk (Dec 2, 2026) ---------- */
+  #view-desk .desk-note{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 12px;}
+  #view-desk .desk-sub{font-size:13px;font-weight:800;color:#465460;margin:14px 2px 4px;}
+  #view-desk .desk-pickgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  #view-desk .desk-wait{padding:2px 0 4px;}
+  #view-desk .desk-wait p{font-size:14px;line-height:1.55;margin:0 0 10px;color:var(--ink);}
+  #view-desk .talkbar{margin:2px 0 0;}
+    html.desk-mode #view-desk .wbody{max-width:1100px;margin:0 auto;width:100%;padding:14px 34px 0;}
+    html.desk-mode #view-desk .desk-pickgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));}
+    html.desk-mode #view-desk .pickcard img.pickphoto{height:150px;}
+    html.desk-mode #view-desk .pickcard .nophoto{height:150px;}
   
   .mini{border-radius:10px;font-size:12.5px;font-weight:700;padding:8px 11px;cursor:pointer;min-height:38px;text-decoration:none;display:inline-flex;align-items:center;}
   .mini.grad{background:var(--grad);color:#fff;border:0;}
@@ -3461,6 +3472,16 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
     <div class="wbody" id="picksBody"></div>
   </section>
 
+  <!-- ============ MOE'S DESK ============ -->
+  <section class="view" id="view-desk">
+    <div class="whead">
+      <button class="iconbtn" id="deskBack" type="button" aria-label="Back to Home">‹</button>
+      <div class="wtitle">Moe&rsquo;s Desk</div>
+      <span style="width:42px;"></span>
+    </div>
+    <div class="wbody" id="deskBody"></div>
+  </section>
+
   <!-- ============ COMPARE ============ -->
   <section class="view" id="view-compare">
     <div class="whead">
@@ -4022,14 +4043,14 @@ function go(view){
      it is asked once, the same as anyone else. */
   if(view === 'discover' && prefsGateApplies()){ if(!profileComplete()){ openInterview(); } else { openGuidePrefs(); } return; }
   state.view = view;
-  ['home','prefs','discover','saved','compare','more','agent','privacy','terms','picks','about'].forEach(function(v){
+  ['home','prefs','discover','saved','compare','more','agent','privacy','terms','picks','about','desk'].forEach(function(v){
     $('view-'+v).classList.toggle('active', v===view);
   });
   /* No Home tab anymore — Home and Discover are combined: the
      Discover tab is the active pill on Home (and on Preferences and
      the Moe agent, which are reached from it), and the wordmark at
      the top is the way back Home. */
-  var tabFor = { home:'discover', prefs:'discover', discover:'discover', agent:'discover', picks:'discover', saved:'saved', compare:'compare', more:'more', privacy:'more', terms:'more', about:'more' };
+  var tabFor = { home:'discover', prefs:'discover', discover:'discover', agent:'discover', picks:'discover', desk:'discover', saved:'saved', compare:'compare', more:'more', privacy:'more', terms:'more', about:'more' };
   document.querySelectorAll('.tab').forEach(function(t){
     t.classList.toggle('active', t.getAttribute('data-nav') === tabFor[view]);
   });
@@ -4084,6 +4105,7 @@ function go(view){
      here on every fresh entry so it never sticks as the
      default. */
   if(view==='picks'){ if(typeof picksUI !== 'undefined') picksUI.mode = 'swipe'; renderPicks(); }
+  if(view==='desk') renderDesk();
   if(view==='compare') renderCompare();
   if(view==='more') renderYou();
   if(view !== 'discover'){ hideMoePop(); if(typeof hideSaveBar === 'function') hideSaveBar(); }
@@ -4130,19 +4152,19 @@ function openMoeSheet(){
   var pb = $('moeSheetProfile');
   if(pb){ pb.hidden = false; pb.textContent = 'View / edit your profile'; }
 }
-/* Footer Moe (Jon, Nov 27 2026 — this supersedes the earlier
-   "Start with Moe always opens your name" rule for this entry
-   point; the Home Meet Moe card that shared it was removed
-   Nov 28, 2026, leaving the footer button as Home's way to
-   Moe): Moe's destination follows the profile state. No completed profile: Moe's profile guide at
-   Step 1 (About you), as before — never the deal wizard's
-   Pick-a-car step. Completed profile: straight to Moe's Picks,
-   one tap, no intro sheet in between — after setup, Moe means
-   Picks. Profile editing lives in the Garage (You), whose own
-   Start buttons still open the prefilled guide via startWithMoe. */
+/* Footer Moe (Dec 2, 2026 \u2014 this supersedes the Nov 27 rule
+   recorded here before): the Moe button opens MOE'S DESK \u2014 his
+   briefing: picks up top, what changed since the buyer's last
+   visit, anything waiting on the buyer, the Ask Moe box, and the
+   buyer's Garage line. It opens for every shopper: the Desk
+   itself carries the no-profile state (its picks section invites
+   the interview, its Garage row invites setup), so this button
+   no longer routes into the guide. The guide keeps its own entry
+   points (Home's questions line, the Garage's Start buttons via
+   startWithMoe), and Moe's Picks stays one tap away \u2014 the
+   Desk's "See all picks" and the Home drawer. */
 function moeButtonTap(){
-  if(!profileComplete()){ openMoeGuide(1); return; }
-  openPicks();
+  go('desk');
 }
 function closeMoeSheet(){ $('moeSheet').hidden = true; }
 /* The one "Start with Moe" action — the sheet's button AND every
@@ -6481,6 +6503,248 @@ function openWhySheet(){
 }
 function closeWhySheet(){ $('whySheet').hidden = true; }
 $('picksBack').addEventListener('click', function(){ go('home'); });
+
+/* ================= Moe's Desk (Dec 2, 2026) =================
+   The center Moe button's destination: not one list but Moe's
+   briefing \u2014 his picks up top, what changed, anything waiting
+   on the buyer, the Ask Moe box, and the buyer's Garage settings
+   in one line. Every section is built only from data the app
+   really holds: a section with nothing real in it does not
+   render at all, and no section ever shows an empty placeholder.
+   Moe's Picks stays its own screen (the Home drawer and the
+   Desk's "See all picks" open it); the Desk's picks section is a
+   preview rendered from the SAME computePicks() ladder \u2014
+   there is no second ladder implementation. */
+var DESK_SEEN_KEY = 'motiv_seen_v1';
+var DESK_SEEN_CAP = 9000;
+function deskSeenIds(){
+  try { var s = JSON.parse(localStorage.getItem(DESK_SEEN_KEY) || 'null');
+    if(s && s.v === 1 && s.ids instanceof Array) return s.ids;
+  } catch(e){}
+  return null;
+}
+function deskSeenStore(ids){
+  try { localStorage.setItem(DESK_SEEN_KEY, JSON.stringify({ v:1, ids: ids.slice(-DESK_SEEN_CAP) })); } catch(e){}
+}
+/* Price drops for the Desk: each saved car's price at save time
+   (the motiv_saved_v1 copy in state.saved) against that car's
+   price in the current pool (currentPrices \u2014 seed + snapshot +
+   live deck, never the saved copy itself), matched by VIN.
+   Rises are not drops and are never reported. Biggest first, so
+   the greeting names the largest drop. */
+function deskPriceDrops(){
+  var fresh = currentPrices(), out = [];
+  state.savedOrder.forEach(function(id){
+    var sv = state.saved[id], cur = fresh[id];
+    if(sv && cur && typeof sv.price === 'number' && typeof cur.price === 'number' && cur.price < sv.price)
+      out.push({ car: cur, was: sv.price, now: cur.price, amt: sv.price - cur.price });
+  });
+  out.sort(function(a, b){ return b.amt - a.amt; });
+  return out;
+}
+/* New since your last visit. The seen set is a bounded on-device
+   list of VINs from decks past. A car counts as a new arrival
+   FOR THIS BUYER only when it is in today's deck, was not in the
+   seen set, and sits in the buyer's learned lean segment \u2014 the
+   same lean Moe's Picks names. First-ever visit: the baseline is
+   seeded silently from today's deck and nothing is called new.
+   The baseline then rolls forward (today's deck joins the set),
+   while this session's arrivals stay on the Desk via a session
+   cache, so stepping away and back does not erase them. */
+function deskArrivals(pool, lean){
+  var stored = deskSeenIds();
+  if(stored === null){
+    deskSeenStore(pool.map(function(c){ return c.id; }));
+    return [];
+  }
+  if(state._deskNewCache) return state._deskNewCache;
+  var seen = {}; stored.forEach(function(id){ seen[id] = 1; });
+  var out = [];
+  if(lean){
+    pool.forEach(function(c){
+      if(seen[c.id]) return;
+      var sg = null; try { sg = carSegment(c); } catch(e){ sg = null; }
+      if(sg && sg.key === lean.key) out.push(c);
+    });
+  }
+  var merged = stored.slice(), have = {};
+  merged.forEach(function(id){ have[id] = 1; });
+  pool.forEach(function(c){ if(!have[c.id]){ have[c.id] = 1; merged.push(c.id); } });
+  deskSeenStore(merged);
+  state._deskNewCache = out;
+  return out;
+}
+/* A near-miss label for a Desk preview card, read from THIS
+   computePicks result's labels map \u2014 the same map the Picks
+   screen renders from, so the two surfaces can never disagree. */
+function deskTierHTML(c, labels){
+  var t = labels[c.id];
+  if(!t) return '';
+  return '<span class="pick-tier' + (t.indexOf('Over') === 0 ? ' over' : '') + '">' + esc(t) + '</span>';
+}
+function deskPickCardHTML(c, labels){
+  var saved = !!state.saved[c.id];
+  return '<article class="pickcard">' + thumbLinkHTML(c, 'pickphoto', 800) +
+    '<button class="pick-save' + (saved ? ' on' : '') + '" data-dsave="' + esc(c.id) + '" type="button" aria-label="' + (saved ? 'Saved' : 'Save this car') + '">' + (saved ? '♥' : '♡') + '</button>' +
+    '<div class="pick-body">' + deskTierHTML(c, labels) + '<div class="pick-name">' + esc(c.name) + '</div>' +
+    '<div class="pick-trim">' + esc(c.trim) + '</div>' +
+    '<div class="pick-price">' + money(c.price) + '</div>' +
+    '<div class="pick-meta">' + (c.mileage == null ? 'Mileage \u2014 see listing' : c.mileage.toLocaleString('en-US') + ' mi') + ' \u00b7 ' + esc(c.dealer.name) + (c.color ? ' \u00b7 ' + esc(c.color) : '') + '</div></div></article>';
+}
+function renderDesk(){
+  var body = $('deskBody');
+  if(!body) return;
+  try { syncActiveDeal(); } catch(e){}
+  var r = computePicks();
+  var drops = deskPriceDrops();
+  var pool = dedupeDeck(allPool());
+  var arrivals = deskArrivals(pool, r.lean);
+  var hasSetup = false;
+  try { hasSetup = profileComplete() || prefsAnswered() || garageBudgetPrice() != null; } catch(e){ hasSetup = false; }
+  var learningState = !r.hasSignals && (!r.hasGuide || r.forgotten);
+  var inviteState = !hasSetup && !r.hasSignals;
+  var showPicks = !inviteState && !learningState && r.list.length > 0;
+  /* Header \u2014 Moe, and one honest line built only from what the
+     sections below actually hold: the pick count, the new-arrival
+     count, the biggest saved-car drop. Nothing is invented; when
+     there is nothing to report, the line just says hello. */
+  var hr = new Date().getHours();
+  var daypart = hr < 12 ? 'Good morning' : (hr < 18 ? 'Good afternoon' : 'Good evening');
+  var bits = [];
+  if(showPicks) bits.push(r.list.length + ' pick' + (r.list.length === 1 ? '' : 's') + ' lined up for you');
+  if(arrivals.length && r.lean) bits.push(arrivals.length + ' new ' + picksDescriptor(r.lean.seg, r.lean.threeRow) + ' since your last visit');
+  if(drops.length) bits.push('a saved car dropped ' + money(drops[0].amt));
+  var greet = bits.length
+    ? daypart + ' &mdash; here&rsquo;s what I&rsquo;ve got: ' + bits.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.'
+    : daypart + ' &mdash; I&rsquo;m Moe. Ask me for a car, or answer a few questions and I&rsquo;ll start picking for you.';
+  var h = '<div class="picks-moe"><span class="moe lg" aria-hidden="true"></span><p>' + greet + '</p></div>';
+  /* ---- Your picks: a preview of the ladder's own list. No
+     Garage profile yet \u2192 the interview invite instead; the
+     ladder's own learning state \u2192 its honest still-learning
+     card. Never an empty deck, never an empty section. ---- */
+  if(inviteState){
+    h += '<div class="ycard"><div class="ycard-head">' + yi('spark') + '<h3>Your picks</h3></div>' +
+      '<p class="desk-note">Tell Moe what you&rsquo;re hunting \u2014 six quick questions \u2014 and he&rsquo;ll start picking cars for you from the real lot.</p>' +
+      '<button class="btn-grad" id="deskIvBtn" type="button" style="width:100%;">Answer a few questions</button></div>';
+  } else if(!showPicks){
+    h += '<div class="ycard"><div class="ycard-head">' + yi('spark') + '<h3>Your picks</h3></div>' +
+      '<p class="desk-note">Moe&rsquo;s still learning your taste \u2014 every like, pass, save and comparison teaches him what to look for.</p>' +
+      '<button class="btn-grad" id="deskSwipeBtn" type="button" style="width:100%;">Start swiping</button></div>';
+  } else {
+    var nearN = r.list.filter(function(c){ return !!r.labels[c.id]; }).length;
+    var note = r.lean ? picksPatternText(r.lean) : 'Picked from your budget and must-haves.';
+    if(nearN) note += ' ' + nearN + ' of them bend a rule and say so right on the card.';
+    h += '<div class="ycard"><div class="ycard-head">' + yi('heart') + '<h3>Your picks</h3></div>' +
+      '<p class="desk-note">' + esc(note) + '</p>' +
+      '<div class="desk-pickgrid">' + r.list.slice(0, 4).map(function(c){ return deskPickCardHTML(c, r.labels); }).join('') + '</div>' +
+      '<button class="btn-grad" id="deskAllPicks" type="button" style="width:100%;margin-top:12px;">See all ' + r.list.length + ' picks</button></div>';
+  }
+  /* ---- What changed: real price drops on saved cars, and new
+     arrivals in the buyer's lean segment since the last visit.
+     Renders only when at least one of them is real. ---- */
+  if(drops.length || arrivals.length){
+    h += '<div class="ycard"><div class="ycard-head">' + yi('bell') + '<h3>What changed</h3></div>';
+    drops.forEach(function(dr){
+      h += '<button type="button" class="rvrow" data-open-car="' + esc(dr.car.id) + '">' + photoHTML(dr.car, 'rvphoto', 480) +
+        '<span class="rvinfo"><span class="rvname">Your saved ' + esc(dr.car.name) + ' dropped ' + money(dr.amt) + '</span>' +
+        '<span class="rvprice">Was ' + money(dr.was) + ' &mdash; now <b>' + money(dr.now) + '</b></span></span></button>';
+    });
+    if(arrivals.length && r.lean){
+      h += '<div class="desk-sub">' + arrivals.length + ' new ' + esc(picksDescriptor(r.lean.seg, r.lean.threeRow)) + ' since your last visit</div>';
+      arrivals.slice(0, 3).forEach(function(c){
+        h += '<button type="button" class="rvrow" data-open-car="' + esc(c.id) + '">' + photoHTML(c, 'rvphoto', 480) +
+          '<span class="rvinfo"><span class="rvname">' + esc(c.name) + '</span>' +
+          '<span class="rvprice">' + money(c.price) + ' \u00b7 ' + esc(c.dealer.name) + '</span></span></button>';
+      });
+    }
+    h += '</div>';
+  }
+  /* ---- Waiting on you: a packet Moe sent that is still waiting
+     on the dealer, or a dealer reply the buyer pasted in and has
+     not reviewed here. Read from the deals store \u2014 nothing is
+     invented, and there is no inbox behind this (dealer replies
+     still arrive in the buyer's own email). ---- */
+  var waiting = [];
+  deals.forEach(function(d){
+    var dl = d.deal; if(!dl) return;
+    if(dl.status === 'replied' && dl.reply) waiting.push({ d: d, kind: 'reply' });
+    else if(dl.status === 'awaiting' || dl.status === 'followup_sent') waiting.push({ d: d, kind: 'await' });
+  });
+  if(waiting.length){
+    h += '<div class="ycard"><div class="ycard-head">' + yi('clock') + '<h3>Waiting on you</h3></div>';
+    waiting.forEach(function(w){
+      var d = w.d, c = carFor(d);
+      var carName = c ? c.name : (d.carName || 'your car');
+      var dealer = d.dealerName || (c ? c.dealer.name : 'The dealer');
+      if(w.kind === 'reply'){
+        h += '<div class="desk-wait"><p><b>' + esc(dealer) + '</b> replied about the <b>' + esc(carName) + '</b> \u2014 Moe broke the reply down in plain English.</p>' +
+          '<button class="btn-grad" data-desk-deal="' + esc(d.id) + '" type="button" style="width:100%;">Review the reply</button></div>';
+      } else {
+        h += '<div class="desk-wait"><p>Moe asked <b>' + esc(dealer) + '</b> for numbers on the <b>' + esc(carName) + '</b>' + (d.deal.sentAt ? ' on ' + fmtD(d.deal.sentAt) : '') + ' \u2014 no reply yet.</p>' +
+          '<button class="btn-ghost" data-desk-deal="' + esc(d.id) + '" type="button" style="width:100%;">View deal</button></div>';
+      }
+    });
+    h += '</div>';
+  }
+  /* ---- Ask Moe: the Talk box. Submitting hands the words to
+     the existing Talk sheet (openTalk \u2192 parseTalk \u2192
+     renderTalk read-back \u2192 applyTalk), exactly as the Home
+     bar does \u2014 no second parser. ---- */
+  h += '<div class="ycard"><div class="ycard-head"><span class="moe sm" aria-hidden="true"></span><h3>Ask Moe</h3></div>' +
+    '<form class="talkbar" id="deskTalkBar" role="search">' +
+      '<span class="moe sm" aria-hidden="true"></span>' +
+      '<input id="deskTalkInput" type="text" placeholder="Tell Moe what you&rsquo;re looking for&hellip;" autocomplete="off" aria-label="Tell Moe what you are looking for">' +
+      '<button class="talk-go" type="submit" aria-label="Ask Moe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13.5 6l6 6-6 6"/></svg></button>' +
+    '</form>' +
+    '<p class="desk-note" style="margin:10px 0 0;">Say it plain \u2014 a type, a budget, new or used, a must-have \u2014 and Moe reads it back before he searches. You can ask him things too, like what Recovr is.</p></div>';
+  /* ---- The Garage line: the buyer's settings as actually
+     stored (the same readSearch / budget reads Moe's Picks
+     uses), with Edit landing on the Garage. No setup yet \u2192
+     the row invites setup instead. ---- */
+  try { readSearch(); } catch(e){}
+  var gMax = null, gMin = null;
+  try { gMax = garageBudgetPrice(); gMin = garageBudgetMin(); } catch(e){}
+  if(hasSetup){
+    var parts = [];
+    if(gMax != null) parts.push(gMin != null ? money(gMin) + ' \u2013 ' + money(gMax) : 'Up to ' + money(gMax));
+    parts.push(search.stockType === 'new' ? 'New only' : (search.stockType === 'used' ? 'Used only' : (search.stockType === 'cpo' ? 'Certified only' : 'New or used')));
+    var feats = (search.feats || []).filter(Boolean);
+    parts.push(feats.length ? 'Must-haves: ' + feats.join(', ') : 'No must-haves');
+    h += '<button type="button" class="menurow" id="deskGarageRow"><span>Your Garage<small>' + esc(parts.join(' \u00b7 ')) + '</small></span><span class="chev" aria-hidden="true">\u203a</span></button>';
+  } else {
+    h += '<button type="button" class="menurow" id="deskGarageRow"><span>Set up your Garage<small>Your budget, condition and must-haves \u2014 so Moe can pick for you</small></span><span class="chev" aria-hidden="true">\u203a</span></button>';
+  }
+  body.innerHTML = h;
+  var ivb = $('deskIvBtn'); if(ivb) ivb.addEventListener('click', function(){ openInterview(); });
+  var swb = $('deskSwipeBtn'); if(swb) swb.addEventListener('click', function(){ go('discover'); });
+  var ap = $('deskAllPicks'); if(ap) ap.addEventListener('click', function(){ openPicks(); });
+  body.querySelectorAll('[data-dsave]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var car = allCars()[b.getAttribute('data-dsave')];
+      if(car){ toggleSave(car); renderDesk(); }
+    });
+  });
+  body.querySelectorAll('[data-desk-deal]').forEach(function(b){
+    b.addEventListener('click', function(){
+      activateDeal(b.getAttribute('data-desk-deal'));
+      $('chatLog').innerHTML = '';
+      botSay('Here&rsquo;s your deal.');
+      renderDealScreen();
+      go('agent');
+    });
+  });
+  var dtb = $('deskTalkBar'), dti = $('deskTalkInput');
+  if(dtb && dti) dtb.addEventListener('submit', function(e){
+    e.preventDefault();
+    var t = dti.value.trim();
+    if(!t){ dti.focus(); return; }
+    openTalk(t);
+  });
+  var gr = $('deskGarageRow');
+  if(gr) gr.addEventListener('click', function(){ if(hasSetup){ go('more'); } else { openInterview(); } });
+}
+$('deskBack').addEventListener('click', function(){ go('home'); });
+/* ================= /Moe's Desk ================= */
 $('whyClose').addEventListener('click', closeWhySheet);
 $('whySheetBackdrop').addEventListener('click', closeWhySheet);
 $('whyForget').addEventListener('click', function(){
@@ -11209,7 +11473,7 @@ function accountCardHTML(){
   return h;
 }
 function deleteMyData(){
-  try { localStorage.removeItem('motiv_packet_v1'); localStorage.removeItem('motiv_deals_v1'); localStorage.removeItem('motiv_profile_v1'); localStorage.removeItem('motiv_prefs_v1'); localStorage.removeItem('motiv_learning_v1'); localStorage.removeItem('motiv_swipe_tour_seen_v1'); localStorage.removeItem('motiv_saved_v1'); } catch(e){}
+  try { localStorage.removeItem('motiv_packet_v1'); localStorage.removeItem('motiv_deals_v1'); localStorage.removeItem('motiv_profile_v1'); localStorage.removeItem('motiv_prefs_v1'); localStorage.removeItem('motiv_learning_v1'); localStorage.removeItem('motiv_swipe_tour_seen_v1'); localStorage.removeItem('motiv_saved_v1'); localStorage.removeItem('motiv_seen_v1'); } catch(e){}
   /* The server's backup copy of the saved cars is deleted too —
      fired BEFORE the identity reset, while the old device number
      can still find its rows. */
