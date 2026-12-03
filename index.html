@@ -3055,12 +3055,6 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
       html.desk-mode .desknav-moe .moe-arc{animation:moeBlinkNav 4.4s ease-in-out infinite;}
     }
 
-  /* Front-door swipe line — phone placement (Dec 2, 2026). The line sits
-     above the Talk bar on phones; the desktop placement rides the hero
-     .sub paragraph instead (see .sub-swipe in the markup), so desk-mode
-     hides this one. Keyed to the shared layout definition. */
-  #view-home .swipe-line{margin:0 2px 10px;font-size:14px;line-height:1.45;font-weight:600;color:#30597a;text-align:center;}
-  html.desk-mode #view-home .swipe-line{display:none;}
 </style>
 <script>
 /* Layout mode — ONE definition shared by the stylesheet (through the
@@ -3151,7 +3145,6 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
            is a test feature. Submitting opens the Talk sheet with
            Moe's read-back. Under the bar, one quiet line opens
            the interview — the other way to find a car. -->
-      <p class="swipe-line"><span class="mobile-home-copy">Swipe through cars matched to you — save the keepers, skip the rest, and Moe handles the rest.</span></p>
       <div class="talkbar-wrap" id="talkBarWrap">
         <form class="talkbar" id="talkBar" role="search">
           <span class="moe sm" aria-hidden="true"></span>
