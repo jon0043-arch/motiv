@@ -3059,12 +3059,38 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
      background (equal-specificity selectors, last word wins). */
   
     html.desk-mode .app .desknav,html.desk-mode .app:has(#view-home.active) .desknav{
-      background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.64));
-      -webkit-backdrop-filter:blur(14px) saturate(165%);
-      backdrop-filter:blur(14px) saturate(165%);
+      background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.50));
+      -webkit-backdrop-filter:blur(18px) saturate(180%);
+      backdrop-filter:blur(18px) saturate(180%);
       border-bottom:1px solid rgba(190,208,224,.55);
-      box-shadow:0 1px 14px rgba(8,31,50,.06);
+      box-shadow:0 10px 30px rgba(8,31,50,.10),inset 0 1px 0 rgba(255,255,255,.55);
     }
+    /* Dec 3, 2026 — why the glass above never read as glass, and the
+       geometry fix. The declarations were never the problem: this
+       block is the last .desknav background word in the stylesheet
+       and wins its cascade. But backdrop-filter can only blur what
+       is painted BEHIND the bar, and the layout left nothing there:
+       on Home the bar is absolute over the app's top band, yet the
+       hero photo layer (.home-bg) was offset to top:68px (the Dec 2
+       marketplace block), so the photo began exactly where the bar
+       ended and the bar's backdrop was #view-home's flat #fff; on
+       every other view the bar is in-flow above an internally
+       scrolling .view, so content never passes behind it either.
+       Blur of flat white at ~2/3 white is a white bar — Jon: "the
+       desktop doesn't have the transparent liquid header." Fix:
+       (1) the photo layer extends into the bar's band again (the
+       original "nav and hero share the full-width photo" design) —
+       only the decorative layer moves; #view-home keeps its
+       padding-top:68px, so all Home content layout is untouched,
+       and the layer's bottom edge is unchanged (0 + H = 68 + H-68);
+       (2) the recipe goes properly liquid: a lighter .68 -> .50
+       gradient, blur(18px) saturate(180%), plus an inset top
+       highlight for the sheen, keeping the hairline border and a
+       deeper soft shadow so the bar still separates over the white
+       sections that scroll under it on Home. Positioning of the bar
+       itself is unchanged (absolute on Home, in-flow elsewhere);
+       mobile has no .desknav and is untouched. */
+    html.desk-mode #view-home .home-bg{top:0;height:var(--home-hero-height);}
     @keyframes moeBlinkNav{0%,100%{transform:scaleY(1);}4%{transform:scaleY(.06);}8%{transform:scaleY(1);}}
     @media (prefers-reduced-motion: no-preference){
       html.desk-mode .desknav-moe .moe-arc{animation:moeBlinkNav 4.4s ease-in-out infinite;}
