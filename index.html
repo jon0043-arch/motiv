@@ -3138,7 +3138,7 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
   <header class="desknav" id="deskNav">
     <button class="desknav-brand" id="deskBrand" type="button" aria-label="Moetiv — back to Home"><span class="bars"><i></i><i></i></span><span class="wordmark">Moetiv</span></button>
     <nav class="desknav-links" aria-label="Main">
-      <button data-dnav="discover" type="button">Discover</button>
+      <button data-dnav="home" type="button">Home</button>
       <button data-dnav="saved" type="button">Saved<span class="dnav-bdg" id="deskSavedBdg">0</span></button>
       <button data-dnav="compare" type="button">Compare</button>
       <button data-dnav="more" type="button">You</button>
@@ -3734,7 +3734,7 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
   <nav class="tabbar on-dark on-home" id="tabbar" aria-label="Main">
     <div class="pill">
       <div class="pill-side">
-      <button class="tab active" data-nav="discover" type="button"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg></span>Discover</button>
+      <button class="tab active" data-nav="home" type="button"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg></span>Home</button>
       <button class="tab" data-nav="saved" type="button"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3C7.2 16.5 3.8 13.4 3.8 9.7 3.8 7.2 5.7 5.2 8.1 5.2c1.6 0 3.1.9 3.9 2.2.8-1.3 2.3-2.2 3.9-2.2 2.4 0 4.3 2 4.3 4.5 0 3.7-3.4 6.8-8.2 10.6z"/></svg></span>Saved<span class="bdg" id="savedBdg" style="display:none;">0</span></button>
       </div>
       <div class="pill-gap" aria-hidden="true"></div>
@@ -4076,7 +4076,7 @@ function go(view){
      Discover tab is the active pill on Home (and on Preferences and
      the Moe agent, which are reached from it), and the wordmark at
      the top is the way back Home. */
-  var tabFor = { home:'discover', prefs:'discover', discover:'discover', agent:'discover', picks:'discover', desk:'discover', saved:'saved', compare:'compare', more:'more', privacy:'more', terms:'more', about:'more' };
+  var tabFor = { home:'home', prefs:'home', discover:'home', agent:'home', picks:'home', desk:'home', saved:'saved', compare:'compare', more:'more', privacy:'more', terms:'more', about:'more' };
   document.querySelectorAll('.tab').forEach(function(t){
     t.classList.toggle('active', t.getAttribute('data-nav') === tabFor[view]);
   });
@@ -13863,7 +13863,7 @@ function deskCounts(){
   var a2 = $('deskSavedCars'); if(a2) a2.textContent = n;
   var a3 = $('deskSavedCmp'); if(a3) a3.textContent = state.compare.length;
   var nb = document.querySelectorAll('.desknav-links button');
-  var tabFor = { home: 'discover', prefs: 'discover', discover: 'discover', agent: 'discover', picks: 'discover', saved: 'saved', compare: 'compare', more: 'more', privacy: 'more', terms: 'more', about: 'more' };
+  var tabFor = { home: 'home', prefs: 'home', discover: 'home', agent: 'home', picks: 'home', saved: 'saved', compare: 'compare', more: 'more', privacy: 'more', terms: 'more', about: 'more' };
   nb.forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-dnav') === tabFor[state.view]); });
 }
 
