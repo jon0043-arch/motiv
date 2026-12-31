@@ -13751,11 +13751,11 @@ el('legalP').onclick=()=>go('privacy');el('legalT').onclick=()=>go('terms');
 el('listing').oninput=()=>el('listing').setCustomValidity('');
 function findStaff(url){
  const form=el('confirmCar'),picker=el('salesPicker'),email=el('salesAddress'),note=el('salesNote'),source=el('staffSource'),submit=form.querySelector('.primary');
- const id=++staffVersion;
+ const id=++staffVersion;delete picker.dataset.person;
  picker.hidden=true;picker.replaceChildren();source.hidden=true;email.readOnly=false;
  note.textContent='Moe is checking the dealer’s staff directory…';
  submit.disabled=true;
- let edited=false;email.oninput=()=>{edited=true;picker.value='';source.hidden=true;note.textContent='Custom contact selected.'};
+ let edited=false;email.oninput=()=>{edited=true;delete picker.dataset.person;picker.value='';source.hidden=true;note.textContent='Custom contact selected.'};
  
  fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({directory:true,url}),signal:AbortSignal.timeout(8100)})
  .then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
@@ -13764,7 +13764,7 @@ function findStaff(url){
  if(edited)return;
  const people=data?.people||[];
  if(!people.length){note.textContent='No named salesperson found. Moe can use a listed dealership email if available.';return}
- const backup=email.value;
+ let backup=email.value;picker.refreshContact=v=>{backup=v;if(picker.dataset.person&&!email.value)email.value=v};
  people.forEach((p,i)=>picker.add(new Option(p.name+' · '+p.role,String(i))));
  if(backup&&!people.some(p=>p.email===backup.toLowerCase()))picker.add(new Option('Dealership contact · '+backup,'dealer'));
  picker.add(new Option('Enter another email',''));
@@ -13772,9 +13772,9 @@ function findStaff(url){
  picker.size=matchMedia('(pointer:fine)').matches?Math.min(4,picker.options.length):1;
  picker.onchange=()=>{
  const p=picker.value!==''&&people[picker.value];
- email.value=p?p.email:picker.value==='dealer'?backup:'';
+ if(p){picker.dataset.person=p.name;email.value=p.email||backup}else{delete picker.dataset.person;email.value=picker.value==='dealer'?backup:''}
  source.hidden=!p;if(p)source.href=p.source;
- note.textContent=p?(picker.value==='0'?'Moe’s pick · ':'Selected · ')+p.name+' · '+p.role:picker.value==='dealer'?'Dealership contact':'Enter a sales email below.';
+ note.textContent=p?(picker.value==='0'?'Moe’s pick · ':'Selected · ')+p.name+' · '+p.role+(p.asOf?' (directory as of '+p.asOf+')':'')+(p.email?' · Direct email':' · No direct email. Moe needs a dealership email to request forwarding.'):picker.value==='dealer'?'Dealership contact':'Enter a sales email below.';
  };
  picker.value='0';picker.onchange();picker.dispatchEvent(new Event('input',{bubbles:true}));
  });
@@ -13920,6 +13920,7 @@ let pending;const searchInventory=(function setupInventory(){
  try{
  const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href,vin:el('carVin').value}),signal:AbortSignal.timeout(9500)});
  if(!res.ok)throw Error(); const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
+ if(data.salesAddress&&!el('salesPicker').hidden&&!touched.has('salesAddress'))el('salesPicker').refreshContact(data.salesAddress);
  let n=0;
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
  if(data[key]&&!(key==='salesAddress'&&!el('salesPicker').hidden)&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
@@ -13931,7 +13932,7 @@ let pending;const searchInventory=(function setupInventory(){
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),salesPerson:el('salesPicker').dataset.person||'',features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
@@ -13975,7 +13976,7 @@ async function inbox(car){
  if(car){
  add('h2',car.name);
  const recipient=add('input');recipient.type='email';recipient.required=true;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
- const plan=car.terms;
+ const plan=car.terms;if(car.salesPerson)add('p','Requested salesperson · '+car.salesPerson);
  if(plan){
  add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
  }
@@ -13993,7 +13994,7 @@ async function inbox(car){
  if(!auto)return inbox();
  const t=saved.threads.find(x=>x.vin===car.vin&&x.recipient===address);
  if(!t)throw Error('Could not locate deal.');
- await api('start',{id:t.id,confirm:true,plan:{...plan,zip:zip.value}});await thread(t)
+ await api('start',{id:t.id,confirm:true,plan:{...plan,zip:zip.value,person:address===car.salesEmail?.toLowerCase()?car.salesPerson:''}});await thread(t)
  },true);
  }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
