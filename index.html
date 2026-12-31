@@ -3255,11 +3255,20 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 #intake #lead .intro{margin:0}
 }
 @media(max-width:899px){#intake #linkEntry{display:block}}
+</style><style>
+#intake #inventoryFields select:first-child{grid-column:auto}
+#intake #inventoryFields select:disabled{opacity:.65}
+#filterHint{grid-column:1/-1;font-size:13px;color:#405e74}
+#filterHint:empty{display:none}
+#inventoryResults img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:13px}
+#inventoryResults select{font:inherit;border:1px solid #d0e3ef;background:white;border-radius:12px;padding:10px}
+#inventoryResults>div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+@media(min-width:900px){#intake #lead{height:calc(var(--scene)*.46)}#intake #begin{margin-top:12px}#intake #guide{margin-top:44px}#intake #lead h1{margin:9px 0 12px}}
 </style><main id="intake"><article>
 <header><button class="brand" id="fresh"><span class="bars" aria-hidden="true"><i></i><i></i></span><span class="wordmark">Moetiv</span></button><button id="mine">My Deals →</button></header><div style="font-size:13px;color:#345578;position:relative">Inventory preview · Dealer messaging is off</div>
 <div id="lead"><div class="wideOnly kicker"><span class="moe"></span>Meet Moe, your car buying assistant</div><h1>Find your car.<br><span>Let Moe negotiate.</span></h1><p class="wideOnly intro">Get an itemized quote, question extra fees and ask for a better price. You decide when to say yes.</p><div id="road"></div></div>
 <form id="begin"><div id="modes"><button type="button" id="shopMode" aria-pressed="true">Find a car</button><button type="button" id="linkMode" aria-pressed="false">I have a link</button></div>
-<div id="inventoryFields"><select aria-label="Condition" name="car_type"><option value="new">New</option><option value="used">Used</option></select><input aria-label="Make" name="make" placeholder="Make" maxlength="45" required><input aria-label="Model" name="model" placeholder="Model" maxlength="45" required><input aria-label="ZIP code" name="zip" placeholder="ZIP code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required><select aria-label="Radius" name="radius"><option value="25">25 miles</option><option value="50" selected>50 miles</option><option value="100">100 miles</option><option value="200">200 miles</option></select><button class="primary">Search cars →</button></div><div id="linkEntry" hidden><label><span class="moe"></span>Paste the vehicle listing<svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></svg><input required type="url" id="listing" placeholder="Paste a dealer listing link" inputmode="url"></label>
+<div id="inventoryFields"><select name="car_type" aria-label="Condition"><option value="new">New</option><option value="used">Used</option></select><select name="year" aria-label="Year"><option value="">Any year</option><option>2028</option><option>2027</option><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>1999</option><option>1998</option><option>1997</option><option>1996</option><option>1995</option><option>1994</option><option>1993</option><option>1992</option><option>1991</option><option>1990</option><option>1989</option><option>1988</option><option>1987</option><option>1986</option><option>1985</option><option>1984</option><option>1983</option><option>1982</option><option>1981</option><option>1980</option></select><select name="make" aria-label="Make"><option value="">Any make</option><option>Acura</option><option>Alfa Romeo</option><option>Aston Martin</option><option>Audi</option><option>Bentley</option><option>BMW</option><option>Buick</option><option>Cadillac</option><option>Chevrolet</option><option>Chrysler</option><option>Dodge</option><option>Ferrari</option><option>FIAT</option><option>Ford</option><option>Genesis</option><option>GMC</option><option>Honda</option><option>Hyundai</option><option>INFINITI</option><option>Jaguar</option><option>Jeep</option><option>Kia</option><option>Lamborghini</option><option>Land Rover</option><option>Lexus</option><option>Lincoln</option><option>Lotus</option><option>Lucid</option><option>Maserati</option><option>Mazda</option><option>McLaren</option><option>Mercedes-Benz</option><option>MINI</option><option>Mitsubishi</option><option>Nissan</option><option>Polestar</option><option>Porsche</option><option>Ram</option><option>Rivian</option><option>Rolls-Royce</option><option>Subaru</option><option>Tesla</option><option>Toyota</option><option>Volkswagen</option><option>Volvo</option></select><select name="model" aria-label="Model"><option value="">Any model</option></select><select name="trim" aria-label="Trim"><option value="">Any trim</option></select><select name="price" aria-label="Price"><option value="">Any price</option><option value="10000">Under $10,000</option><option value="15000">Under $15,000</option><option value="20000">Under $20,000</option><option value="25000">Under $25,000</option><option value="30000">Under $30,000</option><option value="40000">Under $40,000</option><option value="50000">Under $50,000</option><option value="60000">Under $60,000</option><option value="75000">Under $75,000</option><option value="100000">Under $100,000</option><option value="125000">Under $125,000</option><option value="150000">Under $150,000</option><option value="200000">Under $200,000</option></select><input aria-label="ZIP code" name="zip" placeholder="ZIP code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required><select aria-label="Radius" name="radius"><option value="25">25 miles</option><option value="50" selected>50 miles</option><option value="100">100 miles</option><option value="200">200 miles</option></select><button class="primary">Search cars →</button><div id="filterHint" role="status"></div></div><div id="linkEntry" hidden><label><span class="moe"></span>Paste the vehicle listing<svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></svg><input required type="url" id="listing" placeholder="Paste a dealer listing link" inputmode="url"></label>
 <p>Copy the link from the exact car on the dealer’s website.</p><button class="primary">Review vehicle →</button></div></form><div id="inventoryResults" hidden></div>
 <div class="wideOnly" id="guide"><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></svg><div><b>Choose a car</b><p>Search nearby inventory or paste a dealer listing.</p></div></section><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M7 3h4v6H7zM13 15h4v6h-4z"/></svg><div><b>Set your terms</b><p>Choose cash, finance or lease. Add your down payment and trade-in.</p></div></section><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg><div><b>Review the offer</b><p>Follow the conversation in My Deals. Only you can accept a deal.</p></div></section></div><form id="confirmCar" hidden><h2>Confirm your vehicle</h2><p id="hint"></p>
 <label>Listing link<input required type="url" id="sourceLink" readonly></label>
@@ -13615,16 +13624,52 @@ let pending;const searchInventory=(function setupInventory(){
  el('inventoryFields').querySelectorAll('input,select,button').forEach(x=>x.disabled=!shop);
  el('shopMode').setAttribute('aria-pressed',shop);el('linkMode').setAttribute('aria-pressed',!shop);
  }
- mode(true);
- el('shopMode').onclick=()=>mode(true);el('linkMode').onclick=()=>mode(false);
+ mode(true);const syncFilters=(function filters(){
+ const form=el('begin'),field=n=>form.elements.namedItem(n),names=['make','model','trim'],memo=new Map();
+ let version=0;
+ function clear(i){
+ const f=field(names[i]);f.replaceChildren(new Option(['Any make','Any model','Any trim'][i],''));f.disabled=true;
+ }
+ function sync(){
+ field('make').disabled=false;field('model').disabled=!field('make').value;field('trim').disabled=!field('model').value;
+ }
+ async function loadOptions(i){
+ const token=++version;
+ for(let n=i;n<3;n++)clear(n);
+ const name=names[i],f=field(name),hint=el('filterHint');
+ hint.textContent='';
+ if(i&&!field(names[i-1]).value)return;
+ const search={facet:name,car_type:field('car_type').value,year:field('year').value};
+ for(let j=0;j<i;j++)search[names[j]]=field(names[j]).value;
+ const key=JSON.stringify(search);
+ f.options[0].text='Loading…';
+ try{
+ if(!memo.has(key)){
+ const r=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search})});
+ const d=await r.json();if(!r.ok||!Array.isArray(d.items))throw Error();
+ memo.set(key,d.items);
+ }
+ if(token!==version)return;
+ clear(i);for(const item of memo.get(key))f.add(new Option(item,item));
+ f.disabled=f.options.length===1;
+ if(f.disabled)hint.textContent='No matching '+name+' options. Try another selection.';
+ }catch{if(token===version){clear(i);hint.textContent='Couldn’t load options. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>loadOptions(i);hint.append(retry)}}
+ }
+ field('car_type').onchange=field('year').onchange=()=>loadOptions(0);
+ field('make').onchange=()=>loadOptions(1);field('model').onchange=()=>loadOptions(2);
+ form.onreset=()=>setTimeout(()=>{version++;clear(1);clear(2);el('filterHint').textContent='';field('make').replaceChildren(...defaultMakes.map(x=>x.cloneNode(true)));sync()},0);
+ const defaultMakes=Array.from(field('make').options);
+ sync();return sync;
+})();
+ el('shopMode').onclick=()=>{mode(true);syncFilters()};el('linkMode').onclick=()=>mode(false);
  const results=el('inventoryResults');
  function add(parent,tag,txt){const item=document.createElement(tag);item.textContent=txt;parent.append(item);return item}
  function showResults(){panel('inventoryResults');results.hidden=false}
  function home(){results.hidden=true;panel('begin')}
  el('fresh').onclick=()=>{controller?.abort();el('begin').reset();mode(true);home()};
- async function searchInventory(){
+ async function searchInventory(page=0,sort=''){
  const search=Object.fromEntries(new FormData(el('begin')));
- search.make=search.make.trim();search.model=search.model.trim();
+ search.page=page;search.sort=sort;
  const c=controller=new AbortController();
  showResults();results.replaceChildren();add(results,'button','← Change search').onclick=()=>{c.abort();home()};
  const title=add(results,'h2','Checking nearby inventory…');
@@ -13632,13 +13677,17 @@ let pending;const searchInventory=(function setupInventory(){
  const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search}),signal:c.signal});
  const d=await res.json();if(c.signal.aborted)return;
  if(!res.ok)throw Error(d.error||'Search unavailable');
- title.textContent=search.make+' '+search.model+' near '+search.zip;
+ title.textContent=[search.year,search.make,search.model,search.trim].filter(Boolean).join(' ')+' near '+search.zip;
+ const bar=add(results,'div','');add(bar,'b','Page '+(page+1));const order=add(bar,'select','');order.setAttribute('aria-label','Sort by');
+ for(const [v,label] of [['','Best match'],['price','Lowest price'],['dist','Nearest'],['miles','Lowest mileage']])order.add(new Option(label,v));
+ order.value=sort;order.onchange=()=>searchInventory(0,order.value);
  add(results,'p',d.items.length?`Showing ${d.items.length} listings within ${search.radius} miles · MarketCheck · Confirm availability with the dealer.`:'No active matches. Try a wider radius or paste a listing link.');
  for(const item of d.items){
  const card=add(results,'section','');
+ if(item.photo){const img=add(card,'img','');img.loading='lazy';img.alt=item.carModel;img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=item.photo}
  add(card,'b',[item.carYear,item.carMake,item.carModel].join(' '));
  add(card,'strong',item.carPrice?money(Number(item.carPrice)):'Request price');
- add(card,'p',[item.storeName,item.city].filter(Boolean).join(' · '));
+ add(card,'p',[item.storeName,item.city,item.distance!=null?item.distance+" mi away":""].filter(Boolean).join(' · '));
  add(card,'p',item.carVin+(item.miles!=null?' · '+item.miles.toLocaleString()+' mi':''));
  const link=add(card,'a','View dealer listing ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
  const pick=add(card,'button','Review with Moe →');pick.className='primary';pick.onclick=()=>{
@@ -13650,6 +13699,8 @@ let pending;const searchInventory=(function setupInventory(){
  el('editLink').textContent='← Back to results';el('editLink').onclick=showResults;panel('confirmCar');
  };
  }
+ const nav=add(results,'div','');if(page)add(nav,'button','← Previous').onclick=()=>searchInventory(page-1,sort);
+ if(d.items.length===12&&page<7)add(nav,'button','Next listings →').onclick=()=>searchInventory(page+1,sort);
  }catch(err){if(!c.signal.aborted)title.textContent=err.message}
  }
  return searchInventory;
