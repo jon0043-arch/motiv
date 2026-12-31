@@ -34,7 +34,7 @@ const crypto=require('node:crypto');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const token=()=>crypto.randomBytes(24).toString('hex');
 const domain=process.env.MOETIV_REPLY_DOMAIN;
-const enabled=!!(process.env.RESEND_API_KEY&&domain&&/^[a-z0-9.-]+$/.test(domain)&&process.env.MOETIV_RECEIVE_SECRET);
+const enabled=!!(process.env.MOETIV_INBOUND_KEY&&process.env.RESEND_API_KEY&&domain&&/^[a-z0-9.-]+$/.test(domain)&&process.env.MOETIV_RECEIVE_SECRET);
 async function mail(to,subject,text,reply_to,key){
  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({from:process.env.MOTIV_FROM_EMAIL||'Moetiv <deals@moetiv.com>',to:[to],subject,text,reply_to}),signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw Error('mail');return (await r.json()).id
@@ -49,15 +49,35 @@ function suggest(text){
  if(/protection|nitrogen|etching|ceramic|add.on/i.test(text))return 'Thanks for the quote. Could you remove optional add-ons, identify any required charges and send a revised itemized out-the-door price?';
  return 'Thanks for the quote. Can you improve the selling price and confirm the revised out-the-door total, including any conditions on rebates or financing?'
 }
+function verified(headers,raw,key){
+ const id=headers['svix-id'],ts=headers['svix-timestamp'],sig=headers['svix-signature'];
+ if(!id||!ts||!sig||!/^\d+$/.test(ts)||Math.abs(Date.now()/1000-Number(ts))>300)return false;
+ const mac=crypto.createHmac('sha256',Buffer.from(key.replace(/^whsec_/,''),'base64')).update(`${id}.${ts}.`).update(raw).digest();
+ return String(sig).split(' ').some(s=>{if(!s.startsWith('v1,'))return false;const x=Buffer.from(s.slice(3),'base64');return x.length===mac.length&&crypto.timingSafeEqual(x,mac)})
+}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  const fail=(status,error)=>res.status(status).json({error});
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||''))return fail(405,'POST required');
- const b=req.body||{},action=b.action;
  const receive=req.query?.receive;
+ let b;
  if(receive){
- if(!enabled||typeof receive!=='string'||!crypto.timingSafeEqual(Buffer.from(hash(receive)),Buffer.from(hash(process.env.MOETIV_RECEIVE_SECRET))))return fail(403,'Denied');
- }else if(!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return fail(403,'Origin');
+ if(!enabled)return fail(403,'Disabled');
+ let raw;
+ if(!req.readableEnded&&req.readable){
+ const chunks=[];let size=0;
+ for await(const chunk of req){size+=chunk.length;if(size>1000000)return fail(413,'Too large');chunks.push(Buffer.from(chunk))}
+ if(chunks.length)raw=Buffer.concat(chunks)
+ }
+ if(!raw)raw=Buffer.isBuffer(req.body)||typeof req.body==='string'?req.body:JSON.stringify(req.body||{});
+ if(!verified(req.headers,raw,process.env.MOETIV_RECEIVE_SECRET))return fail(403,'Invalid signature');
+ try{b=JSON.parse(raw.toString())}catch{return fail(400,'Invalid event')}
+ if(!Array.isArray(b?.data?.to)||!b.data.to.some(x=>typeof x==='string'&&/^deal-[a-f0-9]{48}@/i.test(x)&&x.toLowerCase().endsWith('@'+domain)))return res.json({ignored:true});
+ }else{
+ if(!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return fail(403,'Origin');
+ b=req.body||{}
+ }
+ const action=b.action;
  try{
  const sql=neon(process.env.DATABASE_URL);
  await sql.transaction([
@@ -71,7 +91,7 @@ module.exports=async(req,res)=>{
  if(receive){
  const id=b.data?.email_id;
  if(b.type!=='email.received'||!/^[-a-f0-9]{36}$/i.test(id))return res.json({ignored:true});
- const r=await fetch('https://api.resend.com/emails/receiving/'+id,{headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY},signal:AbortSignal.timeout(7000)});
+ const r=await fetch('https://api.resend.com/emails/receiving/'+id,{headers:{Authorization:'Bearer '+process.env.MOETIV_INBOUND_KEY},signal:AbortSignal.timeout(7000)});
  if(!r.ok)throw Error('receive');
  const msg=await r.json();
  const addr=msg.to?.find(x=>x.toLowerCase().endsWith('@'+domain))?.toLowerCase();
