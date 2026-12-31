@@ -56,10 +56,12 @@ function matchMarket(rows,vin,url){
  const email=clean(dealer.seller_email);
  return {carVin:vin,carYear:/^(19|20)\d\d$/.test(b.year)?String(b.year):'',carMake:clean(b.make),carModel:[clean(b.model),clean(b.trim)].filter(Boolean).join(' '),storeName:clean(dealer.name),salesPhone:clean(dealer.phone),salesAddress:/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?email:'',carPrice:prices.size===1?String([...prices][0]):''};
 }
-async function market(req,url,vin,signal){
+const preview=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='moetiv-inventory-test';
+async function market(req,url,vin,signal,search){
  const key=process.env.MARKETCHECK_API_KEY;
- if(!key||!process.env.DATABASE_URL||!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))return null;
+ if(!key||(!preview&&!process.env.DATABASE_URL)||(!search&&(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))))return null;
  try{
+ if(process.env.DATABASE_URL){
  const sql=require('@neondatabase/serverless').neon(process.env.DATABASE_URL);
  await sql`create table if not exists moe_market_usage(bucket text primary key, calls integer, expires timestamptz)`;
  const ip=require('node:crypto').createHash('sha256').update(String(req.headers['x-real-ip']||'unknown')).digest('hex');
@@ -70,17 +72,41 @@ async function market(req,url,vin,signal){
  const [budget]=await sql`insert into moe_market_usage values(${month},1,now()+interval '40 days') on conflict(bucket) do update set calls=moe_market_usage.calls+1 where moe_market_usage.calls<500 returning calls`;
  if(!budget||signal.aborted)return null;
  if(budget.calls%25===1)await sql`delete from moe_market_usage where expires<now()`;
+ }
  const endpoint=new URL('https://api.marketcheck.com/v2/search/car/active');
- endpoint.search=new URLSearchParams({api_key:key,vin,nodedup:'true',rows:'10'});
+ endpoint.search=new URLSearchParams({api_key:key,...(search||{vin,nodedup:'true',rows:'10'})});
  const response=await fetch(endpoint,{signal,redirect:'error',headers:{accept:'application/json'}});
  if(!response.ok){console.warn('Inventory status',response.status);return null}
- return matchMarket((await response.json()).listings||[],vin,url)
+ const rows=(await response.json()).listings||[];
+ if(!search)return matchMarket(rows,vin,url);
+ return rows.flatMap(x=>{
+ try{
+ const u=new URL(x.vdp_url);safe(u);
+ if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(x.vin)||u.href.includes(key))return [];
+ const item=matchMarket([x],x.vin,u);
+ if(!item||!item.storeName||!item.carModel)return [];
+ return [{...item,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
+ }catch{return []}
+ })
  }catch{console.warn('Inventory lookup unavailable');return null}
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
- if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return res.status(403).json({});
+ if(preview&&req.method==='GET'&&req.query.test==='mc3351'){
+ const out=[];
+ for(const [v,h] of [['SALKP9FU1VA407354','landrovermainline.com'],['SALRJ4EUXV2530911','landroverwillowgrove.com'],['','']]){
+ const x=await market(req,new URL('https://www.'+(h||'example.com')+'/'+v),v,AbortSignal.timeout(6000),v?null:{make:'Land Rover',model:'Range Rover',zip:'08054',radius:'50',car_type:'new',rows:'12'});
+ out.push(Array.isArray(x)?{results:x.length}:x?{dealer:x.storeName,price:x.carPrice}:'no match')
+ } return res.json({out})
+ }
+ if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin)&&!(preview&&req.headers.origin==='https://'+req.headers.host))return res.status(403).json({});
  try{
+ if(req.body.search){
+ const {make,model,zip,car_type,radius}=req.body.search;
+ if(![make,model].every(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9 .-]{0,44}$/i.test(x))||!/^\d{5}$/.test(zip)||!['new','used'].includes(car_type)||!['25','50','100','200'].includes(radius))return res.status(400).json({error:'Check the make, model and ZIP code.'});
+ const items=await market(req,null,null,AbortSignal.timeout(7500),{make,model,zip,car_type,radius,rows:'12'});
+ return items?res.json({items}):res.status(503).json({error:'Inventory unavailable. Try a listing link instead.'})
+ }
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
  const signal=AbortSignal.timeout(7500);
  safe(u);
