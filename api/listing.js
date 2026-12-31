@@ -112,12 +112,13 @@ function staff(html,source){
  try{JSON.parse(m[1],(k,v)=>{if(v?.['@type']==='Person')add(v.name,v.jobTitle,v.email);return v})}catch{}
  }
  const clean=html.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
- const headings=[...clean.matchAll(/<(h[2-6]|strong|div|span|p)\b([^>]{0,500})>([^<>]{2,100})<\/\1>/gi)].filter(m=>!/(sales|advisor|specialist|manager|service|parts|finance)/i.test(m[3])&&(/^h|strong/.test(m[1])||/name/i.test(m[2])));
+ const flat=clean.replace(/<(h[2-6]|strong)\b([^>]{0,500})>([\s\S]{1,250}?)<\/\1>/gi,(_,tag,attrs,content)=>'<'+tag+attrs+'>'+txt(content)+'</'+tag+'>');
+ const headings=[...flat.matchAll(/<(h[2-6]|strong|div|span|p)\b([^>]{0,500})>([^<>]{2,100})<\/\1>/gi)].filter(m=>!/(sales|advisor|specialist|manager|service|parts|finance)/i.test(m[3])&&(/^h|strong/.test(m[1])||/name/i.test(m[2])));
  for(let i=0;i<headings.length;i++){
- const h=headings[i],block=clean.slice(h.index+h[0].length,Math.min(headings[i+1]?.index??Infinity,h.index+3800));
+ const h=headings[i],block=flat.slice(h.index+h[0].length,Math.min(headings[i+1]?.index??Infinity,h.index+3800));
  const emails=new Set([...txt(block.replace(/mailto:/gi,' ')).matchAll(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi)].map(m=>m[0].toLowerCase()));
  for(const m of block.matchAll(/mailto:([\w.+-]+@[\w.-]+\.[a-z]{2,})/gi))emails.add(m[1].toLowerCase());
- if(emails.size>1||/<\/(article|li)>[\s\S]*?mailto:/i.test(block))continue;
+ if(emails.size>1||/<\/(article|li)>[\s\S]*?mailto:/i.test(block))emails.clear();
  const role=[...block.matchAll(/>([^<>]{3,76})</g)].map(m=>txt(m[1])).find(t=>/sales|advisor|specialist/i.test(t));
  add(h[3],role,[...emails][0]);
  }
@@ -129,9 +130,9 @@ async function directory(u,reader=read){
  const get=async url=>{try{return await reader(url,AbortSignal.any([signal,AbortSignal.timeout(3000)]))}catch{return ''}};
  const html=await get(root),links=new Set();
  for(const m of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']{1,240})["']/gi)){
- try{const p=new URL(m[1],root);if(p.origin===root.origin&&!p.username&&!p.password&&/\/(?:[a-z-]*staff[a-z-]*|(?:meet-)?(?:our-|the-)?team|sales-team)(?:\/index)?(?:\.html?|\.aspx)?\/?$/i.test(p.pathname))links.add(p.pathname)}catch{}
+ try{const p=new URL(m[1],root);if(p.origin===root.origin&&!p.username&&!p.password&&/\/(?:[a-z-]*staff[a-z-]*|(?:meet-)?(?:our-|the-)?team|sales-team|meet-us|our-people|staff-directory|our-staff-members)(?:\/index)?(?:\.html?|\.aspx)?\/?$/i.test(p.pathname))links.add(p.pathname)}catch{}
  }
- if(!links.size)links.add('/about-us/staff/');
+ if(!links.size){links.add('/about-us/staff/');links.add('/dealership/staff.htm')}
  const pages=await Promise.all([...links].slice(0,2).map(async path=>{const url=new URL(path,root);return staff(await get(url),url)}));
  const people=[...staff(html,root),...pages.flat()],unique=new Map();
  if(!people.length&&root.hostname.replace(/^www\./,'')==='landroverwillowgrove.com'&&Date.now()<Date.UTC(2027,1,1)){
