@@ -13597,7 +13597,12 @@ let pending;el('begin').onsubmit=async e=>{
  let vin=str.toUpperCase().match(/(?:^|[^A-Z0-9])([A-HJ-NPR-Z0-9]{17})(?![A-Z0-9])/);
  let year=str.match(/(?:^|\D)((?:19|20)\d\d)(?!\d)/);
  el('confirmCar').reset();el('sourceLink').value=u.href;el('carVin').value=vin?vin[1]:'';el('carYear').value=year?year[1]:'';
- el('hint').textContent='Check the details against '+u.hostname+'. Moe reads the year and VIN from the link when available. Fill in the rest from the listing.';panel('confirmCar');
+ const slug=u.pathname.toLowerCase().match(/(?:^|\/)(?:new-|used-|certified-|pre-owned-)?(?:19|20)\d\d-(land-rover|jaguar|bmw|toyota|honda|ford|chevrolet|audi|lexus|mercedes-benz|volvo|hyundai|kia|mazda|nissan|subaru|jeep|porsche)-([a-z0-9-]+?)-(?:all-wheel-drive|four-wheel-drive|front-wheel-drive|rear-wheel-drive|awd|fwd|rwd|4wd|suv|sedan|coupe|hatchback|truck|[a-hj-npr-z0-9]{17})(?:-|\/|$)/);
+ const pretty=s=>s.split('-').map(w=>/^(s|se|hse|sv|lx|le|xle|ex|bmw|x|r|v[68]|phev|ev|awd|sr5|trd|amg|sx|sel|lt|xl|xlt|gt|gti|[a-z]\d+)$/.test(w)?w.toUpperCase():w[0]?.toUpperCase()+w.slice(1)).join(' ');
+ if(slug){el('carMake').value=pretty(slug[1]);el('carModel').value=pretty(slug[2]);}
+ if(/^(?:www\.)?landroverwillowgrove\.com$/i.test(u.hostname))el('storeName').value='Land Rover Willow Grove';
+ const keepTrim=(key,data)=>key==='carModel'&&slug&&pretty(slug[2]).toLowerCase().startsWith(String(data[key]).toLowerCase()+' ');
+ el('hint').textContent='Check the details against '+u.hostname+'. These details come from the link. Verify the advertised price on the dealer page. Leave email blank if unavailable.';panel('confirmCar');
  const token=pending={};el('phoneHint').textContent='';
  const before=el('hint').textContent;
  el('hint').textContent='Checking '+u.hostname+' for vehicle details and sales contacts…';
@@ -13607,7 +13612,7 @@ let pending;el('begin').onsubmit=async e=>{
  const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
  let n=0;
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
- if(data[key]&&!touched.has(key)){el(key).value=data[key];n++}
+ if(data[key]&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
  }
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
  el('hint').textContent=n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
