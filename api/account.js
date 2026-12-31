@@ -147,7 +147,8 @@ module.exports=async(req,res)=>{
  if(action==='save'){
  const c=b.car||{};
  if(!/^https?:\/\//.test(c.url)||!/^([A-HJ-NPR-Z0-9]){17}$/.test(c.vin)||![c.name,c.dealer?.name,c.url,c.salesEmail||''].every(x=>typeof x==='string'&&x.length<2700&&!/[\r\n<>]/.test(x)))return fail(400,'Check listing details');
- await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin}) on conflict(owner,vin,recipient) do nothing`
+ const person=typeof c.salesPerson==='string'&&/^[\p{L}.'’ -]{3,70}$/u.test(c.salesPerson)?c.salesPerson:'';
+ await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin,plan) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin},${JSON.stringify({person})}::jsonb) on conflict(owner,vin,recipient) do update set plan=coalesce(moe_threads.plan,'{}'::jsonb)||excluded.plan where moe_threads.run_state='ready'`
  }
  if(['messages','send','start','stop'].includes(action)){
  const [t]=await sql`select * from moe_threads where owner=${owner} and id=${b.id}`;
@@ -166,7 +167,7 @@ module.exports=async(req,res)=>{
  const messages=await sql`select sender,body,created from moe_messages where thread=${t.id} order by created desc limit 50`;
  return res.json({signedIn:true,messages:messages.reverse(),enabled,state:t.run_state==='active'&&Date.now()-new Date(t.started).getTime()>604800000?'expired':t.run_state,count:t.sent_count,plan:t.plan})
  }
- const threads=await sql`select id,vehicle,dealer,recipient,vin,run_state as state from moe_threads where owner=${owner} order by created desc limit 100`;
+ const threads=await sql`select id,vehicle,dealer,recipient,vin,plan->>'person' as person,run_state as state from moe_threads where owner=${owner} order by created desc limit 100`;
  return res.json({signedIn:true,email:owner,threads,enabled})
  }catch{return fail(503,'Unable to complete this request. Please try again later.')}
 }
