@@ -3226,6 +3226,7 @@ html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#ap
 }
 html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmark,.brand *,.wordmark *,svg,svg *),html body :is(button,input,textarea,select,option):not(.brand){font-family:Inter,system-ui,sans-serif!important}
 #intake .brand .wordmark{font-family:NexaWord,Inter,sans-serif!important}
+@media(min-width:900px){#intake #confirmCar #priceStatus{grid-column:2}}
 </style>
 <main id="intake"><article>
 <header><button class="brand" id="fresh"><span class="bars" aria-hidden="true"><i></i><i></i></span><span class="wordmark">Moetiv</span></button><button id="mine">My Deals →</button></header>
@@ -3239,7 +3240,7 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 <label>Make<input required maxlength="45" id="carMake"></label>
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
-<label>Advertised price ($)<input required type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
+<label>Advertised price ($) · Optional<input placeholder="Ask dealer for price" type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
 <p id="phoneHint"></p><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
@@ -4110,7 +4111,7 @@ var state = {
 var search = { min:null, max:null, type:'', stockType:'', transmission:'', fuelType:'', minMpg:null, feats:['AWD','Heated Seats'], anything:'', zip:'19090', dist:null, extColors:[], exclColors:[], intColor:'', pickYear:null };
 
 function $(id){ return document.getElementById(id); }
-function money(n){ return '$' + n.toLocaleString('en-US'); }
+function money(n){ if(n==null)return 'Price pending'; return '$' + n.toLocaleString('en-US'); }
 /* A money figure the customer typed with Moe (e.g. "20000") rendered
    with proper comma grouping ("20,000"). Non-numeric entries pass
    through untouched — the card shows what they actually typed. */
@@ -12799,7 +12800,7 @@ function addPhotos(files){
 function packetSummary(){
   var c = packetCar(); if(!c) return '';
   var verb = packet.structure==='Lease' ? 'lease' : (packet.structure==='Cash' ? 'buy outright' : 'finance');
-  var s = 'Looking to ' + verb + ' a ' + c.name + (c.trim?' ('+c.trim+')':'') + ' listed at ' + money(c.price);
+  var s = 'Looking to ' + verb + ' a ' + c.name + (c.trim?' ('+c.trim+')':'') + (c.price==null?' — price to be confirmed by dealer':' listed at '+money(c.price));
   if(c.mileage!=null&&!c.fromLink) s += ', ' + c.mileage.toLocaleString('en-US') + ' mi';
   s += ' — ' + vinLabel(c) + ', at ' + c.dealer.name + '.';
   if(packet.monthly) s += ' Hoping for about $' + packet.monthly + '/mo' + (packet.down ? ' with $' + packet.down + ' down' : '') + (packet.term ? ' over ' + packet.term + ' months' : '') + ' — shared with the dealer as background, not a demand.';
@@ -13691,8 +13692,9 @@ let pending;el('begin').onsubmit=async e=>{
  const pretty=s=>s.split('-').map(w=>/^(s|se|hse|sv|lx|le|xle|ex|bmw|x|r|v[68]|phev|ev|awd|sr5|trd|amg|sx|sel|lt|xl|xlt|gt|gti|[a-z]\d+)$/.test(w)?w.toUpperCase():w[0]?.toUpperCase()+w.slice(1)).join(' ');
  if(slug){el('carMake').value=pretty(slug[1]);el('carModel').value=pretty(slug[2]);}
  if(/^(?:www\.)?landroverwillowgrove\.com$/i.test(u.hostname))el('storeName').value='Land Rover Willow Grove';
+ if(/^(?:www\.)?landrovermainline\.com$/i.test(u.hostname))el('storeName').value='Land Rover Main Line';
  const keepTrim=(key,data)=>key==='carModel'&&slug&&pretty(slug[2]).toLowerCase().startsWith(String(data[key]).toLowerCase()+' ');
- el('hint').textContent='Check the details against '+u.hostname+'. These details come from the link. Verify the advertised price on the dealer page. Leave email blank if unavailable.';panel('confirmCar');
+ el('hint').textContent='Check the vehicle details from '+u.hostname+'. You can continue without a price.';panel('confirmCar');
  const token=pending={};el('phoneHint').textContent='';
  const status=el('priceStatus');
  status.textContent='Checking dealer price…';
@@ -13711,14 +13713,14 @@ let pending;el('begin').onsubmit=async e=>{
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
  if(data[key]&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
  }
- if(!touched.has('carPrice'))status.textContent=data.carPrice?'Check this price against the listing.':'No verified selling price found. Paste the dealer’s selling price here.';
+ if(!touched.has('carPrice'))status.textContent=data.carPrice?'Check this price against the listing.':'Leave the price blank to request a dealer quote.';
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
  el('hint').textContent=n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
- }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Moe couldn’t read the dealer page. Paste the selling price here.'}}
+ }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Price unavailable. Leave blank to request a quote from the dealer.'}}
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:+value('carPrice'),url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
