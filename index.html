@@ -12868,15 +12868,40 @@ function renderStep(){
   else if(agentStep===2){
     box.innerHTML = '<div class="astep">' + wizHead(2,'How are you buying?') +
       '<div class="achips" id="stChips"><button type="button" class="achip" data-v="Lease" aria-pressed="' + (packet.structure==='Lease') + '">Lease</button><button type="button" class="achip" data-v="Finance" aria-pressed="' + (packet.structure==='Finance') + '">Finance</button><button type="button" class="achip" data-v="Cash" aria-pressed="' + (packet.structure==='Cash') + '">Cash</button></div>' +
-      '<div class="arow" style="margin-top:12px;"><div><label>Monthly ($)</label><input id="stMonthly" inputmode="numeric" placeholder="e.g. 800" value="' + esc(packet.monthly) + '"></div><div><label>Money down ($)</label><input id="stDown" inputmode="numeric" placeholder="e.g. 5000" value="' + esc(packet.down) + '"></div></div>' +
-      '<div class="arow" style="margin-top:2px;"><div><label>Term (months)</label><input id="stTerm" inputmode="numeric" placeholder="e.g. 36 / 60" value="' + esc(packet.term) + '"></div><div><label>Max out-the-door ($)</label><input id="stMaxOtd" inputmode="numeric" placeholder="Optional" value="' + esc(packet.maxOtd) + '"></div></div>' +
+      "<section id=\"estimate\" style=\"margin:14px 0;background:#eef7ff;padding:15px;border-radius:16px;color:#11304d\">\n<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px\"><label for=\"stDown\">Down payment ($)</label><input id=\"stDown\" style=\"width:108px;text-align:right;font-size:16px\" inputmode=\"numeric\" placeholder=\"Optional\"></div>\n<input type=\"range\" min=\"0\" max=\"20000\" step=\"100\" id=\"downSlide\" aria-label=\"Down payment in dollars\" style=\"width:100%;display:block;appearance:auto;-webkit-appearance:auto;height:42px;accent-color:#0879ed;background:transparent;border:none;padding:0;box-shadow:none;margin:0\">\n<div style=\"display:flex;justify-content:space-between;font-size:12px\"><span>$0</span><span id=\"downTop\"></span></div>\n<div style=\"margin-top:12px;font-size:13px\">Estimated monthly payment</div>\n<output id=\"estPay\" aria-live=\"polite\" style=\"font-size:28px;font-weight:750;color:#005cbf\"></output>\n<details><summary id=\"estTerms\" style=\"cursor:pointer;padding:8px 0;font-size:13px\"></summary>\n<label for=\"estPrice\">Selling price ($)</label><input id=\"estPrice\" inputmode=\"decimal\">\n<label id=\"rateText\" for=\"estRate\"></label><input id=\"estRate\" inputmode=\"decimal\">\n<div id=\"leaseOnly\"><label for=\"estMSRP\">MSRP ($)</label><input id=\"estMSRP\" inputmode=\"decimal\"><label for=\"estResidual\">Residual (%)</label><input id=\"estResidual\" inputmode=\"decimal\" value=\"60\"></div></details>\n<small id=\"estNotes\" style=\"display:block;font-size:12px;line-height:1.45;color:#415c73\"></small></section>\n<div class=\"arow\"><div><label for=\"stMonthly\">Monthly target ($)</label><input id=\"stMonthly\" inputmode=\"numeric\" placeholder=\"Optional\"></div><div><label for=\"stTerm\">Term (months)</label><input id=\"stTerm\" inputmode=\"numeric\"></div></div>\n<label for=\"stMaxOtd\">Max out-the-door ($)</label><input id=\"stMaxOtd\" inputmode=\"numeric\" placeholder=\"Optional\">" +
       wizNav('Next →', { back: wizBackFor(2) }) + '</div>';
     box.querySelectorAll('#stChips .achip').forEach(function(ch){ ch.addEventListener('click', function(){ box.querySelectorAll('#stChips .achip').forEach(function(x){x.setAttribute('aria-pressed','false');}); ch.setAttribute('aria-pressed','true'); }); });
+    const price=packetCar()?.price||'',slide=$('downSlide'),down=$('stDown'),term=$('stTerm');
+    down.value=packet.down||'';term.value=packet.term||'';$('stMonthly').value=packet.monthly||'';$('stMaxOtd').value=packet.maxOtd||'';
+    $('estPrice').value=$('estMSRP').value=price;
+    let previous='',slideLimit=0,rates={Lease:'0.00250',Finance:'6'},terms={Lease:'',Finance:''};
+    const dollars=v=>'$'+Math.round(v).toLocaleString('en-US');
     function refreshTerms(){
       const method=box.querySelector('#stChips [aria-pressed="true"]')?.dataset.v;
-      for(const id of ['stDown','stTerm','stMonthly'])$(id).parentElement.style.display=method==='Cash'?'none':'';
+      const show=method==='Lease'||method==='Finance',lease=method==='Lease';
+      $('estimate').style.display=show?'block':'none';
+      for(const id of ['stDown','stTerm','stMonthly'])$(id).parentElement.style.display=show?(id==='stDown'?'flex':''):'none';
       box.querySelector('[data-next]').disabled=!method;
+      if(!show)return;
+      if(previous!==method){
+        if(previous){rates[previous]=$('estRate').value;terms[previous]=term.value;term.value=terms[method]}
+        $('estRate').value=rates[method];previous=method;
+      }
+      term.placeholder=lease?'36':'60';
+      $('leaseOnly').style.display=lease?'block':'none';
+      $('rateText').textContent=lease?'Money factor':'APR (%)';
+      const num=id=>Number(String($(id).value).replace(/[$,]/g,'').trim()||NaN);
+      const cost=num('estPrice'),d=down.value.trim()?num('stDown'):0,n=term.value.trim()?num('stTerm'):lease?36:60,r=num('estRate'),msrp=num('estMSRP'),pct=num('estResidual'),rv=msrp*pct/100;
+      const max=slideLimit=Math.max(slideLimit,1000,Math.ceil((cost>0?cost*.3:20000)/1000)*1000,Number.isFinite(d)?Math.ceil(d/1000)*1000:0);
+      slide.max=max;slide.value=d>=0?d:0;slide.setAttribute('aria-valuetext',dollars(+slide.value));$('downTop').textContent=dollars(max);
+      const valid=cost>0&&d>=0&&d<=cost&&Number.isInteger(n)&&n>0&&n<=120&&r>=0&&r<=(lease?0.05:100)&&(!lease||msrp>0&&pct>=0&&pct<=100&&rv<=cost-d);
+      const amount=valid?(lease?((cost-d-rv)/n+(cost-d+rv)*r):pmtFor(cost-d,r,n)):0;
+      $('estPay').textContent=valid?dollars(amount)+' / mo':!price&&!cost?'Enter a price':'Check inputs';
+      $('estTerms').textContent=(valid?n+' mo · '+(lease?r+' factor · '+pct+'% residual':r+'% APR'):'Edit assumptions')+' ▾';
+      $('estNotes').textContent=(valid?'Illustration using '+dollars(cost)+' and '+dollars(d)+' down. ':'')+(lease?'Confirm MSRP, mileage, money factor and residual with the dealer. ':'')+'Excludes tax, fees, trade and incentives. Only your entered terms go to Moe.';
     }
+    slide.addEventListener('input',()=>{down.value=slide.value;refreshTerms()});
+    for(const id of ['stDown','stTerm','estPrice','estRate','estMSRP','estResidual'])$(id).addEventListener('input',refreshTerms);
     $('stChips').addEventListener('click',refreshTerms);refreshTerms();
     const money=id=>$(id).value.trim().replace(/^\$/,'').replace(/,/g,'');
     box.querySelector('[data-next]').addEventListener('click',e=>{
