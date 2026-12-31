@@ -77,7 +77,12 @@ async function market(req,url,vin,signal,search){
  endpoint.search=new URLSearchParams({api_key:key,...(search||{vin,nodedup:'true',rows:'10'})});
  const response=await fetch(endpoint,{signal,redirect:'error',headers:{accept:'application/json'}});
  if(!response.ok){console.warn('Inventory status',response.status);return null}
- const rows=(await response.json()).listings||[];
+ const payload=await response.json();
+ if(search?.facets){
+ const name=search.facets.split('|')[0];
+ return (payload.facets?.[name]||[]).filter(x=>x.count>0&&x.item).map(x=>String(x.item)).filter(validOption).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ }
+ const rows=payload.listings||[];
  if(!search)return matchMarket(rows,vin,url);
  return rows.flatMap(x=>{
  try{
@@ -85,19 +90,33 @@ async function market(req,url,vin,signal,search){
  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(x.vin)||u.href.includes(key))return [];
  const item=matchMarket([x],x.vin,u);
  if(!item||!item.storeName||!item.carModel)return [];
- return [{...item,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
+ const photo=x.media?.photo_links?.find(v=>typeof v==='string'&&v.startsWith('https://')&&!v.includes(key)&&!v.includes('api_key='));
+ return [{...item,photo,distance:Number.isFinite(x.dist)?Math.round(x.dist):null,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
  }catch{return []}
  })
  }catch{console.warn('Inventory lookup unavailable');return null}
 }
+function validOption(x){return typeof x==='string'&&x.length<=95&&!/[<>,|\x00-\x1f]/.test(x)}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin)&&!(preview&&req.headers.origin==='https://'+req.headers.host))return res.status(403).json({});
  try{
  if(req.body.search){
- const {make,model,zip,car_type,radius}=req.body.search;
- if(![make,model].every(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9 .-]{0,44}$/i.test(x))||!/^\d{5}$/.test(zip)||!['new','used'].includes(car_type)||!['25','50','100','200'].includes(radius))return res.status(400).json({error:'Check the make, model and ZIP code.'});
- const items=await market(req,null,null,AbortSignal.timeout(7500),{make,model,zip,car_type,radius,rows:'12'});
+ const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
+ const invalid=()=>res.status(400).json({error:'Check your search filters.'});
+ if(![make,model,trim].every(validOption)||!['new','used'].includes(car_type)||year&&!/^(19|20)\d\d$/.test(year)||model&&!make||trim&&!model)return invalid();
+ const params={car_type};
+ for(const [k,v] of Object.entries({year,make,model,trim}))if(v)params[k]=v;
+ if(facet){
+ if(!['make','model','trim'].includes(facet)||facet==='model'&&!make||facet==='trim'&&!model)return invalid();
+ params.facets=facet+'|0|100|1';params.rows='0';
+ }else{
+ if(!/^\d{5}$/.test(zip)||!['25','50','100','200'].includes(radius)||!Number.isInteger(page)||page<0||page>7||price&&!/^\d{4,6}$/.test(price)||!['','price','dist','miles'].includes(sort))return invalid();
+ Object.assign(params,{zip,radius,rows:'12',start:String(page*12)});
+ if(price)params.price_range='0-'+price;
+ if(sort)Object.assign(params,{sort_by:sort,sort_order:'asc'});
+ }
+ const items=await market(req,null,null,AbortSignal.timeout(7500),params);
  return items?res.json({items}):res.status(503).json({error:'Inventory unavailable. Try a listing link instead.'})
  }
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
