@@ -1,24 +1,4 @@
-const https=require('node:https'),dns=require('node:dns').promises;
-function safe(url){
- if(url.protocol!=='https:'||url.port||url.username||url.password||!/^([a-z0-9-]+\.)+[a-z]{2,63}$/.test(url.hostname))throw Error('address');
-}
-async function read(url, signal, hops=2){
- safe(url);
- const ips=await dns.resolve4(url.hostname);
- const ip=ips.find(x=>!/^(?:0|10|127|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[789]\d|1[01]\d|12[0-7])|192\.(?:0|168|88)|198\.(?:1[89]|51)|203\.0|22[4-9]|23\d|24\d|25[0-5])\./.test(x));
- if(!ip||signal.aborted)throw Error('address');
- return new Promise((resolve,reject)=>{
- const fail=()=>reject(Error('unavailable'));
- https.get(url,{agent:false,signal,family:4,lookup:(h,o,cb)=>cb(null,ip,4),headers:{accept:'text/html','user-agent':'MoetivListingReader/1.0 (+https://moetiv.com)'}},r=>{
- console.info('listing HTTP',r.statusCode);r.on('error',fail);
- if([301,302,303,307,308].includes(r.statusCode)&&hops&&r.headers.location){
- r.destroy();try{let next=new URL(r.headers.location,url);if(next.hostname.replace(/^www\./,'')!==url.hostname.replace(/^www\./,''))return fail();resolve(read(next,signal,hops-1))}catch{fail()}return}
- if(r.statusCode!==200||!/^text\/html/i.test(r.headers['content-type']||'')){r.destroy();return fail()}
- let size=0,parts=[];r.on('data',b=>{size+=b.length;if(size>4000000){r.destroy();fail()}else parts.push(b)});
- r.on('end',()=>resolve(Buffer.concat(parts).toString('utf8')));
- }).on('error',fail)
- })
-}
+const {read,safe,findForm}=require('../lib/moe-inquiry');
 function listedPrice(html,vin){
  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin||''))return '';
  const text=html.replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ').replace(/<[^>]{1,4096}>/g,' ').replace(/&(?:nbsp|#160|#xa0);/gi,' ').replace(/&(?:dollar|#36|#x24);/gi,String.fromCharCode(36)).replace(/\s+/g,' ');
@@ -150,7 +130,9 @@ module.exports=async(req,res)=>{
  if(req.body.directory===true){
  const u=new URL(req.body.url);safe(u);
  if(u.href.length>2600)throw Error();
- return res.json({people:await directory(u)})
+ const vin=String(req.body.vin||'').toUpperCase();
+ const [people,webForm]=await Promise.all([directory(u),req.body.inspect&&/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)?read(u,AbortSignal.timeout(4500),0).then(html=>!!findForm(html,u,vin)).catch(()=>false):false]);
+ return res.json({people,webForm})
  }
  if(req.body.search){
  const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
@@ -186,6 +168,7 @@ module.exports=async(req,res)=>{
  for(const [k,v] of Object.entries(result))if(v&&!data[k]){data[k]=v;if(k==='carPrice')data.priceSource='MarketCheck'}
  data.inventoryMatch=true;
  }
+ data.webForm=!!findForm(html,u,String(req.body.vin||'').toUpperCase());
  if(!html&&!result)return res.status(422).json({reason:'unavailable'});
  if(!data.salesAddress||!data.salesPhone){
  const link=Array.from(html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']{1,240})["']/gi),m=>m[1]).find(x=>/\/contact(?:-?us)?(?:\.html?|\.aspx)?\/?$/i.test(x));
