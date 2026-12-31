@@ -2297,7 +2297,7 @@
     html.desk-mode #view-saved .savecard .sm{font-size:14px;}
     html.desk-mode #view-saved .savecard .askbtn{margin-top:auto;}
     html.desk-mode #view-saved .savecard .sbtns{margin:14px 0;}
-    html.desk-mode #view-saved #savedBody::before{content:"Saved vehicles";grid-column:1/-1;font-size:32px;font-weight:800;letter-spacing:-.8px;}
+    html.desk-mode #view-saved #savedBody::before{content:none;grid-column:1/-1;font-size:32px;font-weight:800;letter-spacing:-.8px;}
     html.desk-mode #view-more .wbody{max-width:1350px;padding:0;background:transparent;}
     html.desk-mode #view-more .garage-head{padding:24px 30px;background:#fff;border:1px solid #d9e5ef;border-radius:22px;margin-bottom:24px;gap:18px;min-height:150px;}
     html.desk-mode #view-more .gh-text h2{font-size:36px;letter-spacing:-.8px;}
@@ -3132,7 +3132,7 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
 html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#app>.view:not(#view-agent):not(#view-privacy):not(#view-terms),#app>nav,.tabbar,#app:not(.working){display:none!important}
 #app.working{position:fixed!important;inset:0!important;margin:auto!important;width:100%!important;max-width:740px!important;height:100dvh!important;padding:0!important;z-index:90;background:white}
 #app.working .view.active{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;padding-top:env(safe-area-inset-top)!important}
-#intake{position:fixed;inset:0;background:linear-gradient(white,#eef7ff);overflow:auto;color:#101b24;font:500 15px Inter,sans-serif;text-align:center;z-index:80}
+#intake{isolation:isolate;position:fixed;inset:0;background:linear-gradient(white,#eef7ff);overflow:auto;color:#101b24;font:500 15px Inter,sans-serif;text-align:center;z-index:80}
 #intake[hidden],#intake [hidden]{display:none!important}
 #intake article{margin:auto;max-width:650px;padding:20px 19px 50px}
 #intake header{display:flex;align-items:center;justify-content:space-between;margin:8px 0 30px}
@@ -11792,7 +11792,7 @@ function botSay(html){ var d=document.createElement('div'); d.className='bubble 
 function meSay(text){ if(!text) return; var d=document.createElement('div'); d.className='bubble me'; d.textContent=text; $('chatLog').appendChild(d); }
 function carBubble(car){
   var d=document.createElement('div'); d.className='bubble car';
-  d.innerHTML = '<div class="sn">' + esc(car.name) + ' — ' + esc(car.trim) + '</div><div class="sm">' + money(car.price) + ' · ' + (car.mileage==null?'Mileage — see listing':car.mileage.toLocaleString('en-US')+' mi') + '<br>' + esc(car.dealer.name) + (car.dealer.city?', '+esc(car.dealer.city):'') + '<br>' + esc(vinLabel(car)) + '</div>';
+  d.innerHTML = '<div class="sn">' + esc(car.name) + (car.trim ? ' — ' + esc(car.trim) : '') + '</div><div class="sm">' + money(car.price) + ' · ' + (car.mileage==null?'Mileage — see listing':car.mileage.toLocaleString('en-US')+' mi') + '<br>' + esc(car.dealer.name) + (car.dealer.city?', '+esc(car.dealer.city):'') + '<br>' + esc(vinLabel(car)) + '</div>';
   $('chatLog').appendChild(d);
 }
 function scrollChat(){ var v=$('view-agent'); v.scrollTop = v.scrollHeight; window.scrollTo(0, document.body.scrollHeight); }
@@ -12599,7 +12599,7 @@ function renderStep(){
   else if(agentStep===1){
     box.innerHTML = '<div class="astep">' + wizHead(1,'About you') +
       '<label>Your real name *</label><input id="byName" autocomplete="name" placeholder="First and last name" value="' + esc(packet.contact.name) + '">' +
-      '<p style="font-size:13px;line-height:1.55;margin:9px 0 2px;opacity:.88;">Dealers only work leads with a real name on them &mdash; a fake name kills your deal before it starts. Your name goes only to the one dealer you pick, and only when you tap send &mdash; browsing, swiping and saving stay anonymous.</p>' +
+      '<p style="font-size:13px;line-height:1.55;margin:9px 0 2px;opacity:.88;">Use your full name for the dealer request. You can review it before sending.</p>' +
       '<label>Email *</label><input id="byEmail" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(packet.contact.email) + '">' +
       '<label>Phone (optional)</label><input id="byPhone" type="tel" autocomplete="tel" placeholder="Optional" value="' + esc(packet.contact.phone) + '">' +
       '<div class="formerr" id="byErr" style="display:none;"></div>' +
