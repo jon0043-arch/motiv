@@ -3164,7 +3164,7 @@ html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#ap
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
 <label>Advertised price ($)<input required type="number" min="1" max="99999999" step=".01" id="carPrice"></label>
-<label>Sales email if available<input type="email" id="salesAddress"></label>
+<p id="phoneHint"></p><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer.<br>Drafts are stored in this browser.</small>
 <button id="legalP">Privacy</button><button id="legalT">Terms</button>
@@ -13586,7 +13586,7 @@ el('fresh').onclick=()=>{el('begin').reset();panel('begin')};
 el('mine').onclick=list;el('editLink').onclick=()=>panel('begin');
 el('legalP').onclick=()=>go('privacy');el('legalT').onclick=()=>go('terms');
 el('listing').oninput=()=>el('listing').setCustomValidity('');
-el('begin').onsubmit=e=>{
+let pending;el('begin').onsubmit=async e=>{
  e.preventDefault();let u=new URL(value('listing'));
  if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')||u.username||u.password||u.pathname==='/'&&!u.search){el('listing').setCustomValidity('Use the full link to a specific vehicle.');el('listing').reportValidity();return}
  u.hash='';let str=u.pathname+' '+u.search;
@@ -13594,11 +13594,25 @@ el('begin').onsubmit=e=>{
  let vin=str.toUpperCase().match(/(?:^|[^A-Z0-9])([A-HJ-NPR-Z0-9]{17})(?![A-Z0-9])/);
  let year=str.match(/(?:^|\D)((?:19|20)\d\d)(?!\d)/);
  el('confirmCar').reset();el('sourceLink').value=u.href;el('carVin').value=vin?vin[1]:'';el('carYear').value=year?year[1]:'';
- el('hint').textContent='Check the details against '+u.hostname+'. Moe reads the year and VIN from the link when available. Fill in the rest from the listing.';panel('confirmCar')
+ el('hint').textContent='Check the details against '+u.hostname+'. Moe reads the year and VIN from the link when available. Fill in the rest from the listing.';panel('confirmCar');
+ const token=pending={};el('phoneHint').textContent='';
+ const before=el('hint').textContent;
+ el('hint').textContent='Checking '+u.hostname+' for vehicle details and sales contacts…';
+ const touched=new Set();el('confirmCar').oninput=ev=>touched.add(ev.target.id);
+ try{
+ const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href,vin:el('carVin').value}),signal:AbortSignal.timeout(9500)});
+ const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
+ let n=0;
+ for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
+ if(data[key]&&!touched.has(key)){el(key).value=data[key];n++}
+ }
+ if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
+ el('hint').textContent=n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
+ }catch{if(token===pending)el('hint').textContent=before}
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:+value('carPrice'),url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:''},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:+value('carPrice'),url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
