@@ -19,6 +19,19 @@ async function read(url, signal, hops=2){
  }).on('error',fail)
  })
 }
+function listedPrice(html,vin){
+ if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin||''))return '';
+ const text=html.replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ').replace(/<[^>]{1,4096}>/g,' ').replace(/&(?:nbsp|#160|#xa0);/gi,' ').replace(/&(?:dollar|#36|#x24);/gi,String.fromCharCode(36)).replace(/\s+/g,' ');
+ const ids=[...text.matchAll(/\bVIN\s*[:#]?\s*([A-HJ-NPR-Z0-9]{17})\b/gi)];
+ if(!ids.length||ids.some(m=>m[1].toUpperCase()!==vin))return '';
+ const prices=new Set();
+ for(const m of text.matchAll(/\b(?:retailer selling|dealer selling|advertised|internet|sale|our) price\s*[:*]?\s*\$\s*([0-9][0-9,]{2,9}(?:\.\d{2})?)(?![\d,.])/gi)){
+ if(/^\s*(?:\/|per\b|a month|monthly|mo\b)/i.test(text.slice(m.index+m[0].length)))continue;
+ if(!ids.some(id=>Math.abs(id.index-m.index)<2200))continue;
+ const p=m[1].replace(/,/g,'');if(Number(p)>=1000&&Number(p)<100000000)prices.add(p);
+ }
+ return prices.size===1?[...prices][0]:'';
+}
 function parse(html,vin){
  const rows=[];
  function visit(x,d=0){if(!x||typeof x!=='object'||d>10||rows.length>2500)return;if(!Array.isArray(x))rows.push(x);for(const v of Object.values(x))visit(v,d+1)}
@@ -31,7 +44,7 @@ function parse(html,vin){
  const dealer=offer.seller||car.seller||rows.find(x=>/AutoDealer/i.test(x['@type']))||{};
  const price=clean(offer.price).replace(/[$,]/g,'');
  const emails=[clean(dealer.email).replace(/^mailto:/i,''),...Array.from(html.matchAll(/href\s*=\s*["']mailto:([^?"'\s]+)/gi),m=>m[1]).filter(e=>/^(sales|internet|internetsales|info|newcars|usedcars)@/i.test(e))];
- return {carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:(!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:'',storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
+ return {carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:listedPrice(html,vin||id(car))||((!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:''),storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
