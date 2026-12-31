@@ -13101,7 +13101,7 @@ function sendOutreach(){
       deal.dealerEmail = d.dealerEmail || d.to || d.sentTo || null;
       deal.photosConfirmed = (typeof d.photosAttached === 'number') ? d.photosAttached : (typeof d.photosSent === 'number' ? d.photosSent : null);
       deal.error = null;
-      botSay('Sent' + (deal.dealerEmail ? ' to <b>' + esc(deal.dealerEmail) + '</b>' : '') + '. The dealer replies to you — paste it here and I&rsquo;ll break it down.');
+      botSay('Sent' + (deal.dealerEmail ? ' to <b>' + esc(deal.dealerEmail) + '</b>' : '') + '. Open My Deals to see the conversation.');
     } else if(kind === 'no_email'){
       deal.status = 'needs_email'; deal.dealerPhone = d.dealerPhone || d.phone || (c.dealer.phone || ''); deal.error = null;
       botSay('No email found for ' + esc(c.dealer.name) + ' — I won&rsquo;t guess one. Their number and a call script are below.');
@@ -13234,7 +13234,7 @@ function nextStepsList(pk){
   }
   if(s === 'awaiting' || s === 'followup_sent'){
     steps.push('Watch ' + (b.email || 'your inbox') + ' for the dealer’s reply — it comes to you, not to Moetiv.');
-    steps.push('When it lands, paste it into the reply box below and Moetiv will break down the numbers and grade the price against CarGurus.');
+    steps.push('Moe monitors incoming replies in My Deals.');
     if(followupDue(pk)) steps.push('No reply after 2 business days — your follow-up draft is ready below. Review it and tap send; Moetiv never auto-sends.');
   }
   if(s === 'replied'){
@@ -13255,101 +13255,13 @@ function dealStageIndex(p){
   return 0;
 }
 function renderDealScreen(){
-  agentStep = 5;
-  var c = packetCar(), deal = packet.deal;
-  if(!c || !deal){ renderPacketReview(); return; }
-  var stages = ['Drafted', 'Sent', 'Awaiting reply', 'Reply received'];
-  var idx = dealStageIndex();
-  var h = '<div class="packet"><h4>✦ Your deal — ' + esc(c.name) + '</h4>';
-  h += '<div class="sm" style="font-size:12.5px;color:var(--muted);">' + esc(c.trim) + ' · ' + money(c.price) + ' · ' + esc(c.dealer.name) + (c.dealer.city ? ', ' + esc(c.dealer.city) : '') + '</div>';
-  h += '<div class="stepper">' + stages.map(function(st, i){ return '<span class="stp' + (i < idx ? ' done' : i === idx ? ' now' : '') + '">' + st + '</span>'; }).join('') + '</div>';
-
-  if(deal.status === 'draft'){
-    h += '<p class="statusline"><b>Drafted — not sent.</b> Review the packet and tap Send when you&rsquo;re ready.</p>';
-  }
-  if(deal.status === 'sending') h += '<p class="statusline"><b>Sending…</b> Moetiv is contacting the server.</p>';
-  if(deal.status === 'send_failed'){
-    h += '<p class="statusline"><b>Send failed.</b> ' + esc(deal.error || '') + '</p><p class="statusline">Nothing was delivered — your packet is below, ready to copy or email yourself.</p>';
-  }
-  if(deal.status === 'awaiting' || deal.status === 'followup_sent'){
-    h += '<p class="statusline"><b>Sent ' + fmtDT(deal.sentAt) + '</b>' + (deal.dealerEmail ? ' to <b>' + esc(deal.dealerEmail) + '</b> at ' + esc(c.dealer.name) : ' via the Moetiv server') + '. Status: <b>awaiting reply</b> — the dealer answers to ' + esc(packet.contact.email) + '.</p>';
-    if(deal.followupSentAt) h += '<p class="statusline">Follow-up sent ' + fmtDT(deal.followupSentAt) + ' (you approved it — Moetiv never auto-sends).</p>';
-    if(packet.trade && packet.trade.photos.length){
-      h += '<p class="statusline">' + (deal.photosConfirmed != null ? (deal.photosConfirmed > 0 ? 'Trade-in photos: server confirmed ' + deal.photosConfirmed + ' photo(s) went with the email.' : 'Trade-in photos: the server did not confirm photo delivery.') : 'Trade-in photos: included in the packet sent to the server; delivery not separately confirmed.') + '</p>';
-    }
-  }
-  if(deal.status === 'replied') h += '<p class="statusline"><b>Reply received</b> ' + fmtDT(deal.reply.at) + ' — breakdown below.</p>';
-  if(deal.status === 'needs_email'){
-    h += '<p class="statusline"><b>Needs dealer email — call instead.</b> The server found no email for ' + esc(c.dealer.name) + ', and Moetiv won&rsquo;t guess one.</p>';
-    h += '<div class="summarybox"><b>Call ' + esc(c.dealer.name) + '</b><br>' + (deal.dealerPhone || c.dealer.phone ? '<a href="tel:' + esc((deal.dealerPhone || c.dealer.phone).replace(/[^+0-9]/g, '')) + '" style="color:var(--purple);font-weight:800;font-size:16px;">' + esc(deal.dealerPhone || c.dealer.phone) + '</a>' : 'Use the phone number on their listing.') + '<br><br><b>What to say:</b><br>' + esc(callScript()) + '</div>';
-    h += '<div class="abtns"><button class="btn-ghost" id="dsCopyScript" type="button" style="flex:1;">Copy call script</button></div>';
-  }
-  if(deal.status === 'needs_form'){
-    h += '<p class="statusline"><b>This dealer takes inquiries by web form — open their contact form</b> and paste your packet in. Moetiv never guesses an email address.</p>';
-    if(deal.formUrl) h += '<a class="btn-grad" href="' + esc(safeUrl(deal.formUrl)) + '" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px;">Open ' + esc(c.dealer.name) + ' contact form ↗</a>';
-    h += '<div class="emailbox">' + esc(packetText()) + '</div>';
-    h += '<div class="abtns"><button class="btn-ghost" id="dsCopyPacket" type="button" style="flex:1;">Copy packet text</button></div>';
-  }
-
-  var steps = nextStepsList();
-  if(steps.length) h += '<div class="nextstep"><h5>Your next step</h5><ol>' + steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
-
-  if(deal.emailDraft){
-    h += '<div class="secttl" style="margin:16px 0 6px;font-size:15px;">The email Moetiv drafted</div>';
-    h += '<div class="emailbox"><b>Subject:</b> ' + esc(deal.emailDraft.subject) + '\n\n' + esc(deal.emailDraft.body) + '</div>';
-    h += '<div class="abtns"><button class="btn-ghost" id="dsCopyEmail" type="button" style="flex:1;">Copy email</button><button class="btn-ghost" id="dsMailSelf" type="button" style="flex:1;">Email it myself</button></div>';
-  }
-
-  if(deal.status === 'awaiting' || deal.status === 'followup_sent'){
-    h += '<div class="secttl" style="margin:16px 0 6px;font-size:15px;">Follow-up</div>';
-    if(followupDue()){
-      var fu = deal.followup || buildFollowupEmail(); deal.followup = fu;
-      h += '<p class="statusline">2 business days, no reply. <b>Review and tap send — never auto-sent.</b></p>';
-      h += '<div class="emailbox"><b>Subject:</b> ' + esc(fu.subject) + '\n\n' + esc(fu.body) + '</div>';
-      if(deal.followupError) h += '<div class="formerr">' + esc(deal.followupError) + '</div>';
-      h += '<div class="abtns"><button class="btn-grad" id="dsSendFollowup" type="button" style="flex:1;">Send follow-up</button><button class="btn-ghost" id="dsCopyFollowup" type="button" style="flex:1;">Copy it instead</button></div>';
-    } else if(deal.followupSentAt){
-      h += '<p class="statusline">Follow-up sent ' + fmtDT(deal.followupSentAt) + '.</p>';
-    } else {
-      var dd = followupDueDate();
-      h += '<p class="statusline">No reply by <b>' + (dd ? fmtD(dd.toISOString()) : '2 business days') + '</b>? A follow-up draft appears here for your OK — never auto-sent.</p>';
-    }
-  }
-
-  h += '<div class="secttl" style="margin:16px 0 6px;font-size:15px;">Dealer reply</div>';
-  if(deal.reply){
-    h += replyAnalysisHTML();
-    h += '<p class="srcnote" style="margin-top:10px;">Got a newer reply? Paste it below to re-check the numbers.</p>';
-  } else {
-    h += '<p class="statusline">Paste the dealer&rsquo;s reply here — Moetiv pulls out the numbers and grades the price.</p>';
-  }
-  h += '<textarea class="replyta" id="dsReplyText" placeholder="Paste the dealer&rsquo;s reply email here…"></textarea>';
-  h += '<button class="btn-grad" id="dsAnalyze" type="button" style="width:100%;margin-top:10px;">Break down this reply</button>';
-
-  h += '<div class="abtns" style="margin-top:14px;"><button class="btn-ghost" id="dsEdit" type="button" style="flex:1;">Edit packet</button><button class="btn-ghost" id="dsSaved" type="button" style="flex:1;">Back to Saved</button></div>';
-  h += '</div>';
-  $('stepBox').innerHTML = h;
-
-  var ce = $('dsCopyEmail'); if(ce) ce.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(deal.emailDraft.subject + '\n\n' + deal.emailDraft.body); toast('Dealer email copied'); });
-  var ms = $('dsMailSelf'); if(ms) ms.addEventListener('click', function(){ var a = document.createElement('a'); a.href = 'mailto:?subject=' + encodeURIComponent(deal.emailDraft.subject) + '&body=' + encodeURIComponent(deal.emailDraft.body); document.body.appendChild(a); a.click(); a.remove(); });
-  var cs = $('dsCopyScript'); if(cs) cs.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(callScript()); toast('Call script copied'); });
-  var cp = $('dsCopyPacket'); if(cp) cp.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(packetText()); toast('Packet text copied'); });
-  var sf = $('dsSendFollowup'); if(sf) sf.addEventListener('click', function(){ sf.disabled = true; sf.textContent = 'Sending…'; sendFollowup(); });
-  var cf = $('dsCopyFollowup'); if(cf) cf.addEventListener('click', function(){ var f2 = deal.followup || buildFollowupEmail(); if(navigator.clipboard) navigator.clipboard.writeText(f2.subject + '\n\n' + f2.body); toast('Follow-up copied — send it yourself'); });
-  $('dsAnalyze').addEventListener('click', function(){
-    var t = $('dsReplyText').value.trim();
-    if(!t){ toast('Paste the dealer’s reply first'); return; }
-    deal.reply = { text: t, at: new Date().toISOString(), parsed: parseReply(t) };
-    deal.status = 'replied'; persistPacket(); renderDealScreen();
-    botSay('Got it — the breakdown is below.');
-    toast('Reply analyzed');
-  });
-  $('dsEdit').addEventListener('click', function(){ renderPacketReview(); });
-  $('dsSaved').addEventListener('click', function(){ persistPacket(); go('saved'); });
-  scrollChat();
+ const car=packetCar();
+ $('chatLog').replaceChildren();
+ $('stepBox').innerHTML='<div class="packet"><h4>Move this deal to Moe</h4><p>Earlier emails went to your personal inbox. Start a new conversation so Moe can handle replies directly. No message will be sent until you authorize it.</p><button class="btn-grad" id="moveDeal">Review buying terms →</button><button class="btn-ghost" id="seeInbox">My Deals</button></div>';
+ $('seeInbox').onclick=()=>window.openInbox();
+ $('moveDeal').onclick=()=>{if(!car)return window.openInbox();agentLocked=true;agentReturn=false;askSteps=askNeededSteps();agentStep=askSteps[0];carBubble(car);renderStep()};
 }
 
-/* ---- Review screen: full packet + consent + send ---- */
 function renderPacketReview(){
   agentStep = 4;
   var c = packetCar();
@@ -13371,12 +13283,8 @@ function renderPacketReview(){
     '<div class="summarybox"><b>Agent summary</b><br>' + esc(packetSummary()) + '</div>' +
     '<div class="consentbox"><label class="consent"><input type="checkbox" id="consentChk"><span>' + CONSENT_TEXT + '</span></label>' +
     '<p class="agree-line">By sending, you agree to the <a data-legal="terms">Terms</a> and <a data-legal="privacy">Privacy Policy</a>.</p>' +
-    '<button class="btn-grad" id="sendBtn" type="button" disabled style="width:100%;margin-top:12px;">✉ Send to dealer via Moetiv</button>' +
-    '<p class="srcnote" id="outreachChannelNote" style="margin-top:9px;">Moetiv emails the dealer; they reply to ' + esc(packet.contact.email || 'your email') + '.</p></div>' +
-    '<button class="btn-ghost" id="prepareBtn" type="button" style="width:100%;margin-top:13px;">Send it yourself instead</button>' +
-    '<div id="sendOpts" style="display:none;margin-top:11px;"><div class="arow"><button class="btn-ghost" id="shareBtn" type="button">Share…</button><button class="btn-ghost" id="dlBtn" type="button">Download packet</button></div>' +
-    '<div class="arow" style="margin-top:9px;"><button class="btn-ghost" id="mailBtn" type="button">Email draft</button><button class="btn-ghost" id="copyBtn" type="button">Copy summary</button></div>' +
-    '<p class="srcnote" style="margin-top:10px;">Email drafts can&rsquo;t attach photos — use <b>Share…</b> or <b>Download</b> to include them.</p></div>' +
+    '<button class="btn-grad" id="sendBtn" type="button" disabled style="width:100%;margin-top:12px;">Set up automatic negotiation →</button>' +
+    '<p class="srcnote" id="outreachChannelNote">Moe receives dealer replies in My Deals. Confirm the dealer and approve the conversation before any email goes out.</p></div>' +
     '<div class="abtns"><button class="btn-ghost" id="pktBack" type="button" style="flex:1;">&#8592; Back</button></div>' +
     '</div>';
   $('stepBox').querySelectorAll('[data-edit]').forEach(function(b){ b.addEventListener('click', function(){ agentStep = +b.getAttribute('data-edit'); agentReturn = true; renderStep(); }); });
@@ -13393,22 +13301,12 @@ function renderPacketReview(){
   });
   var chk = $('consentChk'), sb = $('sendBtn');
   chk.addEventListener('change', function(){ sb.disabled = !chk.checked; });
-  sb.addEventListener('click', function(){ if(!chk.checked) return; persistPacket(); sendOutreach(); });
-  $('prepareBtn').addEventListener('click', function(){ $('sendOpts').style.display='block'; toast('Packet ready — pick how to send it'); });
-  $('copyBtn').addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(packetText()); toast('Packet text copied'); });
-  $('mailBtn').addEventListener('click', function(){ var c2=packetCar(); var a=document.createElement('a'); a.href = 'mailto:?subject=' + encodeURIComponent('Moetiv deal packet — ' + (c2?c2.name:'')) + '&body=' + encodeURIComponent(packetText()); document.body.appendChild(a); a.click(); a.remove(); });
-  $('dlBtn').addEventListener('click', function(){ downloadPacket(); });
-  $('shareBtn').addEventListener('click', function(){ sharePacket(); });
-  if(c?.fromLink){
-    $('prepareBtn').hidden=true;$('prepareBtn').style.display='none';
-    sb.textContent='Set up automatic negotiation →';
-    $('outreachChannelNote').textContent='Confirm the dealer address and start Moe in My Deals. No messages are sent until you approve.';
-    sb.addEventListener('click',e=>{
-      e.stopImmediatePropagation();if(!chk.checked)return;
-      persistPacket();
-      window.openInbox({...c,terms:{method:packet.structure,down:packet.down,monthly:packet.monthly,term:packet.term,trade:!!packet.trade}});
-    },true);
-  }else probeOutreachChannel();
+  sb.onclick=()=>{
+    if(!chk.checked)return;
+    if(!packet.structure){agentStep=2;agentReturn=true;renderStep();return}
+    persistPacket();
+    window.openInbox({...c,terms:{method:packet.structure,down:packet.down||'',monthly:packet.monthly||'',term:packet.term||'',trade:!!packet.trade}});
+  };
   scrollChat();
 }
 function downloadPacket(){
@@ -13769,8 +13667,10 @@ async function inbox(car){
  add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
  }
  const zip=add('input');zip.placeholder='Registration ZIP code';zip.inputMode='numeric';zip.maxLength=5;zip.hidden=!plan;zip.setAttribute('aria-label','Registration ZIP code');
+ const existing=d.threads.find(t=>t.vin===car.vin&&t.state&&t.state!=='ready'&&t.recipient===(car.salesEmail||'').toLowerCase());
+ if(existing)return thread(existing);
  const auto=!!(plan&&d.enabled);
- if(auto)add('p','Moe will request a quote and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
+ if(auto)add('p','Moe will receive replies, use AI to evaluate pricing messages and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
  button(auto?'Authorize and start Moe':'Save listing',async()=>{
  if(auto&&(!recipient.reportValidity()||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
  const address=recipient.value.trim().toLowerCase();
@@ -13790,12 +13690,21 @@ async function inbox(car){
 async function thread(t){
  const n=++seq,d=await api('messages',{id:t.id});if(n!==seq)return;if(!d.signedIn)return inbox();
  clear();top();add('h2',t.vehicle);add('p',t.dealer+' · '+t.vin);button('Refresh messages',()=>thread(t));
+ const stamp=seq;
+ if(['active','sending'].includes(d.state)){
+ add('p','Moe monitors replies automatically, even after you close this page.');
+ const poll=async()=>{if(seq!==stamp||box.hidden||box.closest('[hidden]'))return;
+ try{const next=await api('messages',{id:t.id});if(seq!==stamp)return;
+ if(next.state!==d.state||next.messages?.length!==d.messages.length)return thread(t)}catch{}
+ setTimeout(poll,30000)};
+ setTimeout(poll,30000);
+ }
  for(const m of d.messages){add('strong',m.sender);add('small',new Date(m.created).toLocaleString());const p=add('p',m.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere'}
  if(!d.messages.length)add('p','No messages yet.');
  add('p','Moe · '+d.state+' · '+d.count+' of 10 emails');
  if(['active','sending'].includes(d.state))button('Stop automatic negotiation',async()=>{await api('stop',{id:t.id});await thread(t)});
  if(d.state==='ready')add('p','Open the vehicle in Browser drafts to confirm buying terms and set up Moe.');
- if(d.state==='review needed')add('p','Moe paused for your review. No further emails will be sent.');
+ if(d.state==='review needed')add('p','Moe paused. Review the conversation above before making a decision.');
 }
 mine.onclick=()=>inbox();
 window.openInbox=inbox;
