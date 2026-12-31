@@ -1,9 +1,40 @@
+function opening(t){
+const p=t.plan;
+return `Hello, I’m Moe, an automated assistant for a buyer interested in ${t.vehicle} (VIN ${t.vin}). Is it available? `+(p.method==='Cash'?'The buyer is paying cash.':`The buyer wants to ${p.method.toLowerCase()}${p.down?' with $'+p.down+' down':''}${p.term?' for '+p.term+' months':''}.${p.monthly?' Target $'+p.monthly+'/month.':''}`+(p.method==='Lease'?' Include annual mileage, money factor, residual, payment and total due at signing.':' Include APR, monthly payment and amount financed.'))+` Please quote your best selling price and itemized out-the-door total for ZIP ${p.zip}, including fees, taxes and conditional discounts.`+(p.trade?' Please explain your trade appraisal process separately.':'')+' Please reply by email. This inquiry is nonbinding.'
+}
+async function dispatch(sql,t,key,body){
+ const [job]=await sql`update moe_threads set sent_count=sent_count+1, last_action=${key}, run_state='sending' where id=${t.id} and run_state='active' and sent_count<10 and started>now()-interval '7 days' and last_action is distinct from ${key} returning sent_count`;
+ if(!job)return;
+ try{
+ const mid=await mail(t.recipient,'Vehicle inquiry · '+t.vin,body,'deal-'+t.id+'@'+domain,hash(t.id+key));
+ await sql`insert into moe_messages(id,thread,sender,body) values(${mid},${t.id},'Moe',${body}) on conflict do nothing`;
+ await sql`update moe_threads set run_state=case when sent_count>=10 then 'limit' else 'active' end where id=${t.id} and run_state='sending'`;
+ }catch(e){await sql`update moe_threads set run_state='delivery issue' where id=${t.id} and run_state='sending'`;throw e}
+}
+async function react(sql,thread,msg,body,id){
+ const [t]=await sql`select * from moe_threads where id=${thread} and run_state='active'`;
+ if(!t)return;
+ const sender=(String(msg.from).match(/<([^<>]+)>$/)?.[1]||String(msg.from)).trim().toLowerCase();
+ const text=body.split(/\nOn .+wrote:|\n>|-----Original Message-----/i)[0].trim();
+ const reply=sender!==t.recipient||!msg.text||msg.attachments?.length||/out of office|automatic reply|auto.reply|do not reply|unsubscribe|\bstop\b|final offer|best and final|no longer|sold|unavailable|credit|deposit|sign here|accept|commit|payment link|social security|driver.?s license|call me|opt.out|remove me/i.test(text+' '+msg.subject)||!/(\$\s*\d|\bavailable\b|\botd\b|out.the.door)/i.test(text)?'':suggest(text);
+ const [prior]=await sql`select id from moe_messages where thread=${thread} and sender='Moe' and body=${reply}`;
+ if(!reply||prior)await sql`update moe_threads set run_state='review needed' where id=${thread} and run_state='active'`;
+ else await dispatch(sql,t,id,reply)
+}
+async function start(sql,t,b,owner,res,fail){
+ const p=b.plan;
+ if(!enabled||b.confirm!==true||!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(t.recipient)||!p||!['Cash','Lease','Finance'].includes(p.method)||!/^\d{5}$/.test(p.zip)||![p.monthly,p.down].every(x=>typeof x==='string'&&/^(?:\d{1,8}(?:\.\d{1,2})?)?$/.test(x))||typeof p.term!=='string'||!/^(?:[1-9]\d{0,2})?$/.test(p.term))return fail(400,'Check terms and email routing');
+ if(!await limit(sql,'start'+owner,3))return fail(429,'Start limit reached');
+ const [job]=await sql`update moe_threads set plan=${JSON.stringify(p)}::jsonb,started=now(),run_state='active' where id=${t.id} and run_state='ready' returning *`;
+ if(!job)return fail(409,'Deal already started');
+ await dispatch(sql,job,'opening',opening(job));return res.json({ok:true})
+}
 const {neon}=require('@neondatabase/serverless');
 const crypto=require('node:crypto');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const token=()=>crypto.randomBytes(24).toString('hex');
 const domain=process.env.MOETIV_REPLY_DOMAIN;
-const enabled=!!(domain&&/^[a-z0-9.-]+$/.test(domain)&&process.env.MOETIV_RECEIVE_SECRET);
+const enabled=!!(process.env.RESEND_API_KEY&&domain&&/^[a-z0-9.-]+$/.test(domain)&&process.env.MOETIV_RECEIVE_SECRET);
 async function mail(to,subject,text,reply_to,key){
  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({from:process.env.MOTIV_FROM_EMAIL||'Moetiv <deals@moetiv.com>',to:[to],subject,text,reply_to}),signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw Error('mail');return (await r.json()).id
@@ -34,6 +65,7 @@ module.exports=async(req,res)=>{
  sql`create table if not exists moe_codes(email text primary key,h text,expires timestamptz)`,
  sql`create table if not exists moe_sessions(h text primary key,email text,expires timestamptz)`,
  sql`create table if not exists moe_threads(id text primary key,owner text,listing text,vehicle text,dealer text,recipient text,vin text,created timestamptz default now(),unique(owner,vin,recipient))`,
+ sql`alter table moe_threads add column if not exists plan jsonb, add column if not exists run_state text default 'ready', add column if not exists started timestamptz, add column if not exists sent_count int default 0, add column if not exists last_action text`,
  sql`create table if not exists moe_messages(id text primary key,thread text references moe_threads(id),sender text,body text,created timestamptz default now())`
  ]);
  if(receive){
@@ -46,7 +78,8 @@ module.exports=async(req,res)=>{
  if(!addr||!/^deal-[a-f0-9]{48}@/.test(addr))return res.json({ignored:true});
  const thread=addr.split('@')[0].slice(5);
  const body=(msg.text||'Message received without plain text. Please request a text quote.').slice(0,18000);
- await sql`insert into moe_messages(id,thread,sender,body) select ${id},id,${'From '+String(msg.from).slice(0,200)},${body} from moe_threads where id=${thread} on conflict do nothing`;
+ const [added]=await sql`insert into moe_messages(id,thread,sender,body) select ${id},id,${'From '+String(msg.from).slice(0,200)},${body} from moe_threads where id=${thread} on conflict do nothing returning id`;
+ if(added)await react(sql,thread,msg,body,id);
  return res.json({ok:true})
  }
  const sid=req.cookies?.['__Host-moe']||'';
@@ -75,10 +108,15 @@ module.exports=async(req,res)=>{
  if(!/^https?:\/\//.test(c.url)||!/^([A-HJ-NPR-Z0-9]){17}$/.test(c.vin)||![c.name,c.dealer?.name,c.url,c.salesEmail||''].every(x=>typeof x==='string'&&x.length<2700&&!/[\r\n<>]/.test(x)))return fail(400,'Check listing details');
  await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin}) on conflict(owner,vin,recipient) do nothing`
  }
- if(action==='messages'||action==='send'){
+ if(['messages','send','start','stop'].includes(action)){
  const [t]=await sql`select * from moe_threads where owner=${owner} and id=${b.id}`;
  if(!t)return fail(404,'Deal unavailable');
+ if(action==='stop'){
+ await sql`update moe_threads set run_state='stopped' where id=${t.id} and run_state in ('active','sending')`;return res.json({ok:true})
+ }
+ if(action==='start')return await start(sql,t,b,owner,res,fail);
  if(action==='send'){
+ if(t.run_state!=='ready')return fail(409,'Managed deal');
  if(!enabled||b.confirm!==true||!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(t.recipient)||typeof b.text!=='string'||!b.text.trim()||b.text.length>2500)return fail(400,'Sending unavailable');
  if(!await limit(sql,'send'+owner,10))return fail(429,'Message limit reached');
  const messageId=await mail(t.recipient,'Vehicle inquiry · '+t.vin,b.text,'deal-'+t.id+'@'+domain,hash(t.id+':'+b.text));
@@ -87,7 +125,7 @@ module.exports=async(req,res)=>{
  const messages=await sql`select sender,body,created from moe_messages where thread=${t.id} order by created desc limit 50`;
  const last=messages[0];
  const draft=!last?'Hello, I’m Moe, assisting a buyer interested in '+t.vehicle+' (VIN '+t.vin+'). Is it available? Please send an itemized out-the-door quote for ZIP [ZIP], including all dealer fees and conditional discounts.':last.sender==='You'?'':suggest(last.body.split(/\nOn .+wrote:|\n>/)[0]);
- return res.json({signedIn:true,messages:messages.reverse(),draft,enabled})
+ return res.json({signedIn:true,messages:messages.reverse(),draft,enabled,state:t.run_state==='active'&&Date.now()-new Date(t.started).getTime()>604800000?'expired':t.run_state,count:t.sent_count,plan:t.plan})
  }
  const threads=await sql`select id,vehicle,dealer,recipient,vin from moe_threads where owner=${owner} order by created desc limit 100`;
  return res.json({signedIn:true,email:owner,threads,enabled})
