@@ -7945,7 +7945,7 @@ function openTimelineEdit(){
   guideStep = 5;
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: packet.zip || '', timeline: packet.timeline || '',
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     trade: 'no',
     tradeCar: { ymm: '', vin: '', miles: '', owe: '', condition: '', cond: 'good' } };
@@ -8039,7 +8039,7 @@ function openGuidePrefs(){
   var hasTr = !!(pTr && (pTr.ymm || pTr.vin || pTr.miles || pTr.owe));
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: packet.zip || '', timeline: packet.timeline || '',
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     trade: hasTr ? 'yes' : 'no',
     tradeCar: { ymm: hasTr ? (pTr.ymm || '') : '', vin: hasTr ? (pTr.vin || '') : '', miles: hasTr ? (pTr.miles || '') : '', owe: hasTr ? (pTr.owe || '') : '', condition: hasTr ? (pTr.condition || '') : '', cond: (pTr && pTr.cond) || 'good' } };
@@ -8449,7 +8449,7 @@ function openZipEdit(){
   guideStep = 2;
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: profileZip() || search.zip || '',
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     trade: 'no',
     tradeCar: { ymm: '', vin: '', miles: '', owe: '', condition: '', cond: 'good' } };
@@ -8523,7 +8523,7 @@ function openMoeGuide(startStep, force){return;
   var hasTr = !!(pTr && (pTr.ymm || pTr.vin || pTr.miles || pTr.owe));
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: packet.zip || '', timeline: packet.timeline || '',
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     trade: hasTr ? 'yes' : 'no',
     tradeCar: { ymm: hasTr ? (pTr.ymm || '') : '', vin: hasTr ? (pTr.vin || '') : '', miles: hasTr ? (pTr.miles || '') : '', owe: hasTr ? (pTr.owe || '') : '', condition: hasTr ? (pTr.condition || '') : '', cond: (pTr && pTr.cond) || 'good' } };
@@ -8709,7 +8709,7 @@ function openInterview(){return;
   ivStep = 'door';
   ivAns = { zip: packet.zip || '', make: '', model: '', year: null,
     prefType: null, prefCond: null,
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     feats: null, extColors: null, trade: null, timeline: '',
     tradeCar: { ymm: (packet.trade && packet.trade.ymm) || '', vin: (packet.trade && packet.trade.vin) || '', miles: (packet.trade && packet.trade.miles) || '', owe: (packet.trade && packet.trade.owe) || '', condition: (packet.trade && packet.trade.condition) || '', cond: (packet.trade && packet.trade.cond) || 'good' } };
@@ -9203,7 +9203,7 @@ function finishInterviewA(){
   Object.keys(btTally).forEach(function(k){ if(btTally[k] > btN){ btN = btTally[k]; btBest = k; } });
   guideAns = { name: packet.contact.name || '', email: packet.contact.email || '', phone: packet.contact.phone || '',
     zip: zip, timeline: packet.timeline || '',
-    structure: normStructure(packet.structure) === 'Cash' ? 'Cash' : 'Finance',
+    structure: normStructure(packet.structure) || 'Finance',
     monthly: packet.monthly || '', down: packet.down || '', cash: packet.cash || '',
     trade: 'no', tradeCar: { ymm: '', vin: '', miles: '', owe: '', condition: '', cond: 'good' },
     prefType: btBest, prefCond: '', prefFeats: [], prefExtColors: [], prefIntColor: '' };
@@ -11731,11 +11731,7 @@ var CONSENT_TEXT = 'I authorize Moetiv to contact this dealer on my behalf with 
    shared by every deal. Persisted on-device like the packet itself. */
 var deals = [], activeDealId = null;
 var packet = { carId:null, structure:'', monthly:'', down:'', term:'', cash:'', maxOtd:'', priceMax:'', apr:'', trade:null, notes:'', contact:{ name:'', email:'', phone:'' }, zip:'', timeline:'', deal:null };
-/* Lease is gone as a way to pay (Jon, Nov 27 2026): Finance and
-   Cash are the only structures. A packet or deal saved while
-   Lease was still offered reads back as Finance — never shown,
-   never sent as a lease. */
-function normStructure(s){ return s === 'Lease' ? 'Finance' : s; }
+function normStructure(s){ return s; }
 try { var savedPkt = localStorage.getItem('motiv_packet_v1'); if(savedPkt){ var sp = JSON.parse(savedPkt); packet = Object.assign(packet, sp); packet.contact = Object.assign({ name:'', email:'', phone:'' }, sp.contact || {}); if(!packet.contact.email && sp.contact && sp.contact.reach && /@/.test(sp.contact.reach)) packet.contact.email = sp.contact.reach; if(sp.contact && sp.contact.name && !packet.contact.name) packet.contact.name = sp.contact.name; } } catch(e){}
 packet.structure = normStructure(packet.structure);
 if(packet.cash == null) packet.cash = '';
@@ -11748,8 +11744,7 @@ if(!deals.length && (packet.carId || packet.deal || packet.structure || packet.m
 }
 var agentStep = 0;
 function persistPacket(){
-  /* Lease never persists: any path that still holds the old
-     value stores Finance instead (see normStructure). */
+
   packet.structure = normStructure(packet.structure);
   try { localStorage.setItem('motiv_packet_v1', JSON.stringify(packet)); }
   catch(e){
@@ -11943,9 +11938,7 @@ function tradeDecided(){
 function askNeededSteps(){
   var steps = [];
   if(!(validRealName(packet.contact.name) && validEmail(packet.contact.email))) steps.push(1);
-  /* No Deal terms step (2) — ever. Terms live in the profile,
-     collected up front by Moe's guide; they are context in the
-     dealer email, never a question at ask time. */
+  steps.push(2);
   if(!tradeDecided()) steps.push(3);
   return steps;
 }
@@ -12660,16 +12653,31 @@ function renderStep(){
     scrollChat();
   }
   else if(agentStep===2){
-    box.innerHTML = '<div class="astep">' + wizHead(2,'Deal terms') +
-      '<div class="achips" id="stChips"><button type="button" class="achip" data-v="Finance" aria-pressed="' + (packet.structure==='Finance') + '">Finance</button><button type="button" class="achip" data-v="Cash" aria-pressed="' + (packet.structure==='Cash') + '">Cash</button></div>' +
-      '<div class="arow" style="margin-top:12px;"><div><label>Monthly ($)</label><input id="stMonthly" inputmode="numeric" placeholder="e.g. 800" value="' + esc(packet.monthly) + '"></div><div><label>Down ($)</label><input id="stDown" inputmode="numeric" placeholder="e.g. 5000" value="' + esc(packet.down) + '"></div></div>' +
+    box.innerHTML = '<div class="astep">' + wizHead(2,'How are you buying?') +
+      '<div class="achips" id="stChips"><button type="button" class="achip" data-v="Lease" aria-pressed="' + (packet.structure==='Lease') + '">Lease</button><button type="button" class="achip" data-v="Finance" aria-pressed="' + (packet.structure==='Finance') + '">Finance</button><button type="button" class="achip" data-v="Cash" aria-pressed="' + (packet.structure==='Cash') + '">Cash</button></div>' +
+      '<div class="arow" style="margin-top:12px;"><div><label>Monthly ($)</label><input id="stMonthly" inputmode="numeric" placeholder="e.g. 800" value="' + esc(packet.monthly) + '"></div><div><label>Money down ($)</label><input id="stDown" inputmode="numeric" placeholder="e.g. 5000" value="' + esc(packet.down) + '"></div></div>' +
       '<div class="arow" style="margin-top:2px;"><div><label>Term (months)</label><input id="stTerm" inputmode="numeric" placeholder="e.g. 36 / 60" value="' + esc(packet.term) + '"></div><div><label>Max out-the-door ($)</label><input id="stMaxOtd" inputmode="numeric" placeholder="Optional" value="' + esc(packet.maxOtd) + '"></div></div>' +
       wizNav('Next →', { back: wizBackFor(2) }) + '</div>';
     box.querySelectorAll('#stChips .achip').forEach(function(ch){ ch.addEventListener('click', function(){ box.querySelectorAll('#stChips .achip').forEach(function(x){x.setAttribute('aria-pressed','false');}); ch.setAttribute('aria-pressed','true'); }); });
-    wireStep(function(){
+    function refreshTerms(){
+      const method=box.querySelector('#stChips [aria-pressed="true"]')?.dataset.v;
+      for(const id of ['stDown','stTerm','stMonthly'])$(id).parentElement.style.display=method==='Cash'?'none':'';
+      box.querySelector('[data-next]').disabled=!method;
+    }
+    $('stChips').addEventListener('click',refreshTerms);refreshTerms();
+    const money=id=>$(id).value.trim().replace(/^\$/,'').replace(/,/g,'');
+    box.querySelector('[data-next]').addEventListener('click',e=>{
+      for(const id of ['stDown','stTerm','stMonthly','stMaxOtd']){
+        if($(id).parentElement.style.display==='none')continue;
+        if($(id).value.trim()&&!((id==='stTerm'?/^[1-9]\d{0,2}$/:/^\$?(?:\d{1,8}|\d{1,2}(?:,\d{3}){1,2})(?:\.\d{1,2})?$/).test($(id).value.trim()))){e.stopImmediatePropagation();$(id).focus();toast('Check the amount or term');return}
+      }
+    },true);
+    wireStep(function(skipped){
+      if(skipped)return;
       var sel = box.querySelector('#stChips .achip[aria-pressed="true"]');
       packet.structure = sel ? sel.getAttribute('data-v') : packet.structure;
-      packet.monthly = $('stMonthly').value.trim(); packet.down = $('stDown').value.trim(); packet.term = $('stTerm').value.trim(); packet.maxOtd = $('stMaxOtd').value.trim();
+      packet.monthly=money('stMonthly');packet.down=money('stDown');packet.term=money('stTerm');packet.maxOtd=money('stMaxOtd');packet.cash='';
+      if(packet.structure==='Cash')packet.down=packet.monthly=packet.term='';
     });
   }
   else if(agentStep===3){
@@ -12755,8 +12763,8 @@ function addPhotos(files){
 function packetSummary(){
   var c = packetCar(); if(!c) return '';
   var verb = packet.structure==='Lease' ? 'lease' : (packet.structure==='Cash' ? 'buy outright' : 'finance');
-  var s = 'Looking to ' + verb + ' a ' + c.name + ' (' + c.trim + ') listed at ' + money(c.price);
-  if(c.mileage!=null) s += ', ' + c.mileage.toLocaleString('en-US') + ' mi';
+  var s = 'Looking to ' + verb + ' a ' + c.name + (c.trim?' ('+c.trim+')':'') + ' listed at ' + money(c.price);
+  if(c.mileage!=null&&!c.fromLink) s += ', ' + c.mileage.toLocaleString('en-US') + ' mi';
   s += ' — ' + vinLabel(c) + ', at ' + c.dealer.name + '.';
   if(packet.monthly) s += ' Hoping for about $' + packet.monthly + '/mo' + (packet.down ? ' with $' + packet.down + ' down' : '') + (packet.term ? ' over ' + packet.term + ' months' : '') + ' — shared with the dealer as background, not a demand.';
   else if(packet.down) s += ' Planning on $' + packet.down + ' down.';
@@ -12784,7 +12792,7 @@ function dealerTermsLines(){
     if(packet.monthly) parts.push('about $' + packet.monthly + '/mo');
     if(packet.down) parts.push('$' + packet.down + ' down');
     if(packet.term) parts.push('over ' + packet.term + ' months');
-    if(parts.length) out.push('They’re hoping to finance at ' + parts.join(', ') + ' — sharing this only so your numbers land in the right ballpark.');
+    if(parts.length) out.push('They’re hoping to ' + (packet.structure==='Lease'?'lease':'finance')+' with ' + parts.join(', ') + ' — sharing this only so your numbers land in the right ballpark.');
     else if(packet.structure) out.push('They’d like to ' + (packet.structure === 'Lease' ? 'lease' : 'finance') + ' and are open on the exact terms — your numbers will help them decide.');
     else out.push('They haven’t locked in terms yet — your numbers will help them decide.');
   }
@@ -12950,7 +12958,7 @@ function buildOutreachPayload(kind){
   var vin = null;
   if(/^[A-HJ-NPR-Z0-9]{17}$/.test(String(c.id || ''))) vin = c.id;
   else if(c.vin) vin = c.vin;
-  var deal = { type: normStructure(packet.structure || '') === 'Cash' ? 'cash' : 'finance' };
+  var deal = { type: normStructure(packet.structure || '') === 'Cash' ? 'cash' : packet.structure==='Lease'?'lease':'finance' };
   var mt = num(packet.monthly); if(mt !== undefined) deal.monthlyTarget = mt;
   var dn = num(packet.down); if(dn !== undefined) deal.down = dn;
   var tm = num(packet.term); if(tm !== undefined) deal.termMonths = tm;
@@ -13318,7 +13326,7 @@ function renderPacketReview(){
        rides along in the email, with NO Edit path back into a Deal
        terms form (Moe never re-asks terms at ask time). The classic
        flow keeps its Edit. */
-    '<div class="prow"><span class="pk">Buying</span><span>' + esc(normStructure(packet.structure)||'Not specified') + (packet.monthly?' · $'+esc(packet.monthly)+'/mo target':'') + (packet.down?' · $'+esc(packet.down)+' down':'') + (packet.term?' · '+esc(packet.term)+' mo':'') + (packet.cash?' · $'+esc(packet.cash)+' cash':'') + (packet.maxOtd?' · max $'+esc(packet.maxOtd)+' OTD':'') + '</span>' + (agentLocked ? '' : '<button class="edit" data-edit="2" type="button">Edit</button>') + '</div>' +
+    '<div class="prow"><span class="pk">Buying</span><span>' + esc(normStructure(packet.structure)||'Not specified') + (packet.monthly?' · $'+esc(packet.monthly)+'/mo target':'') + (packet.down?' · $'+esc(packet.down)+' down':'') + (packet.term?' · '+esc(packet.term)+' mo':'') + (packet.cash?' · $'+esc(packet.cash)+' cash':'') + (packet.maxOtd?' · max $'+esc(packet.maxOtd)+' OTD':'') + '</span>' + '<button class="edit" data-edit="2" type="button">Edit</button>' + '</div>' +
     '<div class="prow"><span class="pk">Car</span><span>' + (c ? esc(c.name)+' — '+esc(c.trim)+'<br>'+money(c.price)+' · '+esc(vinLabel(c))+'<br>'+esc(c.dealer.name) : '—') + '</span>' + (agentLocked ? '' : '<button class="edit" data-edit="0" type="button">Edit</button>') + '</div>' +
     '<div class="prow"><span class="pk">Trade-in</span><span>' + tradeRow + '</span><button class="edit" data-edit="3" type="button">Edit</button></div>' +
     (packet.notes ? '<div class="prow"><span class="pk">Notes</span><span>' + esc(packet.notes) + '</span><button class="edit" data-edit="3" type="button">Edit</button></div>' : '') +
@@ -13354,7 +13362,16 @@ function renderPacketReview(){
   $('mailBtn').addEventListener('click', function(){ var c2=packetCar(); var a=document.createElement('a'); a.href = 'mailto:?subject=' + encodeURIComponent('Moetiv deal packet — ' + (c2?c2.name:'')) + '&body=' + encodeURIComponent(packetText()); document.body.appendChild(a); a.click(); a.remove(); });
   $('dlBtn').addEventListener('click', function(){ downloadPacket(); });
   $('shareBtn').addEventListener('click', function(){ sharePacket(); });
-  probeOutreachChannel();
+  if(c?.fromLink){
+    $('prepareBtn').hidden=true;$('prepareBtn').style.display='none';
+    sb.textContent='Set up automatic negotiation →';
+    $('outreachChannelNote').textContent='Confirm the dealer address and start Moe in My Deals. No messages are sent until you approve.';
+    sb.addEventListener('click',e=>{
+      e.stopImmediatePropagation();if(!chk.checked)return;
+      persistPacket();
+      window.openInbox({...c,terms:{method:packet.structure,down:packet.down,monthly:packet.monthly,term:packet.term,trade:!!packet.trade}});
+    },true);
+  }else probeOutreachChannel();
   scrollChat();
 }
 function downloadPacket(){
@@ -13705,8 +13722,29 @@ async function inbox(car){
  button('Browser drafts',window.dealHome);return
  }
  add('p',d.email);button('Sign out',async()=>{await api('logout');clear();await inbox()});
- if(!d.enabled)add('p','Inbox preview · Dealer email routing is not connected yet. Messages from the original request form still go to your personal email.');
- if(car)button('Save '+car.name+' to this account',async()=>{await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:car.salesEmail}});await inbox()},true);
+ if(!d.enabled)add('p','Automatic negotiation is offline. You can save this vehicle, but no emails will be sent.');
+ if(car){
+ add('h2',car.name);
+ const recipient=add('input');recipient.type='email';recipient.required=true;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
+ const plan=car.terms;
+ if(plan){
+ add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
+ }
+ const zip=add('input');zip.placeholder='Registration ZIP code';zip.inputMode='numeric';zip.maxLength=5;zip.hidden=!plan;zip.setAttribute('aria-label','Registration ZIP code');
+ const auto=!!(plan&&d.enabled);
+ if(auto)add('p','Moe will request a quote and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
+ button(auto?'Authorize and start Moe':'Save listing',async()=>{
+ if(auto&&(!recipient.reportValidity()||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
+ const address=recipient.value.trim().toLowerCase();
+ if(auto&&!confirm('Authorize Moe to send automated pricing requests to '+address+' for this vehicle?'))return;
+ const saved=await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:address}});
+ if(!saved.signedIn)return inbox(car);
+ if(!auto)return inbox();
+ const t=saved.threads.find(x=>x.vin===car.vin&&x.recipient===address);
+ if(!t)throw Error('Could not locate deal.');
+ await api('start',{id:t.id,confirm:true,plan:{...plan,zip:zip.value}});await thread(t)
+ },true);
+ }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
  for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' →',()=>thread(t));
  button('Browser drafts',window.dealHome)
@@ -13716,13 +13754,10 @@ async function thread(t){
  clear();top();add('h2',t.vehicle);add('p',t.dealer+' · '+t.vin);button('Refresh messages',()=>thread(t));
  for(const m of d.messages){add('strong',m.sender);add('small',new Date(m.created).toLocaleString());const p=add('p',m.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere'}
  if(!d.messages.length)add('p','No messages yet.');
- add('strong','Review your draft');const draft=add('textarea');draft.value=d.draft;draft.maxLength=2500;draft.style='width:100%;min-height:170px;padding:12px;font:16px Inter;border:1px solid #b9d5ed;border-radius:12px;margin:10px 0';
- if(!d.enabled||!t.recipient){add('p',!d.enabled?'Preview only. Dealer messaging is not connected.':'No confirmed sales email for this deal.');return}
- button('Review email to '+t.recipient,async()=>{
- if(!draft.value.trim()||draft.value.includes('[ZIP]'))throw Error('Complete your message and replace [ZIP] before sending.');
- if(!confirm('Send this exact message to '+t.recipient+'?\n\n'+draft.value))return;
- await api('send',{id:t.id,text:draft.value,confirm:true});await thread(t)
- },true)
+ add('p','Moe · '+d.state+' · '+d.count+' of 10 emails');
+ if(['active','sending'].includes(d.state))button('Stop automatic negotiation',async()=>{await api('stop',{id:t.id});await thread(t)});
+ if(d.state==='ready')add('p','Open the vehicle in Browser drafts to confirm buying terms and set up Moe.');
+ if(d.state==='review needed')add('p','Moe paused for your review. No further emails will be sent.');
 }
 mine.onclick=()=>inbox();
 window.openInbox=inbox;
