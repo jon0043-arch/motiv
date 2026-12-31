@@ -13611,9 +13611,9 @@ let pending;el('begin').onsubmit=async e=>{
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
  if(data[key]&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
  }
- if(!touched.has('carPrice'))status.textContent=data.carPrice?'Check this price against the listing.':'Leave the price blank to request a dealer quote.';
+ if(!touched.has('carPrice'))status.textContent=data.priceSource==='MarketCheck'?'MarketCheck listed price · Confirm current pricing with the dealer.':data.carPrice?'Check this price against the listing.':'Leave the price blank to request a dealer quote.';
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
- el('hint').textContent=n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
+ el('hint').textContent=data.inventoryMatch?'MarketCheck matched the VIN and dealership. Check the details and confirm the sales contact.':n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
  }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Price unavailable. Leave blank to request a quote from the dealer.'}}
 };
 el('confirmCar').onsubmit=e=>{
