@@ -92,13 +92,6 @@ async function market(req,url,vin,signal,search){
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
- if(preview&&req.method==='GET'&&req.query.test==='mc3351'){
- const out=[];
- for(const [v,h] of [['SALKP9FU1VA407354','landrovermainline.com'],['SALRJ4EUXV2530911','landroverwillowgrove.com'],['','']]){
- const x=await market(req,new URL('https://www.'+(h||'example.com')+'/'+v),v,AbortSignal.timeout(6000),v?null:{make:'Land Rover',model:'Range Rover',zip:'08054',radius:'50',car_type:'new',rows:'12'});
- out.push(Array.isArray(x)?{results:x.length}:x?{dealer:x.storeName,price:x.carPrice}:'no match')
- } return res.json({out})
- }
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin)&&!(preview&&req.headers.origin==='https://'+req.headers.host))return res.status(403).json({});
  try{
  if(req.body.search){
