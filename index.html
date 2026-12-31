@@ -3166,7 +3166,7 @@ html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#ap
 <label>Make<input required maxlength="45" id="carMake"></label>
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
-<label>Advertised price ($)<input required type="number" min="1" max="99999999" step=".01" id="carPrice"></label>
+<label>Advertised price ($)<input required type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
 <p id="phoneHint"></p><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer.<br>Drafts are stored in this browser.</small>
@@ -13604,19 +13604,27 @@ let pending;el('begin').onsubmit=async e=>{
  const keepTrim=(key,data)=>key==='carModel'&&slug&&pretty(slug[2]).toLowerCase().startsWith(String(data[key]).toLowerCase()+' ');
  el('hint').textContent='Check the details against '+u.hostname+'. These details come from the link. Verify the advertised price on the dealer page. Leave email blank if unavailable.';panel('confirmCar');
  const token=pending={};el('phoneHint').textContent='';
+ const status=el('priceStatus');
+ status.textContent='Checking dealer price…';
+ el('carPrice').onpaste=e=>{
+ const m=e.clipboardData.getData('text').trim().match(/^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?$/);
+ if(m){e.preventDefault();el('carPrice').value=m[1].replace(/,/g,'')+'.'+(m[2]||'00');el('carPrice').dispatchEvent(new Event('input',{bubbles:true}))}
+ };
+ el('carPrice').oninput=()=>status.textContent='';
  const before=el('hint').textContent;
  el('hint').textContent='Checking '+u.hostname+' for vehicle details and sales contacts…';
  const touched=new Set();el('confirmCar').oninput=ev=>touched.add(ev.target.id);
  try{
  const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href,vin:el('carVin').value}),signal:AbortSignal.timeout(9500)});
- const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
+ if(!res.ok)throw Error(); const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
  let n=0;
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
  if(data[key]&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
  }
+ if(!touched.has('carPrice'))status.textContent=data.carPrice?'Check this price against the listing.':'No verified selling price found. Paste the dealer’s selling price here.';
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
  el('hint').textContent=n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
- }catch{if(token===pending)el('hint').textContent=before}
+ }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Moe couldn’t read the dealer page. Paste the selling price here.'}}
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
