@@ -3417,7 +3417,7 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
 <label>Advertised price ($) · Optional<input placeholder="Ask dealer for price" type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
-<p id="phoneHint"></p><div style="grid-column:1/-1;text-align:left"><b>Salesperson</b><div id="salesList" role="group" aria-label="Choose a salesperson" hidden></div><select hidden id="salesPicker" aria-label="Choose a salesperson" style="font:600 16px Inter,sans-serif;width:100%;max-width:100%;padding:14px 10px;border:1px solid #bfd5ec;border-radius:12px;background:#f5faff;color:#10213c;margin:9px 0"></select><small style="display:block;line-height:1.5;margin:6px 0" role="status" id="salesNote"></small><a hidden id="staffSource" target="_blank" rel="noopener noreferrer">View dealer directory ↗</a></div><label>Sales email<input type="email" id="salesAddress"></label>
+<p id="phoneHint"></p><section id="dealerRoute" style="grid-column:1/-1;text-align:left;background:#f2f8ff;border-radius:14px;padding:16px;display:block"><b>Let Moe contact the dealership</b><p id="routeNote" role="status" style="margin:7px 0;font-size:14px"></p><details id="staffDetails"><summary style="cursor:pointer;font-weight:650;color:#0457af;padding:10px 0">Request a salesperson (optional)</summary><div style="grid-column:1/-1;text-align:left"><div id="salesList" role="group" aria-label="Choose a salesperson" hidden></div><select hidden id="salesPicker" aria-label="Choose a salesperson" style="font:600 16px Inter,sans-serif;width:100%;max-width:100%;padding:14px 10px;border:1px solid #bfd5ec;border-radius:12px;background:#f5faff;color:#10213c;margin:9px 0"></select><small style="display:block;line-height:1.5;margin:6px 0" role="status" id="salesNote"></small><a hidden id="staffSource" target="_blank" rel="noopener noreferrer">View dealer directory ↗</a></div><label>Sales email (optional)<input type="email" id="salesAddress"></label></details></section>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
 <div id="previewNote">Inventory preview · Dealer messaging is off</div><div class="legalLinks"><button id="legalP">Privacy</button><button id="legalT">Terms</button></div>
@@ -13754,50 +13754,41 @@ el('fresh').onclick=()=>{el('begin').reset();panel('begin')};
 el('mine').onclick=list;el('editLink').onclick=()=>panel('begin');
 el('legalP').onclick=()=>go('privacy');el('legalT').onclick=()=>go('terms');
 el('listing').oninput=()=>el('listing').setCustomValidity('');
-function findStaff(url){
- const form=el('confirmCar'),picker=el('salesPicker'),email=el('salesAddress'),note=el('salesNote'),source=el('staffSource'),submit=form.querySelector('.primary');
- const list=el('salesList');list.hidden=true;list.replaceChildren();
- const id=++staffVersion;delete picker.dataset.person;
- picker.hidden=true;picker.replaceChildren();source.hidden=true;email.readOnly=false;
- note.textContent='Moe is checking the dealer’s staff directory…';
- submit.disabled=true;
- let edited=false;email.oninput=()=>{edited=true;for(const row of list.children)row.setAttribute('aria-pressed',row.value==='');delete picker.dataset.person;picker.value='';source.hidden=true;note.textContent='Custom contact selected.'};
- 
- fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({directory:true,url}),signal:AbortSignal.timeout(8100)})
+function routing(){
+ const picker=el('salesPicker'),address=el('salesAddress').value.trim(),person=picker.dataset.person;
+ const web=picker.dataset.web==='yes'&&!picker.dataset.direct;
+ el('routeNote').textContent=(person?'Requested · '+person+'. ':'')+(web?'Moe can use the dealer’s vehicle inquiry form.':address?'Moe can email '+address+'.':picker.dataset.loading?'Checking how to reach the dealer…':'No supported contact found. You can keep this as a draft.')+' Nothing is sent before approval.';
+ return web
+}
+function findStaff(url,inspect=false){
+ const picker=el('salesPicker'),email=el('salesAddress'),note=el('salesNote'),source=el('staffSource'),list=el('salesList');
+ const id=++staffVersion;list.hidden=true;list.replaceChildren();source.hidden=true;el('staffDetails').open=false;
+ delete picker.dataset.person;delete picker.dataset.direct;delete picker.dataset.web;picker.dataset.loading='yes';
+ let backup=email.value,chosen=null,custom=false;
+ const reset=()=>{for(const row of list.children)row.setAttribute('aria-pressed',row.value===(custom?'custom':chosen?.name||'auto'))};
+ const select=p=>{
+ chosen=p;custom=false;delete picker.dataset.person;delete picker.dataset.direct;
+ if(p){picker.dataset.person=p.name;if(p.email)picker.dataset.direct='yes';source.href=p.source;source.textContent='View dealer directory ↗'}
+ source.hidden=!p;email.value=p?.email||backup;
+ note.textContent=p?(p.email?'Direct sales email.':'Moe will request this person. The dealer decides who replies.')+(p.asOf?' Directory updated '+p.asOf+'.':''):'The dealer can assign the next available salesperson.';
+ reset();routing()
+ };
+ picker.refreshContact=v=>{backup=v;if(!custom&&!chosen?.email)email.value=v;routing()};
+ email.oninput=()=>{custom=true;chosen=null;delete picker.dataset.person;picker.dataset.direct='yes';source.hidden=true;note.textContent='Custom email selected.';reset();routing()};
+ note.textContent='Checking the dealer’s directory…';routing();
+ const row=(value,label,fn)=>{const button=document.createElement('button');button.type='button';button.value=value;button.textContent=label;button.onclick=fn;list.append(button)};
+ row('auto','Let the dealership assign someone',()=>select(null));list.hidden=false;reset();
+ fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({directory:true,url,inspect,vin:el('carVin').value}),signal:AbortSignal.timeout(8100)})
  .then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
  if(staffVersion!==id)return;
- submit.disabled=false;
- 
+ if(data?.webForm)picker.dataset.web='yes';
+ if(inspect)delete picker.dataset.loading;
  const people=data?.people||[];
- if(!people.length){
- list.hidden=false;
- const retry=document.createElement('button');retry.type='button';retry.textContent='↻  Retry salesperson lookup';
- retry.onclick=()=>findStaff(url);list.append(retry);
- source.href=new URL('/',url).href;source.textContent='Open dealership website ↗';source.hidden=false;
- note.textContent=data?'Moe couldn’t find published salespeople for this site. A dealership email can still be used.':'Staff lookup failed. Try again or save the vehicle without a salesperson.';
- return
- }
- source.textContent='View dealer directory ↗';
- let backup=email.value;picker.refreshContact=v=>{backup=v;if((picker.dataset.person||picker.value==='dealer')&&!email.value){email.value=v;picker.onchange()}};
- people.forEach((p,i)=>picker.add(new Option(p.name+' · '+p.role,String(i))));
- if(backup&&!people.some(p=>p.email===backup.toLowerCase()))picker.add(new Option('Dealership contact · '+backup,'dealer'));
- picker.add(new Option('Enter another email',''));
- list.hidden=false;
- for(const option of picker.options){
- const row=document.createElement('button');row.type='button';row.value=option.value;row.textContent=option.text;
- row.onclick=()=>{picker.value=row.value;picker.onchange();if(!row.value)email.focus()};
- list.append(row);
- }
- list.scrollTop=0;
- picker.onchange=()=>{
- for(const row of list.children)row.setAttribute('aria-pressed',row.value===picker.value);
- const p=picker.value!==''&&people[picker.value];
- if(p){picker.dataset.person=p.name;email.value=p.email||backup}else{delete picker.dataset.person;email.value=picker.value==='dealer'?backup:''}
- source.hidden=!p;if(p)source.href=p.source;
- note.textContent=p?(picker.value==='0'?'Moe’s pick · ':'Selected · ')+p.name+' · '+p.role+(p.asOf?' (directory as of '+p.asOf+')':'')+(p.email?' · Direct email':(backup?' · Via dealership inbox. Forwarding is up to the dealer.':' · No email found. You can save a draft.')):picker.value==='dealer'?'Dealership contact':'Enter a sales email below.';
- };
- if(edited){picker.value='';list.lastElementChild.setAttribute('aria-pressed','true');return}
- picker.value='0';picker.onchange();picker.dispatchEvent(new Event('input',{bubbles:true}));
+ if(!backup&&!custom&&inspect)backup=people.find(p=>p.email)?.email||'';
+ if(!custom&&!chosen)email.value=backup;
+ for(const p of people)row(p.name,p.name+' · '+p.role,()=>select(p));
+ if(!custom)note.textContent=people.length?'The dealer can assign someone, or you can choose a name.':'No named staff found. You can still use an available dealership contact.';
+ reset();routing()
  });
 }
 let staffVersion=0;
@@ -13901,7 +13892,7 @@ let pending;const searchInventory=(function setupInventory(){
  const pick=add(card,'button','Review with Moe →');pick.className='primary';pick.onclick=()=>{
  pending={};results.hidden=true;el('confirmCar').reset();el('sourceLink').value=item.url;
  for(const k of ['carVin','carYear','carMake','carModel','storeName','carPrice','salesAddress'])el(k).value=item[k]||'';
- findStaff(item.url);el('hint').textContent='Check this MarketCheck listing before continuing.';
+ findStaff(item.url,true);el('hint').textContent='Check this MarketCheck listing before continuing.';
  el('priceStatus').textContent=item.carPrice?'MarketCheck listed price':'Confirm price with the dealer';
  el('phoneHint').textContent=item.salesPhone?'Published phone · '+item.salesPhone:'';
  el('editLink').textContent='← Back to results';el('editLink').onclick=showResults;panel('confirmCar');
@@ -13941,6 +13932,7 @@ let pending;const searchInventory=(function setupInventory(){
  try{
  const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href,vin:el('carVin').value}),signal:AbortSignal.timeout(9500)});
  if(!res.ok)throw Error(); const data=await res.json();if(token!==pending||el('confirmCar').hidden)return;
+ if(data.webForm)el('salesPicker').dataset.web='yes';
  if(data.salesAddress&&!el('salesList').hidden&&!touched.has('salesAddress'))el('salesPicker').refreshContact(data.salesAddress);
  let n=0;
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
@@ -13948,12 +13940,12 @@ let pending;const searchInventory=(function setupInventory(){
  }
  if(!touched.has('carPrice'))status.textContent=data.priceSource==='MarketCheck'?'MarketCheck listed price · Confirm current pricing with the dealer.':data.carPrice?'Check this price against the listing.':'Leave the price blank to request a dealer quote.';
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
- el('hint').textContent=data.inventoryMatch?'MarketCheck matched the VIN and dealership. Check the details and confirm the sales contact.':n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
- }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Price unavailable. Leave blank to request a quote from the dealer.'}}
+ el('hint').textContent=data.inventoryMatch?'MarketCheck matched the VIN and dealership. Check the vehicle details.':n?'Review details from '+u.hostname+'. Fill in any blanks.':before;
+ }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Price unavailable. Leave blank to request a quote from the dealer.'}}finally{if(token===pending){delete el('salesPicker').dataset.loading;routing()}}
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),salesPerson:el('salesPicker').dataset.person||'',features:[],photos:[],mileage:null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},viaForm:routing(),salesEmail:value('salesAddress'),salesPerson:el('salesPicker').dataset.person||'',features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
@@ -13996,7 +13988,8 @@ async function inbox(car){
  if(!d.enabled)add('p','Automatic negotiation is offline. You can save this vehicle, but no emails will be sent.');
  if(car){
  add('h2',car.name);
- const recipient=add('input');recipient.type='email';recipient.required=true;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
+ const useForm=!!car.viaForm;
+ const recipient=add('input');recipient.type='email';recipient.hidden=useForm;recipient.required=!useForm;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
  const plan=car.terms;if(car.salesPerson)add('p','Requested salesperson · '+car.salesPerson);
  if(plan){
  add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
@@ -14004,18 +13997,20 @@ async function inbox(car){
  const zip=add('input');zip.placeholder='Registration ZIP code';zip.inputMode='numeric';zip.maxLength=5;zip.hidden=!plan;zip.setAttribute('aria-label','Registration ZIP code');
  const existing=d.threads.find(t=>t.vin===car.vin&&t.state&&t.state!=='ready'&&t.recipient===(car.salesEmail||'').toLowerCase());
  if(existing)return thread(existing);
- const auto=false;
- if(auto)add('p','Moe will receive replies, use AI to evaluate pricing messages and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
+ const auto=!!(d.enabled&&plan&&(useForm||recipient.value));
+ if(useForm)add('p','Dealer inquiry form · '+new URL(car.url).hostname);
+ else if(!recipient.value)add('p','No dealer route found. Save a draft and review contact options later.');
+ if(auto)add('p','Moe will receive replies, use AI to evaluate pricing messages and follow up automatically for up to 7 days or 10 messages. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
  button(auto?'Authorize and start Moe':'Save listing',async()=>{
- if(auto&&(!recipient.reportValidity()||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
- const address=recipient.value.trim().toLowerCase();
- if(auto&&!confirm('Authorize Moe to send automated pricing requests to '+address+' for this vehicle?'))return;
+ if(auto&&((!useForm&&!recipient.reportValidity())||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
+ const address=recipient.value.trim().toLowerCase();const destination=useForm?'the inquiry form on '+new URL(car.url).hostname:address;
+ if(auto&&!confirm('Authorize Moe to send automated pricing requests to '+destination+' for this vehicle?'))return;
  const saved=await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:address,salesPerson:address===car.salesEmail?.toLowerCase()?car.salesPerson:''}});
  if(!saved.signedIn)return inbox(car);
  if(!auto)return inbox();
  const t=saved.threads.find(x=>x.vin===car.vin&&x.recipient===address);
  if(!t)throw Error('Could not locate deal.');
- await api('start',{id:t.id,confirm:true,plan:{...plan,zip:zip.value,person:address===car.salesEmail?.toLowerCase()?car.salesPerson:''}});await thread(t)
+ await api('start',{id:t.id,confirm:true,plan:{...plan,channel:useForm?'form':'email',zip:zip.value,person:address===car.salesEmail?.toLowerCase()?car.salesPerson:''}});await thread(t)
  },true);
  }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
@@ -14035,10 +14030,11 @@ async function thread(t){
  setTimeout(poll,30000);
  }
  for(const m of d.messages){add('strong',m.sender);add('small',new Date(m.created).toLocaleString());const p=add('p',m.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere'}
- if(!d.messages.length)add('p','No messages yet.');
- add('p','Moe · '+d.state+' · '+d.count+' of 10 emails');
+ if(d.plan?.assigned)add('p','Dealer reply contact · '+d.plan.assigned);if(!d.messages.length)add('p','No messages yet.');
+ add('p','Moe · '+d.state+' · '+d.count+' of 10 messages');
  if(['active','sending'].includes(d.state))button('Stop automatic negotiation',async()=>{await api('stop',{id:t.id});await thread(t)});
  if(d.state==='ready')add('p','Open the vehicle in Browser drafts to confirm buying terms and set up Moe.');
+ if(d.state==='delivery issue')add('p','Delivery could not be confirmed. Check for replies before trying again.');
  if(d.state==='review needed')add('p','Moe paused. Review the conversation above before making a decision.');
 }
 mine.onclick=()=>inbox();
