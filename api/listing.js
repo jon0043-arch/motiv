@@ -46,12 +46,45 @@ function parse(html,vin){
  const emails=[clean(dealer.email).replace(/^mailto:/i,''),...Array.from(html.matchAll(/href\s*=\s*["']mailto:([^?"'\s]+)/gi),m=>m[1]).filter(e=>/^(sales|internet|internetsales|info|newcars|usedcars)@/i.test(e))];
  return {carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:listedPrice(html,vin||id(car))||((!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:''),storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
 }
+function matchMarket(rows,vin,url){
+ const host=value=>{try{return new URL(/^https?:\/\//i.test(value)?value:'https://'+value).hostname.replace(/^www\./,'')}catch{return ''}};
+ const clean=x=>typeof x==='string'&& !/[<>\x00-\x1f]/.test(x)?x.trim().slice(0,110):'';
+ const found=rows.filter(x=>x?.vin?.toUpperCase()===vin&&host(x.dealer?.website||x.mc_dealership?.website||x.vdp_url)===host(url.href));
+ if(!found.length||new Set(found.map(x=>x.dealer?.id||x.dealer?.name)).size>1)return null;
+ const x=found[0],dealer=x.dealer||x.mc_dealership||{},b=x.build||{};
+ const prices=new Set(found.map(y=>Number(y.price)).filter(n=>n>=1000&&n<1e8&&Number.isInteger(n*100)));
+ const email=clean(dealer.seller_email);
+ return {carVin:vin,carYear:/^(19|20)\d\d$/.test(b.year)?String(b.year):'',carMake:clean(b.make),carModel:[clean(b.model),clean(b.trim)].filter(Boolean).join(' '),storeName:clean(dealer.name),salesPhone:clean(dealer.phone),salesAddress:/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?email:'',carPrice:prices.size===1?String([...prices][0]):''};
+}
+async function market(req,url,vin,signal){
+ const key=process.env.MARKETCHECK_API_KEY;
+ if(!key||!process.env.DATABASE_URL||!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))return null;
+ try{
+ const sql=require('@neondatabase/serverless').neon(process.env.DATABASE_URL);
+ await sql`create table if not exists moe_market_usage(bucket text primary key, calls integer, expires timestamptz)`;
+ const ip=require('node:crypto').createHash('sha256').update(String(req.headers['x-real-ip']||'unknown')).digest('hex');
+ const bucket='ip:'+ip+':'+Math.floor(Date.now()/3600000);
+ const month='month:'+new Date().toISOString().slice(0,7);
+ const [allowed]=await sql`insert into moe_market_usage values(${bucket},1,now()+interval '2 hours') on conflict(bucket) do update set calls=moe_market_usage.calls+1 where moe_market_usage.calls<12 returning calls`;
+ if(!allowed||signal.aborted)return null;
+ const [budget]=await sql`insert into moe_market_usage values(${month},1,now()+interval '40 days') on conflict(bucket) do update set calls=moe_market_usage.calls+1 where moe_market_usage.calls<500 returning calls`;
+ if(!budget||signal.aborted)return null;
+ if(budget.calls%25===1)await sql`delete from moe_market_usage where expires<now()`;
+ const endpoint=new URL('https://api.marketcheck.com/v2/search/car/active');
+ endpoint.search=new URLSearchParams({api_key:key,vin,nodedup:'true',rows:'10'});
+ const response=await fetch(endpoint,{signal,redirect:'error',headers:{accept:'application/json'}});
+ if(!response.ok){console.warn('Inventory status',response.status);return null}
+ return matchMarket((await response.json()).listings||[],vin,url)
+ }catch{console.warn('Inventory lookup unavailable');return null}
+}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return res.status(403).json({});
  try{
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
  const signal=AbortSignal.timeout(7500);
+ safe(u);
+ const inventory=market(req,u,String(req.body.vin||"").toUpperCase(),signal);
  let html=await read(u,signal).catch(()=>''),data=parse(html,req.body.vin);
  if(!data.carPrice && u.hostname==='www.landroverwillowgrove.com' && /^\/inventory\/2027-land-rover-discovery-s-all-wheel-drive-suv-[a-hj-npr-z0-9]{17}\/?$/i.test(u.pathname)){
  const alternate=new URL(u.pathname.replace('all-wheel-drive','3-0l-6-cylinder-awd'),u);
@@ -59,8 +92,12 @@ module.exports=async(req,res)=>{
  const match=parse(other,req.body.vin);
  if(match.carPrice){html=other;data=match}
  }
- console.info('listing result',html.length,!!data.carPrice);
- if(!html)return res.status(422).json({reason:'unavailable'});
+ const result=await inventory;
+ if(result){
+ for(const [k,v] of Object.entries(result))if(v&&!data[k]){data[k]=v;if(k==='carPrice')data.priceSource='MarketCheck'}
+ data.inventoryMatch=true;
+ }
+ if(!html&&!result)return res.status(422).json({reason:'unavailable'});
  if(!data.salesAddress||!data.salesPhone){
  const link=Array.from(html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']{1,240})["']/gi),m=>m[1]).find(x=>/\/contact(?:-?us)?(?:\.html?|\.aspx)?\/?$/i.test(x));
  if(link)try{const page=new URL(link,u);if(page.origin===u.origin&&page.href!==u.href){const more=parse(await read(page,signal),null);for(let k of ['salesAddress','salesPhone','storeName'])if(!data[k])data[k]=more[k];data.contactPage=page.href}}catch{}
