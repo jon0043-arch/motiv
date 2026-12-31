@@ -3190,13 +3190,47 @@ html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#ap
  #view-agent #stepBox .prow{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:start;font-size:15px;padding:16px 0}
  #view-agent #stepBox .edit{margin:0}
 }
+
+#intake .wideOnly{display:none}
+@media(min-width:900px){
+#intake:has(#begin:not([hidden])){background:#fff;overflow-x:hidden}
+#intake article:has(#begin:not([hidden])){display:block;position:relative;max-width:1520px;padding:0 6vw 22px;text-align:left;--scene:clamp(510px,36vw,655px)}
+#intake article:has(#begin:not([hidden])) header{margin:0;height:86px;border:0;padding:0}
+#intake article:has(#begin:not([hidden])) #mine{color:white;background:#101e2e;padding:14px 25px}
+#intake article:has(#begin:not([hidden])) .wideOnly{display:flex}
+#intake #lead{padding:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:end;height:calc(var(--scene)*.59)}
+#intake #road{position:absolute;z-index:-1;right:calc(50% - 50vw);top:86px;width:100vw;height:var(--scene);border-radius:0;background-color:#eff8ff;background-repeat:no-repeat;background-size:min(75vw,1330px) auto;background-position:right 27%;mask-image:none}
+#intake #road:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#eff8ff max(26%,calc(100% - 1325px)),#eff8fff5 36%,#eff8ff00 64%),linear-gradient(0deg,#eaf5ff66,transparent 20%)}
+#intake #lead h1{font-size:clamp(40px,4.35vw,76px);letter-spacing:-.063em;line-height:1.04;margin:14px 0 18px;color:#0a1b2c}
+#intake #lead h1 span{color:#0078dc}
+#intake #lead .intro{font-size:clamp(16px,1.2vw,20px);line-height:1.55;max-width:min(40vw,485px);color:#304e66;margin:0}
+#intake .kicker{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0365ac;align-items:center;gap:10px}
+#intake .kicker .moe{margin:0;width:36px;height:36px}
+#intake #begin{width:min(49vw,670px);margin-top:28px;display:flex;padding:8px;align-items:center;border-radius:19px;gap:4px;box-shadow:0 12px 34px #0c38542b;background:white;border:1px solid #d9e8f2}
+#intake #begin label{min-width:0;flex:1;font-size:0;margin:0;display:flex;align-items:center;padding-left:12px;color:#386987}
+#intake #begin svg{flex:none}
+#intake #begin .moe,#intake #begin p{display:none}
+#intake #begin #listing{background:white;border:0;margin:0;padding:14px 10px;font-size:clamp(14px,1vw,17px);min-width:0}
+#intake #begin .primary{width:auto;white-space:nowrap;border-radius:13px;font-size:15px;padding:18px 21px;background:#0078e5}
+#intake #begin .primary:hover{background:#005cbb}
+#intake #guide{position:relative;margin-top:calc(var(--scene)*.41 - 98px);padding:54px 0 46px;gap:4%;border-bottom:1px solid #e0eaf0}
+#intake #guide section{flex:1;display:flex;gap:16px;align-items:flex-start;text-align:left}
+#intake #guide svg{box-sizing:content-box;flex:none;background:#edf7ff;color:#0075dc;border-radius:16px;padding:14px}
+#intake #guide b{font-size:clamp(17px,1.25vw,21px);letter-spacing:-.035em}
+#intake #guide p{margin:7px 0 0;font-size:15px;line-height:1.55}
+#intake article:has(#begin:not([hidden]))>small{float:left;font-size:13px}
+#intake article:has(#begin:not([hidden]))>small br{display:none}
+#intake article:has(#begin:not([hidden])) .legalLinks{text-align:right;padding-top:6px}
+#intake .legalLinks button{font-size:13px}
+@media(max-width:1120px){#intake #guide section{flex-direction:column}#intake #begin{width:53vw}#intake #begin .primary{padding:16px 12px}}
+}
 </style>
 <main id="intake"><article>
 <header><button class="brand" id="fresh"><span class="bars" aria-hidden="true"><i></i><i></i></span><span class="wordmark">Moetiv</span></button><button id="mine">My Deals →</button></header>
-<div id="lead"><h1>You found the car.<br><span>Let Moe negotiate.</span></h1><div id="road"></div></div>
-<form id="begin"><label><span class="moe"></span>Paste the vehicle listing<input required type="url" id="listing" placeholder="https://dealer.com/vehicle/…" inputmode="url"></label>
+<div id="lead"><div class="wideOnly kicker"><span class="moe"></span>Meet Moe, your car buying assistant</div><h1>You found the car.<br><span>Let Moe negotiate.</span></h1><p class="wideOnly intro">Get an itemized quote, question extra fees and ask for a better price. You decide when to say yes.</p><div id="road"></div></div>
+<form id="begin"><label><span class="moe"></span>Paste the vehicle listing<svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></svg><input required type="url" id="listing" placeholder="Paste a dealer listing link" inputmode="url"></label>
 <p>Copy the link from the exact car on the dealer’s website.</p><button class="primary">Review vehicle →</button></form>
-<form id="confirmCar" hidden><h2>Confirm your vehicle</h2><p id="hint"></p>
+<div class="wideOnly" id="guide"><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></svg><div><b>Share the listing</b><p>Paste the link to the exact car you want from the dealer’s website.</p></div></section><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M7 3h4v6H7zM13 15h4v6h-4z"/></svg><div><b>Set your terms</b><p>Choose cash, finance or lease. Add your down payment and trade-in.</p></div></section><section><svg class="wideOnly" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg><div><b>Review the offer</b><p>Follow the conversation in My Deals. Only you can accept a deal.</p></div></section></div><form id="confirmCar" hidden><h2>Confirm your vehicle</h2><p id="hint"></p>
 <label>Listing link<input required type="url" id="sourceLink" readonly></label>
 <label>Dealership<input required maxlength="110" id="storeName"></label>
 <label>Year<input required type="number" min="1900" max="2030" id="carYear"></label>
@@ -3206,7 +3240,7 @@ html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#ap
 <label>Advertised price ($)<input required type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
 <p id="phoneHint"></p><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
-<div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer.<br>Drafts are stored in this browser.</small>
+<div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
 <div class="legalLinks"><button id="legalP">Privacy</button><button id="legalT">Terms</button></div>
 </article></main>
 <div class="app" id="app">
