@@ -13577,7 +13577,7 @@ function list(){
  panel('mylist');let box=el('mylist');box.textContent='My Deals';
  let count=0;
  for(const id of state.savedOrder){let c=state.saved[id];if(!c||!c.fromLink)continue;
- let b=document.createElement('button');b.textContent=c.name+' · '+c.dealer.name+' →';b.onclick=()=>openCar(c);box.append(b);count++}
+ let b=document.createElement('button');b.textContent=c.name+' · '+c.dealer.name+' →';b.onclick=()=>openCar(c);box.append(b);const sync=document.createElement('button');sync.textContent='Save to account inbox';sync.onclick=()=>window.openInbox(c);box.append(sync);count++}
  if(!count)box.append(document.createElement('p'),'Your listing drafts will appear here.');
  let add=document.createElement('button');add.textContent='+ New deal';add.onclick=()=>el('fresh').click();box.append(add)
 }
@@ -13617,5 +13617,61 @@ el('confirmCar').onsubmit=e=>{
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
 window.dealHome=list;
+})();
+</script><script>
+(()=>{
+const box=document.getElementById('mylist'),mine=document.getElementById('mine');
+let seq=0;
+function add(tag,text=''){const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
+function button(text,fn,primary=false){
+ const b=add('button',text);b.type='button';if(primary)b.className='primary';
+ b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){add('p',e.message)}finally{b.disabled=false}};return b
+}
+async function api(action,fields={}){
+ const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Please retry.');return data
+}
+function clear(){box.replaceChildren();document.getElementById('intake').scrollTop=0;seq++}
+function top(){button('← My Deals',()=>inbox());}
+async function inbox(car){
+ window.dealHome();clear();const n=seq;add('h2','My Deals');
+ button('+ New deal',()=>document.getElementById('fresh').click());
+ const status=add('p','Loading your inbox…');
+ let d;
+ try{d=await api('list')}catch{status.textContent='Inbox unavailable. Your browser drafts are still available.';button('Browser drafts',window.dealHome);return}
+ if(n!==seq)return;
+ status.remove();
+ if(!d.signedIn){
+ add('p','Sign in to save deals across devices. Only listings you choose are added to your account.');
+ const email=add('input');email.placeholder='Email address';email.type='email';email.autocomplete='email';email.setAttribute('aria-label','Email address');
+ button('Email me a sign-in code',async()=>{
+ const address=email.value.trim();await api('code',{email:address});clear();top();add('p','Enter the six-digit code sent to '+address+'. It expires in 10 minutes.');
+ const code=add('input');code.inputMode='numeric';code.maxLength=6;code.autocomplete='one-time-code';code.placeholder='Sign-in code';code.focus();
+ button('Verify and sign in',async()=>{await api('verify',{email:address,code:code.value.trim()});await inbox(car)},true)
+ },true);
+ button('Browser drafts',window.dealHome);return
+ }
+ add('p',d.email);button('Sign out',async()=>{await api('logout');clear();await inbox()});
+ if(!d.enabled)add('p','Inbox preview · Dealer email routing is not connected yet. Messages from the original request form still go to your personal email.');
+ if(car)button('Save '+car.name+' to this account',async()=>{await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:car.salesEmail}});await inbox()},true);
+ if(!d.threads.length)add('p','No deals saved to this account yet.');
+ for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' →',()=>thread(t));
+ button('Browser drafts',window.dealHome)
+}
+async function thread(t){
+ const n=++seq,d=await api('messages',{id:t.id});if(n!==seq)return;if(!d.signedIn)return inbox();
+ clear();top();add('h2',t.vehicle);add('p',t.dealer+' · '+t.vin);button('Refresh messages',()=>thread(t));
+ for(const m of d.messages){add('strong',m.sender);add('small',new Date(m.created).toLocaleString());const p=add('p',m.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere'}
+ if(!d.messages.length)add('p','No messages yet.');
+ add('strong','Review your draft');const draft=add('textarea');draft.value=d.draft;draft.maxLength=2500;draft.style='width:100%;min-height:170px;padding:12px;font:16px Inter;border:1px solid #b9d5ed;border-radius:12px;margin:10px 0';
+ if(!d.enabled||!t.recipient){add('p',!d.enabled?'Preview only. Dealer messaging is not connected.':'No confirmed sales email for this deal.');return}
+ button('Review email to '+t.recipient,async()=>{
+ if(!draft.value.trim()||draft.value.includes('[ZIP]'))throw Error('Complete your message and replace [ZIP] before sending.');
+ if(!confirm('Send this exact message to '+t.recipient+'?\n\n'+draft.value))return;
+ await api('send',{id:t.id,text:draft.value,confirm:true});await thread(t)
+ },true)
+}
+mine.onclick=()=>inbox();
+window.openInbox=inbox;
 })();
 </script></body></html>
