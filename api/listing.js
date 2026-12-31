@@ -1,0 +1,50 @@
+const https=require('node:https'),dns=require('node:dns').promises;
+function safe(url){
+ if(url.protocol!=='https:'||url.port||url.username||url.password||!/^([a-z0-9-]+\.)+[a-z]{2,63}$/.test(url.hostname))throw Error('address');
+}
+async function read(url, signal, hops=2){
+ safe(url);
+ const ips=await dns.resolve4(url.hostname);
+ const ip=ips.find(x=>!/^(?:0|10|127|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[789]\d|1[01]\d|12[0-7])|192\.(?:0|168|88)|198\.(?:1[89]|51)|203\.0|22[4-9]|23\d|24\d|25[0-5])\./.test(x));
+ if(!ip||signal.aborted)throw Error('address');
+ return new Promise((resolve,reject)=>{
+ const fail=()=>reject(Error('unavailable'));
+ https.get(url,{agent:false,signal,family:4,lookup:(h,o,cb)=>cb(null,ip,4),headers:{accept:'text/html','user-agent':'MoetivListingReader/1.0 (+https://moetiv.com)'}},r=>{
+ r.on('error',fail);
+ if([301,302,303,307,308].includes(r.statusCode)&&hops&&r.headers.location){
+ r.destroy();try{let next=new URL(r.headers.location,url);if(next.hostname.replace(/^www\./,'')!==url.hostname.replace(/^www\./,''))return fail();resolve(read(next,signal,hops-1))}catch{fail()}return}
+ if(r.statusCode!==200||!/^text\/html/i.test(r.headers['content-type']||'')){r.destroy();return fail()}
+ let size=0,parts=[];r.on('data',b=>{size+=b.length;if(size>4000000){r.destroy();fail()}else parts.push(b)});
+ r.on('end',()=>resolve(Buffer.concat(parts).toString('utf8')));
+ }).on('error',fail)
+ })
+}
+function parse(html,vin){
+ const rows=[];
+ function visit(x,d=0){if(!x||typeof x!=='object'||d>10||rows.length>2500)return;if(!Array.isArray(x))rows.push(x);for(const v of Object.values(x))visit(v,d+1)}
+ for(const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script\s*>/gi)){try{visit(JSON.parse(m[1]))}catch{}}
+ const clean=v=>['number','string'].includes(typeof v)&&!/[<>\x00-\x1f]/.test(v)?String(v).replace(/&amp;/g,'&').trim().slice(0,120):'';
+ const id=x=>clean(x.vehicleIdentificationNumber||x.vin||x.sku).toUpperCase().match(/^[A-HJ-NPR-Z0-9]{17}$/)?.[0];
+ const vehicles=rows.filter(x=>id(x)&&/Car|Vehicle|Product|Automobile/i.test(x['@type']));
+ const car=(vin?vehicles.find(x=>id(x)===vin):new Set(vehicles.map(id)).size===1?vehicles[0]:null)||{};
+ const offer=(Array.isArray(car.offers)?car.offers[0]:car.offers)||{};
+ const dealer=offer.seller||car.seller||rows.find(x=>/AutoDealer/i.test(x['@type']))||{};
+ const price=clean(offer.price).replace(/[$,]/g,'');
+ const emails=[clean(dealer.email).replace(/^mailto:/i,''),...Array.from(html.matchAll(/href\s*=\s*["']mailto:([^?"'\s]+)/gi),m=>m[1]).filter(e=>/^(sales|internet|internetsales|info|newcars|usedcars)@/i.test(e))];
+ return {carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:(!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:'',storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
+}
+module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return res.status(403).json({});
+ try{
+ const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
+ const signal=AbortSignal.timeout(7500);
+ const html=await read(u,signal);
+ const data=parse(html,req.body.vin);
+ if(!data.salesAddress||!data.salesPhone){
+ const link=Array.from(html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']{1,240})["']/gi),m=>m[1]).find(x=>/\/contact(?:-?us)?(?:\.html?|\.aspx)?\/?$/i.test(x));
+ if(link)try{const page=new URL(link,u);if(page.origin===u.origin&&page.href!==u.href){const more=parse(await read(page,signal),null);for(let k of ['salesAddress','salesPhone','storeName'])if(!data[k])data[k]=more[k];data.contactPage=page.href}}catch{}
+ }
+ return res.status(200).json(data)
+ }catch{return res.status(422).json({})}
+};
