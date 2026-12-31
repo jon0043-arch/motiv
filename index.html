@@ -13447,13 +13447,7 @@ function renderPacketReview(){
 function downloadPacket(){
   var c = packetCar();
   var photos = packet.trade && packet.trade.photos.length ? '<h3>Trade-in photos</h3>' + packet.trade.photos.map(function(p){ return '<figure style="display:inline-block;margin:6px;"><img src="' + p.data + '" style="width:220px;border-radius:8px;"><figcaption style="font-size:12px;">' + esc(p.label) + '</figcaption></figure>'; }).join('') : '';
-  var html = '<!doctype html><html><head><meta charset="utf-8"><title>Moetiv Deal Packet</title></head><body style="font-family:Inter,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;"><h2>Moetiv Deal Packet</h2><p>' + esc(packetSummary()) + '</p><pre style="white-space:pre-wrap;background:#f4f8fb;padding:14px;border-radius:10px;">' + esc(packetText()) + '</pre>' + photos + '<script>
-if(window.top===window&&location.hash==='#phone-preview'){
- const device=document.createElement('iframe');device.title="Moetiv mobile preview";device.src=location.pathname;
- device.style='display:block;width:min(390px,100vw);height:min(844px,100dvh);border:0;background:white;box-shadow:0 8px 44px #1233';
- document.body.replaceChildren(device);document.body.style='margin:0;display:grid;place-items:center;min-height:100dvh;background:#e8eef5'
-}
-</script></body></html>';
+  var html = '<!doctype html><html><head><meta charset="utf-8"><title>Moetiv Deal Packet</title></head><body style="font-family:Inter,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;"><h2>Moetiv Deal Packet</h2><p>' + esc(packetSummary()) + '</p><pre style="white-space:pre-wrap;background:#f4f8fb;padding:14px;border-radius:10px;">' + esc(packetText()) + '</pre>' + photos + '</body></html>';
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type:'text/html' })); a.download = 'moetiv-deal-packet.html'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
 }
 function sharePacket(){
@@ -13961,4 +13955,10 @@ async function thread(t){
 mine.onclick=()=>inbox();
 window.openInbox=inbox;
 })();
+</script><script>
+if(window.top===window&&location.hash==='#phone-preview'){
+ const device=document.createElement('iframe');device.title="Moetiv mobile preview";device.src=location.pathname;
+ device.style='display:block;width:min(390px,100vw);height:min(844px,100dvh);border:0;background:white;box-shadow:0 8px 44px #1233';
+ document.body.replaceChildren(device);document.body.style='margin:0;display:grid;place-items:center;min-height:100dvh;background:#e8eef5'
+}
 </script></body></html>
