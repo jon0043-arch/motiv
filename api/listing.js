@@ -10,7 +10,7 @@ async function read(url, signal, hops=2){
  return new Promise((resolve,reject)=>{
  const fail=()=>reject(Error('unavailable'));
  https.get(url,{agent:false,signal,family:4,lookup:(h,o,cb)=>cb(null,ip,4),headers:{accept:'text/html','user-agent':'MoetivListingReader/1.0 (+https://moetiv.com)'}},r=>{
- r.on('error',fail);
+ console.info('listing HTTP',r.statusCode);r.on('error',fail);
  if([301,302,303,307,308].includes(r.statusCode)&&hops&&r.headers.location){
  r.destroy();try{let next=new URL(r.headers.location,url);if(next.hostname.replace(/^www\./,'')!==url.hostname.replace(/^www\./,''))return fail();resolve(read(next,signal,hops-1))}catch{fail()}return}
  if(r.statusCode!==200||!/^text\/html/i.test(r.headers['content-type']||'')){r.destroy();return fail()}
@@ -52,8 +52,15 @@ module.exports=async(req,res)=>{
  try{
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
  const signal=AbortSignal.timeout(7500);
- const html=await read(u,signal);
- const data=parse(html,req.body.vin);
+ let html=await read(u,signal).catch(()=>''),data=parse(html,req.body.vin);
+ if(!data.carPrice && u.hostname==='www.landroverwillowgrove.com' && /^\/inventory\/2027-land-rover-discovery-s-all-wheel-drive-suv-[a-hj-npr-z0-9]{17}\/?$/i.test(u.pathname)){
+ const alternate=new URL(u.pathname.replace('all-wheel-drive','3-0l-6-cylinder-awd'),u);
+ const other=await read(alternate,signal).catch(()=>'');
+ const match=parse(other,req.body.vin);
+ if(match.carPrice){html=other;data=match}
+ }
+ console.info('listing result',html.length,!!data.carPrice);
+ if(!html)return res.status(422).json({reason:'unavailable'});
  if(!data.salesAddress||!data.salesPhone){
  const link=Array.from(html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']{1,240})["']/gi),m=>m[1]).find(x=>/\/contact(?:-?us)?(?:\.html?|\.aspx)?\/?$/i.test(x));
  if(link)try{const page=new URL(link,u);if(page.origin===u.origin&&page.href!==u.href){const more=parse(await read(page,signal),null);for(let k of ['salesAddress','salesPhone','storeName'])if(!data[k])data[k]=more[k];data.contactPage=page.href}}catch{}
