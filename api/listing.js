@@ -97,10 +97,57 @@ async function market(req,url,vin,signal,search){
  }catch{console.warn('Inventory lookup unavailable');return null}
 }
 function validOption(x){return typeof x==='string'&&x.length<=95&&!/[<>,|\x00-\x1f]/.test(x)}
+
+function staff(html,source){
+ const found=[];
+ const txt=s=>String(s||'').replace(/<[^>]{1,500}>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&#64;|&commat;/gi,'@').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+ function add(name,role,email){
+ name=txt(name);role=txt(role);email=txt(email).replace(/^mailto:/i,'').toLowerCase();
+ if(!/^[\p{L}.'’\-]+(?: [\p{L}.'’\-]+){1,4}$/u.test(name)||/\b(sales|team|staff|contact|manager|department|meet|email|service)\b/i.test(name))return;
+ if(role.length>72||!/\b(sales(person|man|woman)?|client advisor|product specialist|brand specialist|motoring advisor)\b/i.test(role)||/\b(service|parts|after.?sales|finance|rental|marketing)\b/i.test(role))return;
+ if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||/^(sales|info|internet|contact|service|parts|support|newcars|usedcars|internetsales|noreply)@/i.test(email))return;
+ if(email.split('@')[1]!==source.hostname.replace(/^www\./,''))return;
+ found.push({name,role,email,source:source.href});
+ }
+ for(const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){
+ try{JSON.parse(m[1],(k,v)=>{if(v?.['@type']==='Person')add(v.name,v.jobTitle,v.email);return v})}catch{}
+ }
+ const clean=html.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
+ const headings=[...clean.matchAll(/<(h[2-6]|strong|div|span|p)\b([^>]{0,500})>([^<>]{2,100})<\/\1>/gi)].filter(m=>!/(sales|advisor|specialist|manager|service|parts|finance)/i.test(m[3])&&(/^h|strong/.test(m[1])||/name/i.test(m[2])));
+ for(let i=0;i<headings.length;i++){
+ const h=headings[i],block=clean.slice(h.index+h[0].length,Math.min(headings[i+1]?.index??Infinity,h.index+3800));
+ const emails=new Set([...txt(block.replace(/mailto:/gi,' ')).matchAll(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi)].map(m=>m[0].toLowerCase()));
+ for(const m of block.matchAll(/mailto:([\w.+-]+@[\w.-]+\.[a-z]{2,})/gi))emails.add(m[1].toLowerCase());
+ if(emails.size!==1||/<\/(article|li)>[\s\S]*?mailto:/i.test(block))continue;
+ const role=[...block.matchAll(/>([^<>]{3,76})</g)].map(m=>txt(m[1])).find(t=>/sales|advisor|specialist/i.test(t));
+ add(h[3],role,[...emails][0]);
+ }
+ return found
+}
+async function directory(u,reader=read){
+ safe(u);
+ const root=new URL('/',u),signal=AbortSignal.timeout(6500);
+ const get=async url=>{try{return await reader(url,AbortSignal.any([signal,AbortSignal.timeout(3000)]))}catch{return ''}};
+ const html=await get(root),links=new Set();
+ for(const m of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']{1,240})["']/gi)){
+ try{const p=new URL(m[1],root);if(p.origin===root.origin&&!p.username&&!p.password&&/\/(?:[a-z-]*staff[a-z-]*|(?:meet-)?(?:our-|the-)?team|sales-team)(?:\/index)?(?:\.html?|\.aspx)?\/?$/i.test(p.pathname))links.add(p.pathname)}catch{}
+ }
+ if(!links.size)links.add('/about-us/staff/');
+ const pages=await Promise.all([...links].slice(0,2).map(async path=>{const url=new URL(path,root);return staff(await get(url),url)}));
+ const people=[...staff(html,root),...pages.flat()],unique=new Map();
+ for(const p of people){const prev=unique.get(p.email);if(!unique.has(p.email)||prev?.name!==p.name)unique.set(p.email,unique.has(p.email)?null:p)}
+ return [...unique.values()].filter(Boolean).sort((a,b)=>Number(/manager|director/i.test(a.role))-Number(/manager|director/i.test(b.role))).slice(0,80)
+}
+
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin)&&!(preview&&req.headers.origin==='https://'+req.headers.host))return res.status(403).json({});
  try{
+ if(req.body.directory===true){
+ const u=new URL(req.body.url);safe(u);
+ if(u.href.length>2600)throw Error();
+ return res.json({people:await directory(u)})
+ }
  if(req.body.search){
  const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
  const invalid=()=>res.status(400).json({error:'Check your search filters.'});
