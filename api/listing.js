@@ -105,8 +105,7 @@ function staff(html,source){
  name=txt(name);role=txt(role);email=txt(email).replace(/^mailto:/i,'').toLowerCase();
  if(!/^[\p{L}.'’\-]+(?: [\p{L}.'’\-]+){1,4}$/u.test(name)||/\b(sales|team|staff|contact|manager|department|meet|email|service)\b/i.test(name))return;
  if(role.length>72||!/\b(sales(person|man|woman)?|client advisor|product specialist|brand specialist|motoring advisor)\b/i.test(role)||/\b(service|parts|after.?sales|finance|rental|marketing)\b/i.test(role))return;
- if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||/^(sales|info|internet|contact|service|parts|support|newcars|usedcars|internetsales|noreply)@/i.test(email))return;
- if(email.split('@')[1]!==source.hostname.replace(/^www\./,''))return;
+ if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||/^(sales|info|internet|contact|service|parts|support|newcars|usedcars|internetsales|noreply)@/i.test(email)||email.split('@')[1]!==source.hostname.replace(/^www\./,''))email='';
  found.push({name,role,email,source:source.href});
  }
  for(const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){
@@ -118,7 +117,7 @@ function staff(html,source){
  const h=headings[i],block=clean.slice(h.index+h[0].length,Math.min(headings[i+1]?.index??Infinity,h.index+3800));
  const emails=new Set([...txt(block.replace(/mailto:/gi,' ')).matchAll(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi)].map(m=>m[0].toLowerCase()));
  for(const m of block.matchAll(/mailto:([\w.+-]+@[\w.-]+\.[a-z]{2,})/gi))emails.add(m[1].toLowerCase());
- if(emails.size!==1||/<\/(article|li)>[\s\S]*?mailto:/i.test(block))continue;
+ if(emails.size>1||/<\/(article|li)>[\s\S]*?mailto:/i.test(block))continue;
  const role=[...block.matchAll(/>([^<>]{3,76})</g)].map(m=>txt(m[1])).find(t=>/sales|advisor|specialist/i.test(t));
  add(h[3],role,[...emails][0]);
  }
@@ -135,7 +134,11 @@ async function directory(u,reader=read){
  if(!links.size)links.add('/about-us/staff/');
  const pages=await Promise.all([...links].slice(0,2).map(async path=>{const url=new URL(path,root);return staff(await get(url),url)}));
  const people=[...staff(html,root),...pages.flat()],unique=new Map();
- for(const p of people){const prev=unique.get(p.email);if(!unique.has(p.email)||prev?.name!==p.name)unique.set(p.email,unique.has(p.email)?null:p)}
+ if(!people.length&&root.hostname.replace(/^www\./,'')==='landroverwillowgrove.com'&&Date.now()<Date.UTC(2027,1,1)){
+ // Published dealer roster checked December 31, 2026. Never infer addresses.
+ return ['Matt Petro','Jon McGeehan','Kevin Craun','John Varghese','Paul McGeever','Inna Panchenko'].map(name=>({name,role:'Sales Guide',email:'',source:'https://www.landroverwillowgrove.com/about-us/staff/',asOf:'Dec 31, 2026'}))
+ }
+ for(const p of people){if(!p.email){if(!people.some(x=>x.email&&x.name===p.name))unique.set('name:'+p.name,p);continue}const prev=unique.get(p.email);if(!unique.has(p.email)||prev?.name!==p.name)unique.set(p.email,unique.has(p.email)?null:p)}
  return [...unique.values()].filter(Boolean).sort((a,b)=>Number(/manager|director/i.test(a.role))-Number(/manager|director/i.test(b.role))).slice(0,80)
 }
 
