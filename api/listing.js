@@ -25,7 +25,7 @@ function listedPrice(html,vin){
  const ids=[...text.matchAll(/\bVIN\s*[:#]?\s*([A-HJ-NPR-Z0-9]{17})\b/gi)];
  if(!ids.length||ids.some(m=>m[1].toUpperCase()!==vin))return '';
  const prices=new Set();
- for(const m of text.matchAll(/\b(?:retailer selling|dealer selling|advertised|internet|sale|our) price\s*[:*]?\s*\$\s*([0-9][0-9,]{2,9}(?:\.\d{2})?)(?![\d,.])/gi)){
+ for(const m of text.matchAll(/\b(?:retailer selling|dealer selling|advertised|internet|sale|our|market) price\s*[:*]?\s*\$\s*([0-9][0-9,]{2,9}(?:\.\d{2})?)(?![\d,.])/gi)){
  if(/^\s*(?:\/|per\b|a month|monthly|mo\b)/i.test(text.slice(m.index+m[0].length)))continue;
  if(!ids.some(id=>Math.abs(id.index-m.index)<2200))continue;
  const p=m[1].replace(/,/g,'');if(Number(p)>=1000&&Number(p)<100000000)prices.add(p);
