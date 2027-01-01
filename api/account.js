@@ -76,7 +76,7 @@ function verified(headers,raw,key){
  const mac=crypto.createHmac('sha256',Buffer.from(key.replace(/^whsec_/,''),'base64')).update(`${id}.${ts}.`).update(raw).digest();
  return String(sig).split(' ').some(s=>{if(!s.startsWith('v1,'))return false;const x=Buffer.from(s.slice(3),'base64');return x.length===mac.length&&crypto.timingSafeEqual(x,mac)})
 }
-async function readiness(res){
+async function readiness(res,req){
  // Inspect provider configuration only. Never return keys, message data or endpoints.
  const checks={};
  const get=async(resource,key=process.env.MOETIV_INBOUND_KEY)=>{
@@ -93,11 +93,16 @@ async function readiness(res){
  get('emails/receiving?limit=1').then(()=>checks.inbound=true).catch(e=>checks.inbound=e.message.slice(0,3))
  ]);
  checks.gateway=!!(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN);
+ const oidc=req.headers['x-vercel-oidc-token'];
+ checks.oidc=!!oidc;
+ if(oidc)try{const r=await fetch('https://ai-gateway.vercel.sh/v1/credits',{headers:{Authorization:'Bearer '+oidc}});checks.credits=r.status;if(r.ok)checks.funded=Number((await r.json()).balance)>0}catch{}
+ checks.defaultReply=domain.endsWith('.resend.app')||domain.endsWith('.resend.dev');
+ try{checks.mx=(await require('node:dns').promises.resolveMx(domain)).map(x=>/inbound-smtp|resend/i.test(x.exchange))}catch{checks.mx=false}
  checks.email=enabled;checks.scheduler=!!process.env.CRON_SECRET;
  return res.json(checks)
 }
 module.exports=async(req,res)=>{
- if(req.method==='GET'&&req.query?.check==='c6974a14c35f3ad541f79429797669ef4bde04f0'){res.setHeader('Cache-Control','no-store');return readiness(res)}
+ if(req.method==='GET'&&req.query?.check==='c6974a14c35f3ad541f79429797669ef4bde04f0'){res.setHeader('Cache-Control','no-store');return readiness(res,req)}
  res.setHeader('Cache-Control','private, no-store');
  const fail=(status,error)=>res.status(status).json({error});
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||''))return fail(405,'POST required');
