@@ -56,10 +56,11 @@ function matchMarket(rows,vin,url){
  const email=clean(dealer.seller_email);
  return {carVin:vin,carYear:/^(19|20)\d\d$/.test(b.year)?String(b.year):'',carMake:clean(b.make),carModel:[clean(b.model),clean(b.trim)].filter(Boolean).join(' '),storeName:clean(dealer.name),salesPhone:clean(dealer.phone),salesAddress:/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?email:'',carPrice:prices.size===1?String([...prices][0]):''};
 }
-async function market(req,url,vin,signal){
+async function market(req,url,vin,signal,search){
  const key=process.env.MARKETCHECK_API_KEY;
- if(!key||!process.env.DATABASE_URL||!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))return null;
+ if(!key||!process.env.DATABASE_URL||(!search&&(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))))return null;
  try{
+ if(process.env.DATABASE_URL){
  const sql=require('@neondatabase/serverless').neon(process.env.DATABASE_URL);
  await sql`create table if not exists moe_market_usage(bucket text primary key, calls integer, expires timestamptz)`;
  const ip=require('node:crypto').createHash('sha256').update(String(req.headers['x-real-ip']||'unknown')).digest('hex');
@@ -70,13 +71,32 @@ async function market(req,url,vin,signal){
  const [budget]=await sql`insert into moe_market_usage values(${month},1,now()+interval '40 days') on conflict(bucket) do update set calls=moe_market_usage.calls+1 where moe_market_usage.calls<500 returning calls`;
  if(!budget||signal.aborted)return null;
  if(budget.calls%25===1)await sql`delete from moe_market_usage where expires<now()`;
+ }
  const endpoint=new URL('https://api.marketcheck.com/v2/search/car/active');
- endpoint.search=new URLSearchParams({api_key:key,vin,nodedup:'true',rows:'10'});
+ endpoint.search=new URLSearchParams({api_key:key,...(search||{vin,nodedup:'true',rows:'10'})});
  const response=await fetch(endpoint,{signal,redirect:'error',headers:{accept:'application/json'}});
  if(!response.ok){console.warn('Inventory status',response.status);return null}
- return matchMarket((await response.json()).listings||[],vin,url)
+ const payload=await response.json();
+ if(search?.facets){
+ const name=search.facets.split('|')[0];
+ return (payload.facets?.[name]||[]).filter(x=>x.count>0&&x.item).map(x=>String(x.item)).filter(validOption).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ }
+ const rows=payload.listings||[];
+ if(!search)return matchMarket(rows,vin,url);
+ return rows.flatMap(x=>{
+ try{
+ const u=new URL(x.vdp_url);safe(u);
+ if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(x.vin)||u.href.includes(key))return [];
+ const item=matchMarket([x],x.vin,u);
+ if(!item||!item.storeName||!item.carModel)return [];
+ const photo=x.media?.photo_links?.find(v=>typeof v==='string'&&v.startsWith('https://')&&!v.includes(key)&&!v.includes('api_key='));
+ return [{...item,photo,distance:Number.isFinite(x.dist)?Math.round(x.dist):null,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
+ }catch{return []}
+ })
  }catch{console.warn('Inventory lookup unavailable');return null}
 }
+function validOption(x){return typeof x==='string'&&x.length<=95&&!/[<>,|\x00-\x1f]/.test(x)}
+
 function staff(html,source){
  const found=[];
  const txt=s=>String(s||'').replace(/<[^>]{1,500}>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&#64;|&commat;/gi,'@').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
@@ -123,6 +143,24 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||'')||!['https://moetiv.com','https://www.moetiv.com'].includes(req.headers.origin))return res.status(403).json({});
  try{
+ if(req.body.search){
+ const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
+ const invalid=()=>res.status(400).json({error:'Check your search filters.'});
+ if(![make,model,trim].every(validOption)||!['new','used'].includes(car_type)||year&&!/^(19|20)\d\d$/.test(year)||model&&!make||trim&&!model)return invalid();
+ const params={car_type};
+ for(const [k,v] of Object.entries({year,make,model,trim}))if(v)params[k]=v;
+ if(facet){
+ if(!['make','model','trim'].includes(facet)||facet==='model'&&!make||facet==='trim'&&!model)return invalid();
+ params.facets=facet+'|0|100|1';params.rows='0';
+ }else{
+ if(!/^\d{5}$/.test(zip)||!['25','50','100','200'].includes(radius)||!Number.isInteger(page)||page<0||page>7||price&&!/^\d{4,6}$/.test(price)||!['','price','dist','miles'].includes(sort))return invalid();
+ Object.assign(params,{zip,radius,rows:'12',start:String(page*12)});
+ if(price)params.price_range='0-'+price;
+ if(sort)Object.assign(params,{sort_by:sort,sort_order:'asc'});
+ }
+ const items=await market(req,null,null,AbortSignal.timeout(7500),params);
+ return items?res.json({items}):res.status(503).json({error:'Inventory unavailable. Try a listing link instead.'})
+ }
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
  const signal=AbortSignal.timeout(7500);
  safe(u);
