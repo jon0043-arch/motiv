@@ -3241,7 +3241,7 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
 <label>Advertised price ($) · Optional<input placeholder="Ask dealer for price" type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
-<p id="phoneHint"></p><details id="contactOptions" hidden style="grid-column:1/-1;text-align:left"><summary style="cursor:pointer;font-weight:650;padding:12px 0">Request a salesperson (optional)</summary><div id="contactRows" style="max-height:172px;overflow-y:auto;touch-action:pan-y"></div><small id="contactChoice" role="status"></small></details><label>Sales email if available<input type="email" id="salesAddress"></label>
+<p id="phoneHint"></p><div hidden id="directoryFallback" style="grid-column:1/-1;padding:14px;background:#eef7ff;border-radius:14px"><b>Willow Grove · Manager contact</b><p>CarEdge lists skeyte@jlrwg.com. This is a manager’s address, not a verified sales inbox. <a href="https://dt.caredge.com/dealer/land-rover-willow-grove--pa-willow-grove" target="_blank" rel="noopener noreferrer">Check source ↗</a></p><button type="button" id="useManager">Use manager email</button></div><details id="contactOptions" hidden style="grid-column:1/-1;text-align:left"><summary style="cursor:pointer;font-weight:650;padding:12px 0">Request a salesperson (optional)</summary><div id="contactRows" style="max-height:172px;overflow-y:auto;touch-action:pan-y"></div><small id="contactChoice" role="status"></small></details><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
 <div class="legalLinks"><button id="legalP">Privacy</button><button id="legalT">Terms</button></div>
@@ -13619,7 +13619,7 @@ let pending;el('begin').onsubmit=async e=>{
  if(/^(?:www\.)?landrovermainline\.com$/i.test(u.hostname))el('storeName').value='Land Rover Main Line';
  const keepTrim=(key,data)=>key==='carModel'&&slug&&pretty(slug[2]).toLowerCase().startsWith(String(data[key]).toLowerCase()+' ');
  el('hint').textContent='Check the vehicle details from '+u.hostname+'. You can continue without a price.';panel('confirmCar');
- const token=pending={};el('contactOptions').hidden=true;el('contactOptions').open=false;el('contactRows').replaceChildren();el('contactChoice').textContent='';el('salesAddress').oninput=null;el('phoneHint').textContent='';
+ const token=pending={};el('directoryFallback').hidden=true;el('contactOptions').hidden=true;el('contactOptions').open=false;el('contactRows').replaceChildren();el('contactChoice').textContent='';el('salesAddress').oninput=null;el('phoneHint').textContent='';
  const status=el('priceStatus');
  status.textContent='Checking dealer price…';
  el('carPrice').onpaste=e=>{
@@ -13650,6 +13650,12 @@ let pending;el('begin').onsubmit=async e=>{
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
  el('hint').textContent=data.inventoryMatch?'MarketCheck matched the VIN and dealership. Check the details and confirm the sales contact.':n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
  }catch{if(token===pending){el('hint').textContent=before;if(!touched.has('carPrice'))status.textContent='Price unavailable. Leave blank to request a quote from the dealer.'}}
+ finally{
+ if(token===pending&&!el('salesAddress').value&&/^(www\.)?landroverwillowgrove\.com$/.test(u.hostname)&&Date.now()<Date.UTC(2027,1,1)){
+ el('directoryFallback').hidden=false;
+ el('useManager').onclick=()=>{el('salesAddress').value='skeyte@jlrwg.com';el('salesAddress').dispatchEvent(new Event('input',{bubbles:true}));el('directoryFallback').hidden=true};
+ }
+ }
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
