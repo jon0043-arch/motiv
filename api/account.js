@@ -67,7 +67,7 @@ async function start(sql,t,b,owner,res,fail){
  const {method,term,down,monthly,zip,trade,miles='',maxOtd='',person=''}=b.plan||{};
  const p={method,term,down,monthly,zip,trade:trade===true,miles,maxOtd,person,follow:b.plan?.follow===true};
  if(typeof person!=='string'||!/^[\p{L}.'’ -]{0,64}$/u.test(person)||typeof maxOtd!=='string'||!/^(?:\d{1,8}(?:\.\d{1,2})?)?$/.test(maxOtd)||!['','7500','10000','12000','15000','18000','20000'].includes(miles))return fail(400,'Check the buyer preferences');
- try{p.dealerHost=new URL(t.listing).hostname.replace(/^www\./,'')}catch{return fail(400,'Check the listing URL')}
+ try{p.dealerHost=new URL(t.listing).hostname.replace(/^www\./,'');if(p.dealerHost==='landroverwillowgrove.com'&&t.recipient.endsWith('@jlrwg.com'))p.dealerHost='jlrwg.com'}catch{return fail(400,'Check the listing URL')}
  if(!enabled||b.confirm!==true||!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(t.recipient)||!p||!['Cash','Lease','Finance'].includes(p.method)||!/^\d{5}$/.test(p.zip)||![p.monthly,p.down].every(x=>typeof x==='string'&&/^(?:\d{1,8}(?:\.\d{1,2})?)?$/.test(x))||typeof p.term!=='string'||!/^(?:[1-9]\d{0,2})?$/.test(p.term))return fail(400,'Check terms and email routing');
  if(!await limit(sql,'start'+owner,3))return fail(429,'Start limit reached');
  const [job]=await sql`update moe_threads set plan=${JSON.stringify(p)}::jsonb,started=now(),run_state='active' where id=${t.id} and run_state='ready' returning *`;
