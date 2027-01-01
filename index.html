@@ -3151,6 +3151,42 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
 #intake #mylist .authLinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #e4edf5;padding-top:8px;margin-top:12px}
 #intake #mylist .authLinks button{width:auto;font-size:13px}
 #intake #mylist:has(.authTitle) p[role=alert]{color:#a32c21;margin:10px 0;font-size:14px}
+</style><style>
+#intake::after{content:"";display:block;height:calc(94px + env(safe-area-inset-bottom))}
+#intake #inventoryResults .swActive{scroll-margin-top:12px}
+@media(max-width:600px){#intake:has(.swActive) header{display:none}#intake #inventoryResults .swActive{gap:6px}#intake #inventoryResults .swActive .swPhoto{max-height:24svh}#intake #inventoryResults .swRow button{font-size:13px}}
+#intake #swDock{position:fixed;z-index:100;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;max-width:500px;width:calc(100% - 20px);border:1px solid #deebf5;border-radius:40px;background:#fffffffa;box-shadow:0 6px 32px #16365e25;padding:5px}
+#intake #swDock button{display:grid;justify-items:center;align-content:center;width:20%;gap:4px;font-size:11px;font-weight:600;color:#41546a;padding:5px 0;border-radius:28px;min-height:54px}
+#swDock svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#intake #swDock [aria-current=page]{background:#e5f4ff;color:#0066cf}
+#intake #swDock .moe{display:block;margin:0;width:34px;height:31px}
+#intake:has(#confirmCar:not([hidden])) #swDock,#intake:has(#mylist:not([hidden])) #swDock{display:none}
+#intake #inventoryResults{margin:10px auto 20px;gap:12px}
+#intake #inventoryResults h2{margin:0;font-size:24px;letter-spacing:-.04em}
+#intake #inventoryResults>p{margin:0;font-size:13px}
+#intake #inventoryResults button{min-height:42px;padding:9px 12px;font-size:14px}
+#intake #inventoryResults>button{justify-self:start;padding-left:0}
+#intake #inventoryResults .swBar{gap:4px;flex-wrap:wrap;justify-content:start}
+#intake #inventoryResults .swBar select{margin-left:auto;max-width:44%;font-size:13px}
+#intake #inventoryResults [aria-pressed=true]{background:#102338;color:white;border-radius:22px}
+#intake #inventoryResults .swCard{padding:12px;min-width:0;gap:8px;overflow-wrap:anywhere;box-shadow:0 8px 22px #1430520b}
+#intake #inventoryResults .swActive{grid-column:1/-1;max-width:440px;width:100%;justify-self:center;touch-action:none;user-select:none;cursor:grab;position:relative;box-shadow:0 15px 35px #16385e18}
+#intake .swActive[data-way]:after{content:attr(data-way);position:absolute;top:24px;left:24px;background:#092343ed;color:white;padding:9px 18px;border-radius:26px;font-weight:750}
+#intake #inventoryResults .swCard b{font-size:18px;letter-spacing:-.03em}
+#intake #inventoryResults .swCard p,#intake #inventoryResults .swCard a{font-size:13px;line-height:1.4}
+#intake .swPhoto{display:grid;place-items:center;background:linear-gradient(140deg,#eaf6ff,#f6faff);aspect-ratio:16/9;max-height:29svh;width:100%;border-radius:14px;overflow:hidden;color:#516780;font-size:13px}
+#intake .swPhoto img{height:100%;width:100%;min-height:0;object-fit:contain;pointer-events:none}
+#intake .swRow{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#intake #inventoryResults .swRow button{flex:1;border-radius:24px;background:#eef6ff;color:#0960bb;padding:10px 4px}
+#intake #inventoryResults .swRow .primary{background:#066ce4;color:white;flex:1.4}
+#intake #inventoryResults .swRow .swPass{color:#a43950;background:#fff0f3}
+#intake #inventoryResults .swTable{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:10px;align-items:stretch;overflow:auto;justify-content:start;scroll-snap-type:x proximity}
+#intake .swTable section{scroll-snap-align:start;min-width:0;padding:12px;overflow-wrap:anywhere;display:grid;grid-template-rows:94px 74px repeat(4,auto) 1fr auto}
+#intake .swTable .swPhoto{height:94px;aspect-ratio:auto}
+#intake .swTable b{overflow:auto}
+#intake .swTable span{display:block;font-size:12px;color:#58718b;margin-bottom:4px}
+#intake .swTable div{font-size:14px}
+#intake .swTable strong{font-size:18px}
 </style></head>
 <body><style>#intake #scenic[hidden],#intake #inventoryResults[hidden],#intake #inventoryFields[hidden],#intake #linkEntry[hidden]{display:none!important}
 html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#app>.view:not(#view-agent):not(#view-privacy):not(#view-terms),#app>nav,.tabbar,#app:not(.working){display:none!important}
@@ -13876,9 +13912,119 @@ let pending;const searchInventory=(function setupInventory(){
  const results=el('inventoryResults');
  function add(parent,tag,txt){const item=document.createElement(tag);item.textContent=txt;parent.append(item);return item}
  function showResults(){panel('inventoryResults');results.hidden=false}
- function home(){results.hidden=true;panel('begin')}
+ function home(){active('Discover');results.hidden=true;panel('begin')}
  el('fresh').onclick=()=>{controller?.abort();el('begin').reset();mode(true);home()};
- async function searchInventory(page=0,sort=''){
+let batch=null,at=0,view='Swipe',screen='Discover',historyStack=[];
+const keyOf=x=>'listing-'+x.carVin+'-'+new URL(x.url).hostname;
+function btn(p,t,fn,cls=''){const b=add(p,'button',t);b.type='button';b.className=cls;b.onclick=fn;return b}
+const dock=add(el('intake'),'div','');dock.id='swDock';dock.setAttribute('role','navigation');dock.setAttribute('aria-label','Shopping');
+function active(name){screen=name;for(const b of dock.children)b.setAttribute('aria-current',b.dataset.tab===name?'page':'false')}
+function discover(){controller?.abort();if(batch)render();else home()}
+for(const [name,path,fn] of [
+ ['Discover','M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',discover],
+ ['Saved','M12 21 4 13C-3 5 7 0 12 7 17 0 27 5 20 13Z',()=>collection('Saved')],
+ ['Moe','',()=>{if(screen==='Discover'&&view==='Swipe'&&!results.hidden&&batch?.items[at])review(batch.items[at]);else if(window.savedForMoe().length)collection('Moe');else{home();mode(false);el('listing').focus()}}],
+ ['Compare','M3 7h17l-4-4M21 17H4l4 4',()=>collection('Compare')],
+ ['My Deals','M4 6h16v15H4zM8 6V3h8v3M4 12h16M11 12v2h2v-2',()=>el('mine').click()]
+]){
+ const b=btn(dock,'',fn);b.dataset.tab=name;
+ b.innerHTML=(path?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>':'<span class="moe"></span>')+name;
+}
+active('Discover');
+function keep(x){
+ const id=keyOf(x);if(state.saved[id])return;
+ state.saved[id]={id,fromLink:true,vin:x.carVin,name:titleOf(x),year:+x.carYear,make:x.carMake,model:x.carModel,trim:'',price:+x.carPrice||null,url:x.url,dealer:{name:x.storeName,city:x.city,phone:x.salesPhone},salesEmail:x.salesAddress||'',salesPerson:'',features:[],photos:[],mileage:x.miles,swPhoto:x.photo,swDistance:x.distance};
+ state.savedOrder.unshift(id);persistSaved()
+}
+function forget(id){delete state.saved[id];state.savedOrder=state.savedOrder.filter(k=>k!==id);persistSaved()}
+function titleOf(x){return [x.carYear,x.carMake,x.carModel].filter(Boolean).join(' ')}
+function priceOf(x){return x.carPrice?'$'+Number(x.carPrice).toLocaleString('en-US'):'Request price'}
+function milesOf(x){return x.miles==null?'Ask dealer':Number(x.miles).toLocaleString()+' mi'}
+function photo(p,x){
+ const wrap=add(p,'div','');wrap.className='swPhoto';
+ const fallback=()=>{wrap.replaceChildren();const t=add(wrap,'div','');add(t,'span','').className='moe';add(t,'div','Photo unavailable')};
+ if(!x.photo)return fallback();
+ const img=add(wrap,'img','');img.draggable=false;img.loading='lazy';img.alt=titleOf(x);img.referrerPolicy='no-referrer';img.onerror=fallback;img.src=x.photo
+}
+function review(item){
+ pending={};results.hidden=true;el('confirmCar').reset();el('sourceLink').value=item.url;
+ for(const k of ['carVin','carYear','carMake','carModel','storeName','carPrice','salesAddress'])el(k).value=item[k]||'';
+ pending.miles=item.miles;for(const id of ['directoryFallback','contactOptions'])el(id).hidden=true;
+ el('contactRows').replaceChildren();el('contactChoice').textContent='';el('salesAddress').oninput=null;el('confirmCar').oninput=null;
+ el('hint').textContent='Check this MarketCheck listing before continuing.';
+ el('priceStatus').textContent=item.carPrice?'MarketCheck listed price':'Confirm price with the dealer';
+ el('phoneHint').textContent=item.salesPhone?'Published phone · '+item.salesPhone:'';
+ el('editLink').textContent='← Back to results';el('editLink').onclick=showResults;panel('confirmCar');
+ el('editLink').textContent='← Back to '+(screen==='Discover'?'results':screen);
+}
+function collection(name){
+ controller?.abort();active(name);showResults();results.replaceChildren();
+ btn(results,'← Discover',discover);add(results,'h2',name==='Moe'?'Choose a car for Moe':name);
+ const cars=window.savedForMoe().map(c=>({carVin:c.vin,carYear:c.year,carMake:c.make,carModel:c.model,carPrice:c.price,url:c.url,storeName:c.dealer.name,city:c.dealer.city,salesPhone:c.dealer.phone,salesAddress:c.salesEmail,photo:c.swPhoto,distance:c.swDistance,miles:c.mileage}));
+ if(!cars.length){add(results,'p','Swipe right or tap Save to add cars here.');btn(results,'Find cars',discover);return}
+ if(name!=='Compare'){btn(results,'Compare saved cars →',()=>collection('Compare'));for(const x of cars)card(x,false,true);return}
+ add(results,'p','Compare saved listings. Open My Deals for negotiated offers.');
+ const table=add(results,'div','');table.className='swTable';
+ for(const x of cars){
+ const col=add(table,'section','');photo(col,x);add(col,'b',titleOf(x));
+ for(const [k,v] of [['Listed price',priceOf(x)],['Mileage',milesOf(x)],['Distance',x.distance!=null?x.distance+' mi':'—'],['VIN',x.carVin],['Dealer',x.storeName]]){
+ const cell=add(col,'div','');add(cell,'span',k);add(cell,k==='Listed price'?'strong':'div',v)}
+ btn(col,'Review with Moe',()=>review(x),'primary')
+ }
+}
+function act(x,way){
+ if(way==='Moe')return review(x);
+ const added=way==='Save'&&!state.saved[keyOf(x)];
+ if(added)keep(x);historyStack.push({at,added:added?state.saved[keyOf(x)]:null});at++;render()
+}
+function gestures(c,x){
+ let start;
+ c.onpointerdown=e=>{if(!e.isPrimary||e.button||e.target.closest('a,button'))return;start=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+ function reset(){start=null;c.style.transform='';delete c.dataset.way}
+ c.onpointercancel=reset;c.onlostpointercapture=reset;
+ c.onpointermove=e=>{if(!start||!e.isPrimary)return;let dx=e.clientX-start[0],dy=e.clientY-start[1];
+ const vertical=Math.abs(dy)>Math.abs(dx);c.style.transform='translate('+dx+'px,'+Math.min(0,dy)+'px) rotate('+dx/30+'deg)';
+ if(vertical?dy<-66:Math.abs(dx)>60)c.dataset.way=vertical?'Moe':dx>0?'Save':'Pass';else delete c.dataset.way};
+ c.onpointerup=e=>{if(!start||!e.isPrimary)return;const way=c.dataset.way;reset();if(way)act(x,way)}
+}
+function card(x,swipe,saved=false){
+ const c=add(results,'section','');c.className='swCard'+(swipe?' swActive':'');
+ photo(c,x);add(c,'b',titleOf(x));add(c,'strong',priceOf(x));
+ add(c,'p',[x.storeName,x.city,x.distance!=null?x.distance+' mi away':'',x.miles!=null?milesOf(x):''].filter(Boolean).join(' · '));
+ const link=add(c,'a','Dealer listing ↗');link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';
+ const row=add(c,'div','');row.className='swRow';
+ if(swipe){gestures(c,x);btn(row,'× Pass',()=>act(x,'Pass'),'swPass')}
+ btn(row,'↑ Review with Moe',()=>review(x),'primary');
+ const save=btn(row,saved?'Remove':state.saved[keyOf(x)]?'♥ Saved':'♡ Save',()=>{
+ if(swipe)return act(x,'Save');
+ if(saved){forget(keyOf(x));collection(screen);return}
+ keep(x);save.textContent='♥ Saved'
+ })
+}
+
+function render(){
+ active('Discover');showResults();results.replaceChildren();
+ const {items,search,page,sort}=batch;
+ btn(results,'← Change search',home);
+ add(results,'h2',([search.year,search.make,search.model,search.trim].filter(Boolean).join(' ')||'Cars')+' near '+search.zip);
+ const bar=add(results,'div','');bar.className='swBar';
+ for(const v of ['Swipe','List'])btn(bar,v,()=>{view=v;render()}).setAttribute('aria-pressed',v===view);
+ const order=add(bar,'select','');order.setAttribute('aria-label','Sort by');
+ for(const [v,label] of [['','Best match'],['price','Lowest price'],['dist','Nearest'],['miles','Lowest mileage']])order.add(new Option(label,v));
+ order.value=sort;order.onchange=()=>searchInventory(0,order.value);
+
+ const status=add(results,'p',!items.length?'No matches. Try a wider radius.':(view==='Swipe'&&at<items.length?(at+1)+' of '+items.length:items.length+' cars')+' · '+search.radius+' mi · MarketCheck');
+ status.setAttribute('aria-live','polite');
+ if(view==='List')items.forEach(x=>card(x,false));
+ else if(items.length){
+ if(items[at])card(items[at],true);else{add(results,'h2','All caught up');btn(results,'View saved cars',()=>collection('Saved'))}
+ const actions=add(results,'div','');if(historyStack.length)btn(actions,'↶ Undo',()=>{const h=historyStack.pop();at=h.at;if(h.added&&h.added===state.saved[keyOf(items[at])])forget(keyOf(items[at]));render()});
+ add(actions,'p','← Pass  ·  ↑ Moe  ·  Save →')
+ }
+ const nav=add(results,'div','');if(page)btn(nav,'← Previous',()=>searchInventory(page-1,sort));
+ if(items.length>=10&&page<7)btn(nav,'Next listings →',()=>searchInventory(page+1,sort));
+}
+ async function searchInventory(page=0,sort=''){controller?.abort();active('Discover');
  const search=Object.fromEntries(new FormData(el('begin')));
  search.page=page;search.sort=sort;
  const c=controller=new AbortController();
@@ -13888,32 +14034,7 @@ let pending;const searchInventory=(function setupInventory(){
  const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search}),signal:c.signal});
  const d=await res.json();if(c.signal.aborted)return;
  if(!res.ok)throw Error(d.error||'Search unavailable');
- title.textContent=[search.year,search.make,search.model,search.trim].filter(Boolean).join(' ')+' near '+search.zip;
- const bar=add(results,'div','');add(bar,'b','Page '+(page+1));const order=add(bar,'select','');order.setAttribute('aria-label','Sort by');
- for(const [v,label] of [['','Best match'],['price','Lowest price'],['dist','Nearest'],['miles','Lowest mileage']])order.add(new Option(label,v));
- order.value=sort;order.onchange=()=>searchInventory(0,order.value);
- add(results,'p',d.items.length?`Showing ${d.items.length} listings within ${search.radius} miles · MarketCheck · Confirm availability with the dealer.`:'No active matches. Try a wider radius or paste a listing link.');
- for(const item of d.items){
- const card=add(results,'section','');
- if(item.photo){const img=add(card,'img','');img.loading='lazy';img.alt=item.carModel;img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=item.photo}
- add(card,'b',[item.carYear,item.carMake,item.carModel].join(' '));
- add(card,'strong',item.carPrice?'$'+Number(item.carPrice).toLocaleString('en-US'):'Request price');
- add(card,'p',[item.storeName,item.city,item.distance!=null?item.distance+" mi away":""].filter(Boolean).join(' · '));
- add(card,'p',item.carVin+(item.miles!=null?' · '+item.miles.toLocaleString()+' mi':''));
- const link=add(card,'a','View dealer listing ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
- const pick=add(card,'button','Review with Moe →');pick.className='primary';pick.onclick=()=>{
- pending={};results.hidden=true;el('confirmCar').reset();el('sourceLink').value=item.url;
- for(const k of ['carVin','carYear','carMake','carModel','storeName','carPrice','salesAddress'])el(k).value=item[k]||'';
- pending.miles=item.miles;for(const id of ['directoryFallback','contactOptions'])el(id).hidden=true;
- el('contactRows').replaceChildren();el('contactChoice').textContent='';el('salesAddress').oninput=null;el('confirmCar').oninput=null;
- el('hint').textContent='Check this MarketCheck listing before continuing.';
- el('priceStatus').textContent=item.carPrice?'MarketCheck listed price':'Confirm price with the dealer';
- el('phoneHint').textContent=item.salesPhone?'Published phone · '+item.salesPhone:'';
- el('editLink').textContent='← Back to results';el('editLink').onclick=showResults;panel('confirmCar');
- };
- }
- const nav=add(results,'div','');if(page)add(nav,'button','← Previous').onclick=()=>searchInventory(page-1,sort);
- if(d.items.length===12&&page<7)add(nav,'button','Next listings →').onclick=()=>searchInventory(page+1,sort);
+ batch={items:d.items,search,page,sort};at=0;historyStack=[];render();
  }catch(err){if(!c.signal.aborted){title.textContent='Search unavailable. Try a dealer listing instead.';add(results,'button','Paste a link').onclick=()=>{home();mode(false);el('listing').focus()}}}
  }
  return searchInventory;
@@ -13972,7 +14093,7 @@ let pending;const searchInventory=(function setupInventory(){
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesPerson:pending?.person||'',salesEmail:value('salesAddress'),features:[],photos:[],mileage:pending?.miles??null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesPerson:pending?.person||'',salesEmail:value('salesAddress'),features:[],photos:[],swPhoto:state.saved[id]?.swPhoto,swDistance:state.saved[id]?.swDistance,mileage:pending?.miles??null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();if(e.submitter?.id==='saveCompare'){pending=null;el('fresh').click();return}openCar(c)
 };
