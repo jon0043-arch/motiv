@@ -3127,7 +3127,18 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
   window.addEventListener('orientationchange', apply);
 })();
 </script>
-</head>
+<style>
+#intake #mylist .moeOffers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px;align-items:start;margin:18px 0}
+#intake #mylist .offerCell{display:block;background:white;border:1px solid #d9e5f4;border-radius:18px;padding:18px;overflow-wrap:anywhere;text-align:left;margin:0;min-width:0}
+#mylist .offerCell h3{margin:8px 0 0;font-size:21px;letter-spacing:-.04em}
+#mylist .offerRow{display:flex;justify-content:space-between;font-size:14px;padding:10px 0;border-bottom:1px solid #e2ebf5}
+#mylist .offerRow b{color:#1058b0}
+#mylist .quoteFlag{background:#fff3d9;color:#744410;padding:9px;border-radius:9px;margin:9px 0;font-size:14px}
+#intake #mylist .pickDeal{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:15px;line-height:1.45;text-align:left}
+#intake #mylist .pickDeal input{appearance:auto;width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:#0779ec;margin:0}
+#mylist details,#mylist select{padding:14px;border:1px solid #cbdff5;border-radius:14px;margin:12px 0;width:100%;font:inherit;background:#f5faff;color:#153051;overflow-wrap:anywhere;text-align:left}
+#mylist summary{font-weight:650;cursor:pointer}
+</style></head>
 <body><style>
 html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#app>.view:not(#view-agent):not(#view-privacy):not(#view-terms),#app>nav,.tabbar,#app:not(.working){display:none!important}
 #app.working{position:fixed!important;inset:0!important;margin:auto!important;width:100%!important;max-width:740px!important;height:100dvh!important;padding:0!important;z-index:90;background:white}
@@ -3242,7 +3253,7 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
 <label>Advertised price ($) · Optional<input placeholder="Ask dealer for price" type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
 <p id="phoneHint"></p><div hidden id="directoryFallback" style="grid-column:1/-1;padding:14px;background:#eef7ff;border-radius:14px"><b>Willow Grove · Manager contact</b><p>CarEdge lists skeyte@jlrwg.com. This is a manager’s address, not a verified sales inbox. <a href="https://dt.caredge.com/dealer/land-rover-willow-grove--pa-willow-grove" target="_blank" rel="noopener noreferrer">Check source ↗</a></p><button type="button" id="useManager">Use manager email</button></div><details id="contactOptions" hidden style="grid-column:1/-1;text-align:left"><summary style="cursor:pointer;font-weight:650;padding:12px 0">Request a salesperson (optional)</summary><div id="contactRows" style="max-height:172px;overflow-y:auto;touch-action:pan-y"></div><small id="contactChoice" role="status"></small></details><label>Sales email if available<input type="email" id="salesAddress"></label>
-<button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
+<button class="primary">Continue with Moe →</button><button type="submit" id="saveCompare">Save & add another dealer</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
 <div class="legalLinks"><button id="legalP">Privacy</button><button id="legalT">Terms</button></div>
 </article></main>
@@ -13661,9 +13672,9 @@ el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
  let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesPerson:pending?.person||'',salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
- if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
+ if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();if(e.submitter?.id==='saveCompare'){pending=null;el('begin').reset();panel('begin');el('listing').focus();return}openCar(c)
 };
-window.dealHome=list;
+window.dealHome=list;window.savedForMoe=()=>state.savedOrder.map(id=>state.saved[id]).filter(c=>c?.fromLink&&c.vin&&c.url);
 })();
 </script><script>
 (()=>{
@@ -13680,9 +13691,62 @@ async function api(action,fields={}){
 }
 function clear(){box.replaceChildren();document.getElementById('intake').scrollTop=0;seq++}
 function top(){button('← My Deals',()=>inbox());}
+function node(parent,tag,txt=''){const e=document.createElement(tag);e.textContent=txt;parent.append(e);return e}
+function check(parent,txt){
+ const row=node(parent,'label');row.className='pickDeal';
+ const e=node(row,'input');e.type='checkbox';node(row,'span',txt);return e
+}
+const money=n=>n==null?'—':n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+function quoteView(parent,t){
+ const q=t.quote;
+ if(!q){node(parent,'p','Waiting for written numbers');return}
+ const fields=[['Out the door',money(q.otd)],['Selling price',money(q.selling)],['Dealer fees',money(q.fees)],['Add-ons',money(q.extras)],['Monthly',money(q.monthly)],['Down',money(q.down)],['Term',q.term&&q.term+' months'],['APR',q.apr!=null?q.apr+'%':null],['Due at signing',money(q.due)],['Miles per year',q.miles],['Money factor',q.factor],['Residual',q.residual!=null?q.residual+'%':null]];
+ for(const [k,v] of fields){if(!v||v==='—'&&k!=='Out the door')continue;const row=node(parent,'div');row.className='offerRow';node(row,'span',k);node(row,'b',v)}
+ for(const f of q.flags||[])node(parent,'div',f).className='quoteFlag';
+ node(parent,'small',q.source+' · Check against the original')
+}
+function compare(rows,demo=false){
+ clear();top();add('h2',demo?'Sample negotiation':'Compare offers');
+ if(demo)add('p','Illustration only. No emails are sent.');
+ const filters=add('select');filters.setAttribute('aria-label','Filter deals');
+ filters.add(new Option('All recent deals',''));
+ const groups=[...new Set(rows.map(t=>t.batch).filter(Boolean))];
+ groups.forEach((g,i)=>filters.add(new Option('Search '+(groups.length-i)+' · '+rows.find(t=>t.batch===g).vehicle,g)));
+ const status=add('p'),grid=add('div');grid.className='moeOffers';
+ function paint(){
+ const items=rows.filter(t=>!filters.value||t.batch===filters.value);
+ status.textContent=items.length+' deals · '+items.filter(t=>t.quote).length+' quotes · '+items.filter(t=>['active','sending'].includes(t.state)).length+' negotiating';
+ grid.replaceChildren();
+ for(const t of items){
+ const card=node(grid,'article');card.className='offerCell';
+ node(card,'small',(t.method||'Draft')+' · '+t.state);node(card,'h3',t.dealer);node(card,'p',t.vehicle);node(card,'small',t.vin+' · '+(t.sent_count||0)+' emails sent');
+ quoteView(card,t);
+ if(!demo){const open=node(card,'button','View conversation →');open.onclick=()=>thread(t)}
+ }
+ }
+ filters.onchange=paint;paint();
+ if(!demo){const current=seq;const poll=async()=>{if(current!==seq||box.hidden||!grid.isConnected)return;try{const d=await api('list');if(seq!==current)return;if(!d.signedIn)return inbox();rows=d.threads;paint()}catch{status.textContent='Refresh unavailable. Retrying…'}setTimeout(poll,30000)};setTimeout(poll,30000)}
+}
+function sample(){
+ compare(['Northside Motors','Valley Auto','West Street Cars'].map((dealer,i)=>({dealer,vehicle:'2027 Discovery S',vin:'Sample '+(i+1),sent_count:[3,2,1][i],state:i===0?'review needed':'active',method:'Cash',quote:i===2?null:{selling:[68900,69800][i],fees:[495,595][i],extras:[0,995][i],otd:[74120,76245][i],source:'Sample quote',flags:i?['Ask to remove add-ons']:[]}})),true)
+}
+function upload(t,d){
+ if(d.reads>=3){add('p','All three worksheet attempts used.');return}
+ const details=add('details');node(details,'summary','Analyze a worksheet · '+(3-d.reads)+' attempts left');
+ node(details,'p','PDF, JPEG or PNG up to 3 MB. Remove personal and financial identifiers first. AI reads one offer and replaces the displayed quote. No email is sent.');
+ const file=node(details,'input');file.type='file';file.accept='application/pdf,image/jpeg,image/png';
+ const go=node(details,'button','Analyze with AI'),note=node(details,'p');
+ go.onclick=async()=>{const f=file.files[0];if(!f||f.size>3000000){note.textContent='Select a file up to 3 MB.';return}
+ go.disabled=true;note.textContent='Reading the offer…';
+ try{const data=await new Promise((ok,fail)=>{const r=new FileReader();r.onerror=fail;r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(f)});
+ const result=await api('worksheet',{id:t.id,confirm:true,file:{type:f.type,data}});if(!result.signedIn)return inbox();await thread(t)
+ }catch(e){note.textContent=e.message||'Unable to read file.'}finally{go.disabled=false}}
+}
+
 async function inbox(car){
  window.dealHome();clear();const n=seq;add('h2','My Deals');
  button('+ New deal',()=>document.getElementById('fresh').click());
+ button('See a sample comparison',sample);
  const status=add('p','Loading your inbox…');
  let d;
  try{d=await api('list')}catch{status.textContent='Inbox unavailable. Your browser drafts are still available.';button('Browser drafts',window.dealHome);return}
@@ -13698,12 +13762,17 @@ async function inbox(car){
  },true);
  button('Browser drafts',window.dealHome);return
  }
+ if(d.threads.length)button('Compare offers →',()=>compare(d.threads),true);
  add('p',d.email);button('Sign out',async()=>{await api('logout');clear();await inbox()});
  if(!d.enabled)add('p','Automatic negotiation is offline. You can save this vehicle, but no emails will be sent.');
  if(car){
  add('h2',car.name);
  const recipient=add('input');recipient.type='email';recipient.required=true;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
- const plan=car.terms;if(car.salesPerson)add('p','Requested salesperson · '+car.salesPerson);if(!car.salesEmail)add('p','No sales email was found. You can keep the draft or enter a verified dealer address.');
+ if(!recipient.value){
+ const previous=d.threads.find(t=>{try{return t.sent_count>0&&t.recipient&&new URL(t.listing).hostname===new URL(car.url).hostname&&t.dealer===car.dealer.name}catch{return false}});
+ if(previous){recipient.value=previous.recipient;add('p','From your previous deal at this dealership. Confirm the address before sending.')}
+ }
+ const plan=car.terms;if(car.salesPerson)add('p','Requested salesperson · '+car.salesPerson);if(!recipient.value)add('p','No sales email was found. You can keep the draft or enter a verified dealer address.');
  if(plan){
  add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.miles?plan.miles+' mi/year':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
  }
@@ -13711,18 +13780,50 @@ async function inbox(car){
  const existing=d.threads.find(t=>t.vin===car.vin&&t.state&&t.state!=='ready'&&t.recipient===(car.salesEmail||'').toLowerCase());
  if(existing)return thread(existing);
  const auto=!!(plan&&d.enabled);
+ const additional=[];
+ let analyze;
+ if(auto){
+ const others=window.savedForMoe().filter(c=>c.vin!==car.vin);
+ if(others.length){
+ const panel=add('details');panel.open=true;node(panel,'summary','Compare up to five dealerships');
+ node(panel,'p','Select comparable vehicles. Moe uses these same terms for each dealer. For matching cash quotes, Moe may reference a lower written total without naming the other dealer.');
+ for(const other of others){
+ const toggle=check(panel,other.dealer.name+' · '+other.name+' · '+other.vin);
+ const address=node(panel,'input');address.type='email';address.placeholder='Sales email';address.value=other.salesEmail||'';address.hidden=true;address.required=true;
+ toggle.onchange=()=>{address.hidden=!toggle.checked};additional.push({toggle,address,other})
+ }
+ }else add('p','To compare dealers, save more listings as browser drafts first. You can select up to four more here.');
+ analyze=check(box,'Use AI to extract figures from dealer replies and up to three PDF or image worksheets per deal. Files go to the AI provider for analysis. Verify numbers with the dealer.');
+ }
  if(auto)add('p','Your maximum price and monthly target stay private. Moe can send up to two reminders at least 48 hours apart if the dealer stays silent. A salesperson at the same dealer domain can take over the email thread.');
  if(auto)add('p','Moe will receive replies, use AI to evaluate pricing messages and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
  button(auto?'Authorize and start Moe':'Save listing',async()=>{
  if(auto&&(!recipient.reportValidity()||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
- const address=recipient.value.trim().toLowerCase();
- if(auto&&!confirm('Authorize Moe to email '+address+' for this vehicle, including up to two reminders if unanswered?'))return;
- const saved=await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:address}});
- if(!saved.signedIn)return inbox(car);
- if(!auto)return inbox();
- const t=saved.threads.find(x=>x.vin===car.vin&&x.recipient===address);
- if(!t)throw Error('Could not locate deal.');
- await api('start',{id:t.id,confirm:true,plan:{...plan,person:address===car.salesEmail?.toLowerCase()?car.salesPerson||'':'',follow:true,zip:zip.value}});await thread(t)
+ const picks=[{other:car,address:recipient},...additional.filter(x=>x.toggle.checked)];
+ if(picks.length>5)throw Error('Choose at most five dealers.');
+ const seen=new Set();
+ const rows=picks.map(({other:c,address:field})=>{
+ const address=field.value.trim().toLowerCase();
+ if(auto&&(!field.checkValidity()||seen.has(address)))throw Error('Each dealership needs its own valid email address.');
+ seen.add(address);return {name:c.name,vin:c.vin,url:c.url,dealer:{name:c.dealer.name},salesEmail:address,person:address===c.salesEmail?.toLowerCase()?c.salesPerson||'':''}
+ });
+ if(auto&&!confirm('Authorize Moe to negotiate by email with these dealers for up to seven days and ten emails each, including two reminders?\\n\\n'.replaceAll('\\n',String.fromCharCode(10))+rows.map(c=>c.dealer.name+' · '+c.vin+' · '+c.salesEmail).join(String.fromCharCode(10))))return;
+ const group=crypto.randomUUID(),outcomes=[];
+ for(const c of rows){
+ try{
+ const saved=await api('save',{car:c});
+ if(!saved.signedIn)throw Error('Sign in again');
+ const t=saved.threads.find(x=>x.vin===c.vin&&x.recipient===c.salesEmail);
+ if(!t)throw Error('Deal unavailable');
+ if(auto&&t.state==='ready'){
+ const started=await api('start',{id:t.id,confirm:true,plan:{...plan,analyze:analyze.checked,group,person:c.person,follow:true,zip:zip.value}});
+ if(!started.ok)throw Error('Check My Deals before retrying');
+ outcomes.push(c.dealer.name+' · Started')
+ }else outcomes.push(c.dealer.name+' · '+t.state)
+ }catch(e){outcomes.push(c.dealer.name+' · '+e.message)}
+ }
+ clear();top();add('h2',auto?'Negotiation status':'Saved deals');
+ outcomes.forEach(x=>add('p',x));button('Open My Deals',()=>inbox(),true)
  },true);
  }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
@@ -13732,12 +13833,12 @@ async function inbox(car){
 async function thread(t){
  const n=++seq,d=await api('messages',{id:t.id});if(n!==seq)return;if(!d.signedIn)return inbox();
  clear();top();add('h2',t.vehicle);add('p',t.dealer+' · '+t.vin);button('Refresh messages',()=>thread(t));
- const stamp=seq;
+ if(d.quote)quoteView(box,d);upload(t,d);const stamp=seq;
  if(['active','sending'].includes(d.state)){
  add('p','Moe monitors replies automatically, even after you close this page.');
  const poll=async()=>{if(seq!==stamp||box.hidden||box.closest('[hidden]'))return;
  try{const next=await api('messages',{id:t.id});if(seq!==stamp)return;
- if(next.state!==d.state||next.messages?.length!==d.messages.length)return thread(t)}catch{}
+ if(next.quote?.recorded!==d.quote?.recorded||next.state!==d.state||next.messages?.length!==d.messages.length)return thread(t)}catch{}
  setTimeout(poll,30000)};
  setTimeout(poll,30000);
  }
