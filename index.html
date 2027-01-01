@@ -3138,6 +3138,19 @@ html.desk-mode #view-home .home-bg-shade{background:linear-gradient(180deg,trans
 #intake #mylist .pickDeal input{appearance:auto;width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:#0779ec;margin:0}
 #mylist details,#mylist select{padding:14px;border:1px solid #cbdff5;border-radius:14px;margin:12px 0;width:100%;font:inherit;background:#f5faff;color:#153051;overflow-wrap:anywhere;text-align:left}
 #mylist summary{font-weight:650;cursor:pointer}
+</style><style>
+#intake article:has(>#mylist:not([hidden]) .authTitle) :is(#mine),#intake #mylist:has(.authTitle)+small{display:none}
+#intake #mylist:has(.authTitle){max-width:448px;margin:clamp(12px,5vh,60px) auto 0;padding:clamp(20px,5vw,34px);border-radius:22px;background:white;border:1px solid #e1ebf4;box-shadow:0 10px 35px #173d6410;font-family:Inter,sans-serif}
+#intake #mylist .authTitle{margin:0;font-size:28px;line-height:1.2;letter-spacing:-.045em;color:#102032}
+#intake #mylist:has(.authTitle) p{font-size:15px;line-height:1.5;margin:9px 0 22px;color:#50647a;overflow-wrap:anywhere}
+#intake #mylist:has(.authTitle) label{display:block;font-size:14px;font-weight:650;margin:0 0 7px;color:#182e42}
+#intake #mylist:has(.authTitle) input{height:50px;border-radius:12px;padding:0 14px;font-size:16px;background:#fbfdff;margin:0;width:100%;border:1px solid #c5d5e4}
+#intake #mylist:has(.authTitle) input:focus{outline:3px solid #d4ebff;border-color:#0871df}
+#intake #mylist:has(.authTitle) button{border:0;padding:10px 0;min-height:44px;font-size:14px;text-align:center;color:#0964b6}
+#intake #mylist:has(.authTitle) button.primary{margin:14px 0 8px;border-radius:12px;font-size:16px;font-weight:650;background:#076ada;color:white;min-height:50px;text-align:center}
+#intake #mylist .authLinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #e4edf5;padding-top:8px;margin-top:12px}
+#intake #mylist .authLinks button{width:auto;font-size:13px}
+#intake #mylist:has(.authTitle) p[role=alert]{color:#a32c21;margin:10px 0;font-size:14px}
 </style></head>
 <body><style>#intake #scenic[hidden],#intake #inventoryResults[hidden],#intake #inventoryFields[hidden],#intake #linkEntry[hidden]{display:none!important}
 html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#app>.view:not(#view-agent):not(#view-privacy):not(#view-terms),#app>nav,.tabbar,#app:not(.working){display:none!important}
@@ -13972,7 +13985,7 @@ let seq=0;
 function add(tag,text=''){const el=document.createElement(tag);el.textContent=text;box.append(el);return el}
 function button(text,fn,primary=false){
  const b=add('button',text);b.type='button';if(primary)b.className='primary';
- b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){add('p',e.message)}finally{b.disabled=false}};return b
+ b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){if(b.isConnected){box.querySelector('p[role=alert]')?.remove();add('p',e.message).setAttribute('role','alert')}}finally{b.disabled=false}};return b
 }
 async function api(action,fields={}){
  const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
@@ -14042,14 +14055,23 @@ async function inbox(car){
  if(n!==seq)return;
  status.remove();
  if(!d.signedIn){
- add('p','Sign in to save deals across devices. Only listings you choose are added to your account.');
- const email=add('input');email.placeholder='Email address';email.type='email';email.autocomplete='email';email.setAttribute('aria-label','Email address');
- button('Email me a sign-in code',async()=>{
- const address=email.value.trim();await api('code',{email:address});clear();top();add('p','Enter the six-digit code sent to '+address+'. It expires in 10 minutes.');
- const code=add('input');code.inputMode='numeric';code.maxLength=6;code.autocomplete='one-time-code';code.placeholder='Sign-in code';code.focus();
- button('Verify and sign in',async()=>{await api('verify',{email:address,code:code.value.trim()});await inbox(car)},true)
+ box.replaceChildren();add('h2','My Deals').className='authTitle';
+ add('p','Sign in to track negotiations and compare offers across devices.');
+ add('label','Email address').htmlFor='dealEmail';
+ const email=add('input');email.id='dealEmail';email.required=true;email.placeholder='you@example.com';email.type='email';email.autocomplete='email';email.setAttribute('aria-label','Email address');
+ const send=button('Send sign-in code',async()=>{
+ if(!email.reportValidity())return;
+ const address=email.value.trim();await api('code',{email:address});if(box.hidden||!email.isConnected)return;clear();add('h2','Check your email').className='authTitle';add('p','We sent a code to '+address+'. It expires in 10 minutes.');add('label','Six-digit code').htmlFor='dealCode';
+ const code=add('input');code.id='dealCode';code.inputMode='numeric';code.maxLength=6;code.autocomplete='one-time-code';code.placeholder='Sign-in code';code.focus();
+ const verify=button('Verify and sign in',async()=>{await api('verify',{email:address,code:code.value.trim()});await inbox(car)},true);
+ code.onkeydown=e=>{if(e.key==='Enter')verify.click()};
+ button('Use a different email',()=>inbox(car))
  },true);
- button('Browser drafts',window.dealHome);return
+ email.onkeydown=e=>{if(e.key==='Enter')send.click()};
+ const links=add('div');links.className='authLinks';
+ links.append(button('+ New deal',()=>document.getElementById('fresh').click()),button('Sample comparison',sample));
+ if(window.savedForMoe().length)button('View drafts on this device',window.dealHome);
+ return
  }
  if(d.threads.length)button('Compare offers →',()=>compare(d.threads),true);
  add('p',d.email);button('Sign out',async()=>{await api('logout');clear();await inbox()});
