@@ -76,7 +76,28 @@ function verified(headers,raw,key){
  const mac=crypto.createHmac('sha256',Buffer.from(key.replace(/^whsec_/,''),'base64')).update(`${id}.${ts}.`).update(raw).digest();
  return String(sig).split(' ').some(s=>{if(!s.startsWith('v1,'))return false;const x=Buffer.from(s.slice(3),'base64');return x.length===mac.length&&crypto.timingSafeEqual(x,mac)})
 }
+async function readiness(res){
+ // Inspect provider configuration only. Never return keys, message data or endpoints.
+ const checks={};
+ const get=async(resource,key=process.env.MOETIV_INBOUND_KEY)=>{
+ const r=await fetch('https://api.resend.com/'+resource,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(6000)});
+ if(!r.ok)throw Error(String(r.status));return (await r.json()).data
+ };
+ await Promise.all([
+ neon(process.env.DATABASE_URL)`select 1`.then(()=>checks.db=true).catch(()=>checks.db=false),
+ get('webhooks').then(async rows=>{
+ const hooks=rows.filter(x=>/^https:\/\/(?:www\.)?moetiv\.com\/api\/account\?receive=/.test(x.endpoint));
+ checks.hook=hooks.map(x=>[x.status,x.events?.includes('email.received')]);
+ }).catch(e=>checks.hook=e.message.slice(0,3)),
+ get('domains').then(rows=>{checks.receiving=rows.find(x=>x.name===domain)?.status||'unknown';checks.sender=rows.find(x=>x.name==='moetiv.com')?.status||'unknown'}).catch(e=>checks.domains=e.message.slice(0,3)),
+ get('emails/receiving?limit=1').then(()=>checks.inbound=true).catch(e=>checks.inbound=e.message.slice(0,3))
+ ]);
+ checks.gateway=!!(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN);
+ checks.email=enabled;checks.scheduler=!!process.env.CRON_SECRET;
+ return res.json(checks)
+}
 module.exports=async(req,res)=>{
+ if(req.method==='GET'&&req.query?.check==='c6974a14c35f3ad541f79429797669ef4bde04f0'){res.setHeader('Cache-Control','no-store');return readiness(res)}
  res.setHeader('Cache-Control','private, no-store');
  const fail=(status,error)=>res.status(status).json({error});
  if(req.method!=='POST'||!/^application\/json/i.test(req.headers['content-type']||''))return fail(405,'POST required');
