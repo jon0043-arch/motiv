@@ -3241,7 +3241,7 @@ html body :is(#intake,#app,#modalRoot,.sheet,.modal,.toast) :not(.brand,.wordmar
 <label>Model and trim<input required maxlength="95" id="carModel"></label>
 <label>VIN<input required pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" maxlength="17" id="carVin" placeholder="17 characters"></label>
 <label>Advertised price ($) · Optional<input placeholder="Ask dealer for price" type="number" min="1" max="99999999" step=".01" id="carPrice" inputmode="decimal"></label><small id="priceStatus" role="status"></small>
-<p id="phoneHint"></p><label>Sales email if available<input type="email" id="salesAddress"></label>
+<p id="phoneHint"></p><details id="contactOptions" hidden style="grid-column:1/-1;text-align:left"><summary style="cursor:pointer;font-weight:650;padding:12px 0">Request a salesperson (optional)</summary><div id="contactRows" style="max-height:172px;overflow-y:auto;touch-action:pan-y"></div><small id="contactChoice" role="status"></small></details><label>Sales email if available<input type="email" id="salesAddress"></label>
 <button class="primary">Continue with Moe →</button><button type="button" id="editLink">Change link</button></form>
 <div id="mylist" hidden></div><small>You review the request before Moe contacts the dealer. <br>Drafts are stored in this browser.</small>
 <div class="legalLinks"><button id="legalP">Privacy</button><button id="legalT">Terms</button></div>
@@ -11819,7 +11819,7 @@ function syncActiveDeal(){
   var c = packetCar();
   if(c){ snap.carName = c.name; snap.carTrim = c.trim; snap.carPrice = c.price; snap.dealerName = c.dealer.name; snap.dealerCity = c.dealer.city || ''; }
   snap.structure = packet.structure; snap.monthly = packet.monthly; snap.down = packet.down;
-  snap.term = packet.term; snap.cash = packet.cash || ''; snap.maxOtd = packet.maxOtd; snap.notes = packet.notes;
+  snap.miles=packet.miles||'';snap.term = packet.term; snap.cash = packet.cash || ''; snap.maxOtd = packet.maxOtd; snap.notes = packet.notes;
   try { snap.trade = packet.trade ? JSON.parse(JSON.stringify(packet.trade)) : null; } catch(e){ snap.trade = packet.trade; }
   try { snap.deal = packet.deal ? JSON.parse(JSON.stringify(packet.deal)) : null; } catch(e){ snap.deal = packet.deal; }
   snap.updatedAt = new Date().toISOString();
@@ -11852,7 +11852,7 @@ function activateDeal(id){
   syncActiveDeal();
   var snap = dealById(id); if(!snap) return;
   var contact = packet.contact;
-  packet = { carId: snap.carId || null, structure: normStructure(snap.structure || ''), monthly: snap.monthly || '', down: snap.down || '', term: snap.term || '', cash: snap.cash || '', maxOtd: snap.maxOtd || '', trade: snap.trade ? JSON.parse(JSON.stringify(snap.trade)) : null, notes: snap.notes || '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', apr: packet.apr || '', deal: snap.deal ? JSON.parse(JSON.stringify(snap.deal)) : null };
+  packet = { carId: snap.carId || null, structure: normStructure(snap.structure || ''), monthly: snap.monthly || '', down: snap.down || '', miles:snap.miles||'',term: snap.term || '', cash: snap.cash || '', maxOtd: snap.maxOtd || '', trade: snap.trade ? JSON.parse(JSON.stringify(snap.trade)) : null, notes: snap.notes || '', contact: contact, zip: packet.zip || '', timeline: packet.timeline || '', apr: packet.apr || '', deal: snap.deal ? JSON.parse(JSON.stringify(snap.deal)) : null };
   activeDealId = id;
   deals = [snap].concat(deals.filter(function(d){ return d.id !== id; }));
   agentPickedCar = !!snap.carId;
@@ -12669,7 +12669,7 @@ function renderStep(){
   else if(agentStep===1){
     box.innerHTML = '<div class="astep">' + wizHead(1,'About you') +
       '<label>Your real name *</label><input id="byName" autocomplete="name" placeholder="First and last name" value="' + esc(packet.contact.name) + '">' +
-      '<p style="font-size:13px;line-height:1.55;margin:9px 0 2px;opacity:.88;">Use your full name for the dealer request. You can review it before sending.</p>' +
+      '<p style="font-size:13px;line-height:1.55;margin:9px 0 2px;opacity:.88;">Your contact information stays with Moetiv during automatic negotiation.</p>' +
       '<label>Email *</label><input id="byEmail" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(packet.contact.email) + '">' +
       '<label>Phone (optional)</label><input id="byPhone" type="tel" autocomplete="tel" placeholder="Optional" value="' + esc(packet.contact.phone) + '">' +
       '<div class="formerr" id="byErr" style="display:none;"></div>' +
@@ -12692,15 +12692,41 @@ function renderStep(){
   else if(agentStep===2){
     box.innerHTML = '<div class="astep">' + wizHead(2,'How are you buying?') +
       '<div class="achips" id="stChips"><button type="button" class="achip" data-v="Lease" aria-pressed="' + (packet.structure==='Lease') + '">Lease</button><button type="button" class="achip" data-v="Finance" aria-pressed="' + (packet.structure==='Finance') + '">Finance</button><button type="button" class="achip" data-v="Cash" aria-pressed="' + (packet.structure==='Cash') + '">Cash</button></div>' +
-      '<div class="arow" style="margin-top:12px;"><div><label>Monthly ($)</label><input id="stMonthly" inputmode="numeric" placeholder="e.g. 800" value="' + esc(packet.monthly) + '"></div><div><label>Money down ($)</label><input id="stDown" inputmode="numeric" placeholder="e.g. 5000" value="' + esc(packet.down) + '"></div></div>' +
-      '<div class="arow" style="margin-top:2px;"><div><label>Term (months)</label><input id="stTerm" inputmode="numeric" placeholder="e.g. 36 / 60" value="' + esc(packet.term) + '"></div><div><label>Max out-the-door ($)</label><input id="stMaxOtd" inputmode="numeric" placeholder="Optional" value="' + esc(packet.maxOtd) + '"></div></div>' +
+      "<section id=\"estimate\" style=\"margin:14px 0;background:#eef7ff;padding:15px;border-radius:16px;color:#11304d\">\n<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px\"><label for=\"stDown\">Down payment ($)</label><input id=\"stDown\" style=\"width:108px;text-align:right;font-size:16px\" inputmode=\"numeric\" placeholder=\"Optional\"></div>\n<input type=\"range\" min=\"0\" max=\"20000\" step=\"100\" id=\"downSlide\" aria-label=\"Down payment in dollars\" style=\"width:100%;display:block;appearance:auto;-webkit-appearance:auto;height:42px;accent-color:#0879ed;background:transparent;border:none;padding:0;box-shadow:none;margin:0\">\n<div style=\"display:flex;justify-content:space-between;font-size:12px\"><span>$0</span><span id=\"downTop\"></span></div>\n<div style=\"margin-top:12px;font-size:13px\">Estimated monthly payment</div>\n<output id=\"estPay\" aria-live=\"polite\" style=\"font-size:28px;font-weight:750;color:#005cbf\"></output>\n<details><summary id=\"estTerms\" style=\"cursor:pointer;padding:8px 0;font-size:13px\"></summary>\n<label for=\"estPrice\">Selling price ($)</label><input id=\"estPrice\" inputmode=\"decimal\">\n<label id=\"rateText\" for=\"estRate\"></label><input id=\"estRate\" inputmode=\"decimal\">\n<div id=\"leaseOnly\"><label for=\"estMSRP\">MSRP ($)</label><input id=\"estMSRP\" inputmode=\"decimal\"><label for=\"estResidual\">Residual (%)</label><input id=\"estResidual\" inputmode=\"decimal\" value=\"60\"></div></details>\n<small id=\"estNotes\" style=\"display:block;font-size:12px;line-height:1.45;color:#415c73\"></small></section>\n<div class=\"arow\"><div><label for=\"stMonthly\">Monthly target ($)</label><input id=\"stMonthly\" inputmode=\"numeric\" placeholder=\"Optional\"></div><div><label for=\"stTerm\">Term (months)</label><input id=\"stTerm\" inputmode=\"numeric\"></div></div>\n<label for=\"stMaxOtd\">Max out-the-door ($)</label><input id=\"stMaxOtd\" inputmode=\"numeric\" placeholder=\"Optional\">" +
+      '<div id="leaseMiles"><label for="annualMiles">Annual lease mileage</label><select id="annualMiles"><option value="">Ask dealer for options</option>'+[7500,10000,12000,15000,18000,20000].map(n=>'<option value="'+n+'">'+n.toLocaleString('en-US')+' miles</option>').join('')+'</select></div><p style="font-size:13px">Your monthly target and maximum total stay private.</p>' +
       wizNav('Next →', { back: wizBackFor(2) }) + '</div>';
     box.querySelectorAll('#stChips .achip').forEach(function(ch){ ch.addEventListener('click', function(){ box.querySelectorAll('#stChips .achip').forEach(function(x){x.setAttribute('aria-pressed','false');}); ch.setAttribute('aria-pressed','true'); }); });
+    const price=packetCar()?.price||'',slide=$('downSlide'),down=$('stDown'),term=$('stTerm');
+    down.value=packet.down||'';term.value=packet.term||'';$('stMonthly').value=packet.monthly||'';$('stMaxOtd').value=packet.maxOtd||'';
+    $('estPrice').value=$('estMSRP').value=price;
+    $('annualMiles').value=packet.miles||'';let previous='',slideLimit=0,rates={Lease:'0.00250',Finance:'6'},terms={Lease:'',Finance:''};
+    const dollars=v=>'$'+Math.round(v).toLocaleString('en-US');
     function refreshTerms(){
       const method=box.querySelector('#stChips [aria-pressed="true"]')?.dataset.v;
-      for(const id of ['stDown','stTerm','stMonthly'])$(id).parentElement.style.display=method==='Cash'?'none':'';
+      const show=method==='Lease'||method==='Finance',lease=method==='Lease';
+      $('leaseMiles').style.display=lease?'block':'none';$('estimate').style.display=show?'block':'none';
+      for(const id of ['stDown','stTerm','stMonthly'])$(id).parentElement.style.display=show?(id==='stDown'?'flex':''):'none';
       box.querySelector('[data-next]').disabled=!method;
+      if(!show)return;
+      if(previous!==method){
+        if(previous){rates[previous]=$('estRate').value;terms[previous]=term.value;term.value=terms[method]}
+        $('estRate').value=rates[method];previous=method;
+      }
+      term.placeholder=lease?'36':'60';
+      $('leaseOnly').style.display=lease?'block':'none';
+      $('rateText').textContent=lease?'Money factor':'APR (%)';
+      const num=id=>Number(String($(id).value).replace(/[$,]/g,'').trim()||NaN);
+      const cost=num('estPrice'),d=down.value.trim()?num('stDown'):0,n=term.value.trim()?num('stTerm'):lease?36:60,r=num('estRate'),msrp=num('estMSRP'),pct=num('estResidual'),rv=msrp*pct/100;
+      const max=slideLimit=Math.max(slideLimit,1000,Math.ceil((cost>0?cost*.3:20000)/1000)*1000,Number.isFinite(d)?Math.ceil(d/1000)*1000:0);
+      slide.max=max;slide.value=d>=0?d:0;slide.setAttribute('aria-valuetext',dollars(+slide.value));$('downTop').textContent=dollars(max);
+      const valid=cost>0&&d>=0&&d<=cost&&Number.isInteger(n)&&n>0&&n<=120&&r>=0&&r<=(lease?0.05:100)&&(!lease||msrp>0&&pct>=0&&pct<=100&&rv<=cost-d);
+      const amount=valid?(lease?((cost-d-rv)/n+(cost-d+rv)*r):pmtFor(cost-d,r,n)):0;
+      $('estPay').textContent=valid?dollars(amount)+' / mo':!price&&!cost?'Enter a price':'Check inputs';
+      $('estTerms').textContent=(valid?n+' mo · '+(lease?r+' factor · '+pct+'% residual':r+'% APR'):'Edit assumptions')+' ▾';
+      $('estNotes').textContent=(valid?'Illustration using '+dollars(cost)+' and '+dollars(d)+' down. ':'')+(lease?'Confirm MSRP, mileage, money factor and residual with the dealer. ':'')+'Excludes tax, fees, trade and incentives. Only your entered terms go to Moe.';
     }
+    slide.addEventListener('input',()=>{down.value=slide.value;refreshTerms()});
+    for(const id of ['stDown','stTerm','estPrice','estRate','estMSRP','estResidual'])$(id).addEventListener('input',refreshTerms);
     $('stChips').addEventListener('click',refreshTerms);refreshTerms();
     const money=id=>$(id).value.trim().replace(/^\$/,'').replace(/,/g,'');
     box.querySelector('[data-next]').addEventListener('click',e=>{
@@ -12713,7 +12739,7 @@ function renderStep(){
       if(skipped)return;
       var sel = box.querySelector('#stChips .achip[aria-pressed="true"]');
       packet.structure = sel ? sel.getAttribute('data-v') : packet.structure;
-      packet.monthly=money('stMonthly');packet.down=money('stDown');packet.term=money('stTerm');packet.maxOtd=money('stMaxOtd');packet.cash='';
+      packet.miles=packet.structure==='Lease'?$('annualMiles').value:'';packet.monthly=money('stMonthly');packet.down=money('stDown');packet.term=money('stTerm');packet.maxOtd=money('stMaxOtd');packet.cash='';
       if(packet.structure==='Cash')packet.down=packet.monthly=packet.term='';
     });
   }
@@ -12833,7 +12859,7 @@ function dealerTermsLines(){
     else if(packet.structure) out.push('They’d like to ' + (packet.structure === 'Lease' ? 'lease' : 'finance') + ' and are open on the exact terms — your numbers will help them decide.');
     else out.push('They haven’t locked in terms yet — your numbers will help them decide.');
   }
-  if(packet.maxOtd) out.push('For context, their out-the-door budget is around $' + packet.maxOtd + '.');
+  
   return out;
 }
 function dealerTradeLines(){
@@ -13305,7 +13331,7 @@ function renderPacketReview(){
     if(!chk.checked)return;
     if(!packet.structure){agentStep=2;agentReturn=true;renderStep();return}
     persistPacket();
-    window.openInbox({...c,terms:{method:packet.structure,down:packet.down||'',monthly:packet.monthly||'',term:packet.term||'',trade:!!packet.trade}});
+    window.openInbox({...c,terms:{method:packet.structure,maxOtd:packet.maxOtd||'',miles:packet.miles||'',down:packet.down||'',monthly:packet.monthly||'',term:packet.term||'',trade:!!packet.trade}});
   };
   scrollChat();
 }
@@ -13593,7 +13619,7 @@ let pending;el('begin').onsubmit=async e=>{
  if(/^(?:www\.)?landrovermainline\.com$/i.test(u.hostname))el('storeName').value='Land Rover Main Line';
  const keepTrim=(key,data)=>key==='carModel'&&slug&&pretty(slug[2]).toLowerCase().startsWith(String(data[key]).toLowerCase()+' ');
  el('hint').textContent='Check the vehicle details from '+u.hostname+'. You can continue without a price.';panel('confirmCar');
- const token=pending={};el('phoneHint').textContent='';
+ const token=pending={};el('contactOptions').hidden=true;el('contactOptions').open=false;el('contactRows').replaceChildren();el('contactChoice').textContent='';el('salesAddress').oninput=null;el('phoneHint').textContent='';
  const status=el('priceStatus');
  status.textContent='Checking dealer price…';
  el('carPrice').onpaste=e=>{
@@ -13611,6 +13637,15 @@ let pending;el('begin').onsubmit=async e=>{
  for(const key of ['carVin','carYear','carMake','carModel','carPrice','storeName','salesAddress']){
  if(data[key]&&!touched.has(key)&&!keepTrim(key,data)&&!(key==='storeName'&&el(key).value)){el(key).value=data[key];n++}
  }
+ if(data.people?.length){
+ const rows=el('contactRows'),email=el('salesAddress'),base=email.value;
+ el('contactOptions').hidden=false;
+ const pick=p=>{token.person=p?.name||'';email.value=p?.email||base;for(const row of rows.children){const on=row.value===token.person;row.setAttribute('aria-pressed',on);row.style.background=on?'#e5f3ff':'#fff'}el('contactChoice').textContent=p?(p.email?'Direct sales email':base?'Forwarding requested. The dealer decides who replies.':'Email unavailable'):'Let the dealership assign a salesperson.'};
+ for(const p of [null,...data.people]){
+ const row=document.createElement('button');row.type='button';row.value=p?.name||'';row.textContent=p?p.name+' · '+p.role:'Let the dealer assign someone';row.style.cssText='width:100%;display:block;min-height:48px;text-align:left;padding:10px;color:#124675;border:1px solid #d2e6fa';row.onclick=()=>pick(p);rows.append(row)
+ }
+ pick(null);email.oninput=()=>{token.person='';el('contactChoice').textContent='Custom contact';for(const row of rows.children){row.style.background='white';row.setAttribute('aria-pressed',false)}}
+ }
  if(!touched.has('carPrice'))status.textContent=data.priceSource==='MarketCheck'?'MarketCheck listed price · Confirm current pricing with the dealer.':data.carPrice?'Check this price against the listing.':'Leave the price blank to request a dealer quote.';
  if(data.salesPhone)el('phoneHint').textContent='Published phone · '+data.salesPhone;
  el('hint').textContent=data.inventoryMatch?'MarketCheck matched the VIN and dealership. Check the details and confirm the sales contact.':n?'Review details from '+u.hostname+' and confirm the dealer contact before continuing. Fill in any blanks.':before;
@@ -13618,7 +13653,7 @@ let pending;el('begin').onsubmit=async e=>{
 };
 el('confirmCar').onsubmit=e=>{
  e.preventDefault();let vin=value('carVin').toUpperCase(),id='listing-'+vin+'-'+new URL(value('sourceLink')).hostname;
- let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
+ let c={id,vin,fromLink:true,year:+value('carYear'),make:value('carMake'),model:value('carModel'),trim:'',price:value('carPrice')?+value('carPrice'):null,url:value('sourceLink'),dealer:{name:value('storeName'),city:'',phone:el('phoneHint').textContent.replace('Published phone · ','')},salesPerson:pending?.person||'',salesEmail:value('salesAddress'),features:[],photos:[],mileage:null};
  c.name=[c.year,c.make,c.model].join(' ');if(!c.dealer.name||!c.model||!c.make||/[<>]/.test(c.name+c.dealer.name)){alert('Check the dealer and vehicle names.');return}
  if(!state.saved[id])state.savedOrder.unshift(id);state.saved[id]=c;persistSaved();openCar(c)
 };
@@ -13662,29 +13697,30 @@ async function inbox(car){
  if(car){
  add('h2',car.name);
  const recipient=add('input');recipient.type='email';recipient.required=true;recipient.value=car.salesEmail||'';recipient.placeholder='Dealer sales email';recipient.setAttribute('aria-label','Dealer sales email');
- const plan=car.terms;
+ const plan=car.terms;if(car.salesPerson)add('p','Requested salesperson · '+car.salesPerson);if(!car.salesEmail)add('p','No sales email was found. You can keep the draft or enter a verified dealer address.');
  if(plan){
- add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
+ add('p',[plan.method,plan.down?'$'+plan.down+' down':'',plan.term?plan.term+' months':'',plan.monthly?'$'+plan.monthly+'/mo':'',plan.miles?plan.miles+' mi/year':'',plan.trade?'Trade appraisal requested':''].filter(Boolean).join(' · '));
  }
  const zip=add('input');zip.placeholder='Registration ZIP code';zip.inputMode='numeric';zip.maxLength=5;zip.hidden=!plan;zip.setAttribute('aria-label','Registration ZIP code');
  const existing=d.threads.find(t=>t.vin===car.vin&&t.state&&t.state!=='ready'&&t.recipient===(car.salesEmail||'').toLowerCase());
  if(existing)return thread(existing);
  const auto=!!(plan&&d.enabled);
+ if(auto)add('p','Your maximum price and monthly target stay private. Moe can send up to two reminders at least 48 hours apart if the dealer stays silent. A salesperson at the same dealer domain can take over the email thread.');
  if(auto)add('p','Moe will receive replies, use AI to evaluate pricing messages and follow up automatically for up to 7 days or 10 emails. Stop anytime in My Deals. Moe cannot accept an offer or make a payment.');
  button(auto?'Authorize and start Moe':'Save listing',async()=>{
  if(auto&&(!recipient.reportValidity()||!/^\d{5}$/.test(zip.value)))throw Error('Enter the dealer email and five-digit ZIP.');
  const address=recipient.value.trim().toLowerCase();
- if(auto&&!confirm('Authorize Moe to send automated pricing requests to '+address+' for this vehicle?'))return;
+ if(auto&&!confirm('Authorize Moe to email '+address+' for this vehicle, including up to two reminders if unanswered?'))return;
  const saved=await api('save',{car:{name:car.name,vin:car.vin,url:car.url,dealer:{name:car.dealer.name},salesEmail:address}});
  if(!saved.signedIn)return inbox(car);
  if(!auto)return inbox();
  const t=saved.threads.find(x=>x.vin===car.vin&&x.recipient===address);
  if(!t)throw Error('Could not locate deal.');
- await api('start',{id:t.id,confirm:true,plan:{...plan,zip:zip.value}});await thread(t)
+ await api('start',{id:t.id,confirm:true,plan:{...plan,person:address===car.salesEmail?.toLowerCase()?car.salesPerson||'':'',follow:true,zip:zip.value}});await thread(t)
  },true);
  }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
- for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' →',()=>thread(t));
+ for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' · '+t.state+' →',()=>thread(t));
  button('Browser drafts',window.dealHome)
 }
 async function thread(t){
@@ -13701,6 +13737,8 @@ async function thread(t){
  }
  for(const m of d.messages){add('strong',m.sender);add('small',new Date(m.created).toLocaleString());const p=add('p',m.body);p.style.whiteSpace='pre-wrap';p.style.overflowWrap='anywhere'}
  if(!d.messages.length)add('p','No messages yet.');
+ if(d.plan?.assigned)add('p','Dealer contact · '+d.plan.assigned);
+ if(d.state==='delivery issue')add('p','Delivery is unconfirmed. Check for a reply before starting another deal.');
  add('p','Moe · '+d.state+' · '+d.count+' of 10 emails');
  if(['active','sending'].includes(d.state))button('Stop automatic negotiation',async()=>{await api('stop',{id:t.id});await thread(t)});
  if(d.state==='ready')add('p','Open the vehicle in Browser drafts to confirm buying terms and set up Moe.');
