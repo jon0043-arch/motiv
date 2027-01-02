@@ -90,7 +90,7 @@ async function market(req,url,vin,signal,search){
  const item=matchMarket([x],x.vin,u);
  if(!item||!item.storeName||!item.carModel)return [];
  const photo=x.media?.photo_links?.find(v=>typeof v==='string'&&v.startsWith('https://')&&!v.includes(key)&&!v.includes('api_key='));
- return [{...item,photo,distance:Number.isFinite(x.dist)?Math.round(x.dist):null,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
+ return [{...item,paint:String(x.exterior_color||x.base_ext_color||'').slice(0,72),cabin:String(x.interior_color||x.base_int_color||x.base_interior_color||'').slice(0,72),photo,distance:Number.isFinite(x.dist)?Math.round(x.dist):null,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
  }catch{return []}
  })
  }catch{console.warn('Inventory lookup unavailable');return null}
@@ -146,16 +146,39 @@ module.exports=async(req,res)=>{
  if(req.body.search){
  const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
  const invalid=()=>res.status(400).json({error:'Check your search filters.'});
- if(![make,model,trim].every(validOption)||!['new','used'].includes(car_type)||year&&!/^(19|20)\d\d$/.test(year)||model&&!make||trim&&!model)return invalid();
- const params={car_type};
+ if(![make,model,trim].every(validOption)||!['new','used','certified','any'].includes(car_type)||year&&!/^(19|20)\d\d$/.test(year)||model&&!make||trim&&!model)return invalid();
+ const params=car_type==='any'?{}:{car_type};
  for(const [k,v] of Object.entries({year,make,model,trim}))if(v)params[k]=v;
  if(facet){
- if(!['make','model','trim'].includes(facet)||facet==='model'&&!make||facet==='trim'&&!model)return invalid();
+ if(!['make','model','trim','high_value_features','options_packages'].includes(facet)||facet==='model'&&!make||facet==='trim'&&!model)return invalid();
  params.facets=facet+'|0|100|1';params.rows='0';
  }else{
- if(!/^\d{5}$/.test(zip)||!['25','50','100','200'].includes(radius)||!Number.isInteger(page)||page<0||page>7||price&&!/^\d{4,6}$/.test(price)||!['','price','dist','miles'].includes(sort))return invalid();
+ if(!/^\d{5}$/.test(zip)||!['10','20','25','30','40','50','75','100','150','200','250','500','1000','all'].includes(radius)||!Number.isInteger(page)||page<0||page>7||price&&!/^\d{4,6}$/.test(price)||!['','price','dist','miles'].includes(sort))return invalid();
  Object.assign(params,{zip,radius,rows:'12',start:String(page*12)});
- if(price)params.price_range='0-'+price;
+ if(radius==='all'){delete params.radius;delete params.zip;if(sort==='dist')return invalid()}
+ const allowed={"base_ext_color":["Beige","Black","Blue","Brown","Gold","Gray","Green","Orange","Pink","Purple","Red","Silver","White","Yellow"],"base_int_color":["Beige","Black","Blue","Brown","Gold","Gray","Green","Orange","Pink","Purple","Red","Silver","White","Yellow"],"body_type":["SUV","Pickup","Sedan","Hatchback","Coupe","Convertible","Minivan","Van","Wagon","Crossover"],"drivetrain":["AWD","4WD","FWD","RWD"],"transmission":["Automatic","Manual","CVT","Automanual"],"fuel_type":["Gasoline","Diesel","Electric","E85","Compressed Natural Gas"],"powertrain_type":["Combustion","BEV","HEV","MHEV","PHEV"],"seating_capacity":["2","3","4","5","6","7","8","9","10","12","15"],"doors":["2","3","4","5"],"cylinders":["3","4","5","6","8","10","12"],"dealer_type":["franchise","independent"],"flags":["carfax_1_owner","carfax_clean_title","price_change","has_price","min_photo_links"]};
+ const filters=req.body.search;
+ for(const [key,choices] of Object.entries(allowed)){
+ const arr=filters[key];if(!arr)continue;
+ if(!Array.isArray(arr)||arr.length>choices.length||arr.some(v=>!choices.includes(v)))return invalid();
+ if(!arr.length)continue;
+ if(key==='flags'){for(const flag of arr)params[flag]=flag==='price_change'?'negative':flag==='min_photo_links'?'1':'true'}
+ else params[key]=arr.map(v=>v==='Gasoline'?'Unleaded,Premium Unleaded,Gasoline':v).join(',')
+ }
+ for(const key of ['high_value_features','options_packages']){
+ const arr=filters[key];if(!arr)continue;
+ if(!Array.isArray(arr)||arr.length>15||arr.some(v=>!validOption(v)||!v))return invalid();
+ if(arr.length)params[key]=arr.join(',')
+ }
+ for(const [name,lo,hi,min,max] of [['price_range','minPrice','price',0,9999999],['year_range','year','maxYear',1900,2030],['miles_range','minMiles','maxMiles',0,9999999],['city_mpg_range','cityMin',null,0,999],['highway_mpg_range','hwyMin',null,0,999],['discounts_range','discount',null,0,999999],['dom_range',null,'days',0,99999]]){
+ const low=lo&&filters[lo],high=hi&&filters[hi];
+ if(!low&&!high||name==='year_range'&&!high)continue;
+ if([low,high].some(v=>v&&!/^\d{1,7}$/.test(v)))return invalid();
+ const start=low?Number(low):min,end=high?Number(high):max;
+ if(start<min||end>max||start>end)return invalid();
+ if(name==='year_range')delete params.year;
+ params[name]=start+'-'+end
+ }
  if(sort)Object.assign(params,{sort_by:sort,sort_order:'asc'});
  }
  const items=await market(req,null,null,AbortSignal.timeout(7500),params);
