@@ -221,10 +221,12 @@ module.exports=async(req,res)=>{
  if(action==='profile'||action==='updateProfile'){
  await sql`create table if not exists moe_profiles(owner text primary key,preferences jsonb not null)`;
  if(action==='updateProfile'){
- const {name='',zip='',budget='',method='',trade='',contact=''}=b.profile||{};
- if(![name,zip,budget,method,trade,contact].every(x=>typeof x==='string'&&x.length<=100)||
+ const {name='',zip='',budget='',method='',trade='',tradeVin='',contact=''}=b.profile||{};
+ if(![name,zip,budget,method,trade,tradeVin,contact].every(x=>typeof x==='string'&&x.length<=100)||
  !/^(?:\d{5})?$/.test(zip)||!/^\d{0,7}$/.test(budget)||!['','Cash','Lease','Finance'].includes(method)||!['','Email','In app'].includes(contact))return fail(400,'Check your ZIP and budget.');
- const dataFields={name,zip,budget,method,trade,contact};
+ const normalizedTradeVin=tradeVin.trim().toUpperCase();
+ if(normalizedTradeVin&&(!/^[A-HJ-NPR-Z0-9]{17}$/.test(normalizedTradeVin)||!trade.trim()))return fail(400,'Enter a valid trade-in VIN and vehicle details.');
+ const dataFields={name,zip,budget,method,trade,tradeVin:normalizedTradeVin,contact};
  for(const [k,max] of Object.entries({down:9999999,monthly:99999,term:120,miles:20000,tradeValue:9999999,payoff:9999999,tradeMiles:9999999})){
  const v=b.profile[k]??'';
  if(typeof v!=='string'||!/^\d{0,7}$/.test(v)||+v>max||(k==='term'&&v&&+v<1)||(k==='miles'&&v&&![7500,10000,12000,15000,18000,20000].includes(+v)))return fail(400,'Check your payment and trade details.');

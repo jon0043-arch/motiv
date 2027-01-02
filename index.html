@@ -12433,7 +12433,7 @@ function startAskNumbers(car,defaults){
     packet.structure=defaults.method||'';packet.down=defaults.down||'';packet.monthly=defaults.monthly||'';packet.term=defaults.term||'';packet.miles=defaults.miles||'';
     packet.zip=defaults.zip||packet.zip;
     if(defaults.name)packet.contact.name=defaults.name;
-    packet.trade=defaults.trade?{ymm:defaults.trade,vin:'',miles:defaults.tradeMiles||'',owe:defaults.payoff||'',condition:'',photos:[]}:null;
+    packet.trade=defaults.trade?{ymm:defaults.trade,vin:defaults.tradeVin||'',miles:defaults.tradeMiles||'',owe:defaults.payoff||'',condition:'',photos:[]}:null;
     packet.profileEquity=defaults.trade?(+defaults.tradeValue||0)-(+defaults.payoff||0):0;
     packet.profileBudget=defaults.budget||'';
   }
@@ -12936,24 +12936,29 @@ function wireVinTools(box, opts){
   var scanBtn = box.querySelector('#' + P + 'vinScanBtn'), decBtn = box.querySelector('#' + P + 'vinDecodeBtn');
   var fileIn = box.querySelector('#' + P + 'trVinPhoto'), note = box.querySelector('#' + P + 'vinNote'), err = box.querySelector('#' + P + 'vinErr');
   var conf = box.querySelector('#' + P + 'vinConfirm'), detIn = box.querySelector('#' + P + 'vinDetected');
-  if(!scanBtn || !fileIn) return;
+  var vinInput=box.querySelector('#' + P + 'trVin'), ymmInput=box.querySelector('#' + P + 'trYmm');
+  if(!scanBtn || !fileIn || !vinInput || !ymmInput) return;
   function showErr(msg){ err.textContent = msg; err.style.display = 'block'; note.classList.remove('show'); }
   function showNote(html){ err.style.display = 'none'; note.innerHTML = html; note.classList.add('show'); }
   function clearMsgs(){ err.style.display = 'none'; note.classList.remove('show'); }
   function setBusy(busy, label){
     scanBtn.disabled = busy; decBtn.disabled = busy;
     scanBtn.lastChild.textContent = busy ? (label || 'Reading…') : 'Scan VIN';
+    if(opts.profile) vinInput.readOnly=busy;
+    if(opts.onBusy) opts.onBusy(busy);
   }
   function decodeVin(vin){
     vin = cleanVinInput(vin);
     if(vin.length !== 17){ showErr('That VIN is ' + (vin.length || 0) + ' characters — a VIN is 17. Check it and try again, or fill in the details manually.'); return; }
     if(/[IOQ]/.test(vin)){ showErr('A real VIN never contains I, O or Q — check those characters and try again, or fill in the details manually.'); return; }
-    $(P + 'trVin').value = vin;
+    vinInput.value = vin;
     setBusy(true, 'Decoding…');
     showNote('Decoding that VIN with NHTSA…');
-    fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/' + encodeURIComponent(vin) + '?format=json')
+    var decoderOptions=opts.profile && typeof AbortSignal!=='undefined' && typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(15000)}:undefined;
+    fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/' + encodeURIComponent(vin) + '?format=json',decoderOptions)
       .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function(data){
+        if(opts.profile && !box.isConnected) return;
         setBusy(false);
         var map = {};
         ((data && data.Results) || []).forEach(function(row){
@@ -12963,23 +12968,28 @@ function wireVinTools(box, opts){
         var year = map['Model Year'] || '', make = map['Make'] || '', model = map['Model'] || '';
         var trim = map['Trim'] || map['Series'] || '';
         var errCode = map['Error Code'] || '';
-        if(!year && !make && !model){ showErr(NHTSA_FAIL_MSG); return; }
+        if((opts.profile && (!year || !make || !model)) || (!year && !make && !model)){ showErr(NHTSA_FAIL_MSG); return; }
         if(errCode && errCode !== '0' && !model){ showErr(NHTSA_FAIL_MSG); return; }
         var ymm = [year, prettyMake(make), model, trim].filter(Boolean).join(' ');
-        if(ymm) $(P + 'trYmm').value = ymm;
+        if(ymm) ymmInput.value = ymm;
         if(opts.paint){ try { opts.paint(); } catch(e){} } else { try { paintTradeEst(); } catch(e){} }
-        showNote('<b>Moe:</b> Found it — ' + esc(ymm || vin) + '. I filled in the year, make &amp; model above — add mileage and condition and you&rsquo;re set.');
-        scrollChat();
+        showNote('<b>Moe:</b> Found it — ' + esc(ymm || vin) + (opts.profile ? '. I filled in your vehicle details. Check them and add the mileage and trade value.' : '. I filled in the year, make &amp; model above — add mileage and condition and you&rsquo;re set.'));
+        if(!opts.profile) scrollChat();
       })
       .catch(function(){
+        if(opts.profile && !box.isConnected) return;
         setBusy(false);
         showErr(NHTSA_FAIL_MSG);
       });
   }
   decBtn.addEventListener('click', function(){
     conf.classList.remove('show'); clearMsgs();
-    decodeVin($(P + 'trVin').value);
+    decodeVin(vinInput.value);
   });
+  if(opts.profile){
+    vinInput.addEventListener('input',function(){conf.classList.remove('show');clearMsgs()});
+    vinInput.addEventListener('keydown',function(e){if(e.key==='Enter'&&!decBtn.disabled){e.preventDefault();decBtn.click()}});
+  }
   scanBtn.addEventListener('click', function(){ fileIn.click(); });
   fileIn.addEventListener('change', function(){
     var f = this.files && this.files[0];
@@ -12990,6 +13000,7 @@ function wireVinTools(box, opts){
     showNote('Reading the VIN from your photo — right on your phone, the photo isn&rsquo;t sent anywhere.');
     scanVinPhoto(f)
       .then(function(found){
+        if(opts.profile && !box.isConnected) return;
         setBusy(false);
         if(!found){
           showErr('Couldn\'t find a complete, valid VIN in that photo \u2014 and I won\'t guess at one. The sticker on the driver\'s door jamb is usually the easiest read: get close so the VIN line fills the frame, keep it steady and in focus, and watch for glare, then tap Scan VIN to retake. Or type the VIN in and tap Decode.');
@@ -13009,9 +13020,10 @@ function wireVinTools(box, opts){
           }
         }
         conf.classList.add('show');
-        scrollChat();
+        if(!opts.profile) scrollChat();
       })
       .catch(function(){
+        if(opts.profile && !box.isConnected) return;
         setBusy(false);
         showErr('Couldn\'t read that photo on this device \u2014 type the VIN in and tap Decode instead.');
       });
@@ -14608,7 +14620,7 @@ async function inbox(car,profileSaved=false){
  input.value=prefs[k]||'';
  if(range){
  const slider=node(wrap,'input');slider.type='range';slider.min=0;slider.step=range[1];slider.setAttribute('aria-label',title+' slider');
- function sync(){slider.max=Math.max(range[0],Math.ceil((+input.value||0)/range[1])*range[1]);slider.value=input.value||0;slider.setAttribute('aria-valuetext',usd(+slider.value))}
+ function sync(){slider.max=Math.max(range[0],Math.ceil((+input.value||0)/range[1])*range[1]);slider.value=input.value||0;slider.style.setProperty('--bp-range-fill',Math.max(0,Math.min(100,100*(+slider.value)/(+slider.max)))+'%');slider.setAttribute('aria-valuetext',usd(+slider.value))}
  slider.oninput=()=>{input.value=slider.value;sync();paint()};input.oninput=sync;sync()
  }
  return wrap
@@ -14620,8 +14632,28 @@ async function inbox(car,profileSaved=false){
  const monthlyField=field('monthly','Monthly target ($)',null,[3000,25]);
  const termField=field('term','Term in months');
  const milesField=field('miles','Annual lease mileage',['7500','10000','12000','15000','18000','20000']);
+
  node(form,'h3','Trade-in');
- field('trade','Year, make and model');field('tradeMiles','Odometer (miles)');field('tradeValue','Estimated trade value ($)');field('payoff','Remaining payoff ($)');
+ const vinBox=node(form,'div');vinBox.className='bpVinBox';
+ const vinLabel=node(vinBox,'label','Trade-in VIN');vinLabel.htmlFor='bptrVin';
+ const vinInput=inputs.tradeVin=node(vinBox,'input');vinInput.id='bptrVin';vinInput.className='buyerField bpVinInput';vinInput.type='text';vinInput.maxLength=17;vinInput.placeholder='Enter 17-character VIN';vinInput.autocomplete='off';vinInput.autocapitalize='characters';vinInput.spellcheck=false;vinInput.value=prefs.tradeVin||'';
+ vinInput.addEventListener('input',()=>{const v=cleanVinInput(vinInput.value);if(v!==vinInput.value)vinInput.value=v;});
+ const vinButtons=node(vinBox,'div');vinButtons.className='bpVinButtons';
+ const scan=node(vinButtons,'button','Scan VIN');scan.type='button';scan.id='bpvinScanBtn';scan.className='bpVinScan';scan.setAttribute('aria-label','Scan VIN with camera or photo');
+ const decode=node(vinButtons,'button','Decode VIN');decode.type='button';decode.id='bpvinDecodeBtn';decode.className='bpVinDecode';
+ const photo=node(vinBox,'input');photo.id='bptrVinPhoto';photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');photo.hidden=true;
+ const tip=node(vinBox,'small','Photograph the VIN on the driver’s door jamb or dashboard, or type it in.');tip.className='bpVinTip';
+ const vinNote=node(vinBox,'div');vinNote.id='bpvinNote';vinNote.className='vinnote';vinNote.setAttribute('role','status');
+ const vinErr=node(vinBox,'div');vinErr.id='bpvinErr';vinErr.className='bpVinError';vinErr.style.display='none';vinErr.setAttribute('role','alert');
+ const conf=node(vinBox,'div');conf.id='bpvinConfirm';conf.className='vinconfirm';
+ const detectedLabel=node(conf,'label','Check the VIN against the vehicle before using it.');detectedLabel.htmlFor='bpvinDetected';
+ const detected=node(conf,'input');detected.id='bpvinDetected';detected.className='buyerField bpVinInput';detected.maxLength=17;detected.autocomplete='off';detected.autocapitalize='characters';detected.spellcheck=false;
+ const confActions=node(conf,'div');confActions.className='bpVinButtons';
+ const useVin=node(confActions,'button','Use this VIN');useVin.type='button';useVin.id='bpvinUseBtn';useVin.className='bpVinScan';
+ const retake=node(confActions,'button','Retake photo');retake.type='button';retake.id='bpvinRetakeBtn';retake.className='bpVinDecode';
+ field('trade','Year, make and model');inputs.trade.id='bptrYmm';inputs.trade.placeholder='e.g. 2019 Honda CR-V EX';
+ field('tradeMiles','Odometer (miles)');field('tradeValue','Estimated trade value ($)');field('payoff','Remaining payoff ($)');
+
  node(form,'h3','Contact details');field('name','Name');field('zip','Registration ZIP');field('contact','Preferred contact',['Email','In app']);
  function paint(){
  const val=k=>inputs[k].value,m=val('method'),lease=m==='Lease',cash=m==='Cash',n=+val('term')||(lease?36:60);
@@ -14639,15 +14671,18 @@ async function inbox(car,profileSaved=false){
  let lastMethod=inputs.method.value;
  inputs.method.addEventListener('change',()=>{if(lastMethod!==inputs.method.value)inputs.term.value='';lastMethod=inputs.method.value;paint()});
  form.addEventListener('input',paint);form.addEventListener('change',paint);paint();
- button('Save profile',async()=>{
+ const saveProfile=button('Save profile',async()=>{
  const profile=Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.value.trim()]));
- if(!profile.trade&&(profile.tradeValue||profile.payoff||profile.tradeMiles))throw Error('Enter your trade-in year, make and model.');
+ profile.tradeVin=cleanVinInput(profile.tradeVin);
+ if(profile.tradeVin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(profile.tradeVin)){vinErr.textContent='Enter a valid 17-character VIN without I, O or Q, or leave it blank.';vinErr.style.display='block';vinNote.classList.remove('show');vinInput.focus();return;}
+ if(!profile.trade&&(profile.tradeVin||profile.tradeValue||profile.payoff||profile.tradeMiles))throw Error('Decode your trade VIN or enter the year, make and model manually.');
  if(profile.method==='Cash')profile.down=profile.monthly=profile.term='';
  if(profile.method!=='Lease')profile.miles='';
  const saved=await api('updateProfile',{profile});if(!saved.signedIn)throw Error('Sign in again.');
  document.getElementById('localZip').value=profile.zip;
  await inbox(car,true);if(car&&!box.hidden){const msg=add('p','Profile saved. New deals will use your preferences.');box.querySelector('h2')?.after(msg)}
- },true)
+ },true);
+ wireVinTools(form,{prefix:'bp',paint,profile:true,onBusy:busy=>{saveProfile.disabled=busy}});
  };
  if(!car){
  let prefs=null;
@@ -14839,5 +14874,28 @@ window.openInbox=inbox;
  #intake .dashEmptyArt{transform:scale(1.08);margin:5px auto}
 }
 @media(max-width:360px){#intake .dashProfile{padding:17px 12px 15px}#intake .dashMetric{padding:0 8px}#intake .dashMetricLabel{font-size:9px}#intake .dashMetricValue{font-size:12px}#intake .dashProfileTitle{font-size:17px}}
+</style>
+
+<style id="buyer-profile-controls">
+#intake .buyerPlan input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;min-height:48px;border:0;background:transparent;padding:0;margin:1px 0 5px;cursor:pointer;touch-action:pan-y;--bp-range-fill:0%}
+#intake .buyerPlan input[type=range]::-webkit-slider-runnable-track{height:14px;border:none;border-radius:999px;background:linear-gradient(to right,#076bed 0%,#0a84ee var(--bp-range-fill),#dce9f4 var(--bp-range-fill),#dce9f4 100%);}
+#intake .buyerPlan input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:32px;height:32px;border-radius:50%;margin-top:-9px;background:#fff;border:3px solid #0877ed;box-shadow:0 3px 11px #0a64cc42;}
+#intake .buyerPlan input[type=range]::-moz-range-track{height:14px;border:0;border-radius:999px;background:#dce9f4}
+#intake .buyerPlan input[type=range]::-moz-range-progress{height:14px;border:0;border-radius:999px;background:#0879ef}
+#intake .buyerPlan input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;background:#fff;border:3px solid #0877ed;box-shadow:0 3px 11px #0a64cc42}
+#intake .buyerPlan input[type=range]:focus-visible{outline:3px solid #aad7ff;outline-offset:2px;border-radius:12px}
+#intake .buyerPlan .bpVinBox{background:#f1f8fd;border:1px solid #cde4f5;border-radius:16px;padding:14px;margin:0 0 16px}
+#intake .buyerPlan .bpVinBox>label{font-weight:700;font-size:14px;color:#17324c;margin:0}
+#intake .buyerPlan .bpVinInput{text-transform:uppercase;font-variant-numeric:tabular-nums;letter-spacing:.035em;font-size:16px;margin-bottom:9px!important}
+#intake .buyerPlan .bpVinButtons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#intake #mylist .buyerPlan .bpVinButtons button{display:flex;justify-content:center;align-items:center;min-height:46px;border-radius:11px;text-align:center;font-size:13px;font-weight:750;padding:9px 7px;width:100%;line-height:1.2;color:#0a5eb1;background:white;border:1px solid #a8d3f5;overflow-wrap:normal}
+#intake #mylist .buyerPlan .bpVinButtons .bpVinScan{background:#0874e7;color:#fff;border-color:#0874e7;}
+#intake #mylist .buyerPlan .bpVinButtons button:disabled{opacity:.55;cursor:wait}
+#intake .buyerPlan .bpVinTip{font-size:11px;line-height:1.4;color:#486b86;margin:9px 0 0;text-align:left}
+#intake .buyerPlan .bpVinError{font-size:12px;line-height:1.4;margin-top:10px;padding:10px;border-radius:10px;color:#8f2222;background:#fff0ed;border:1px solid #f5c7bd}
+#intake .buyerPlan .bpVinBox .vinnote{font-size:12px;margin-top:11px;border:1px solid #c5e0f3;background:#e3f3ff}
+#intake .buyerPlan .bpVinBox .vinconfirm{padding:12px;margin-top:12px}
+#intake .buyerPlan .bpVinBox .vinconfirm label{font-size:13px;line-height:1.45;color:#244c68;}
+#intake .buyerPlan .bpVinBox .vinconfirm .buyerField{margin-top:8px}
 </style>
 </body></html>
