@@ -85,6 +85,7 @@ async function market(req,url,vin,signal,search){
  const within=(v,range)=>{if(!range)return true;const [lo,hi]=range.split('-').map(Number);return v!=null&&Number(v)>=lo&&Number(v)<=hi};
  for(const x of rows){
  const item=canonical(x);if(!item||item.url.includes(key)||item.photo.includes(key))continue;
+ if(search.radius&&(!item.dealerWebsite||item.distance==null||item.distance>+search.radius+1))continue;
  const wanted=search.is_certified?'certified':search.car_type||'any';
  if(wanted!=='any'&&item.condition!==wanted)continue;
  if(search.make&&norm(search.make)!==norm(item.carMake)||search.model&&norm(search.model)!==norm(item.modelBase)||search.trim&&norm(search.trim)!==norm(item.trim)||search.year&&Number(search.year)!==Number(item.carYear))continue;
@@ -103,8 +104,8 @@ function staff(html,source){
  const txt=s=>String(s||'').replace(/<[^>]{1,500}>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&#64;|&commat;/gi,'@').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
  function add(name,role,email){
  name=txt(name);role=txt(role);email=txt(email).replace(/^mailto:/i,'').toLowerCase();
- if(!/^[\p{L}.'’\-]+(?: [\p{L}.'’\-]+){1,4}$/u.test(name)||/\b(sales|team|staff|contact|manager|department|meet|email|service)\b/i.test(name))return;
- if(role.length>72||!/\b(sales(person|man|woman)?|client advisor|product specialist|brand specialist|motoring advisor)\b/i.test(role)||/\b(service|parts|after.?sales|finance|rental|marketing)\b/i.test(role))return;
+ if(!/^[\p{L}.'’\-]+(?: [\p{L}.'’\-]+){1,4}$/u.test(name)||/\b(sales|team|staff|contact|manager|department|meet|email|service|find|us|cashier|hours|directions|about|career)\b/i.test(name))return;
+ if(role.length>72||!/\b(sales(person|man|woman)?|client advisor|product specialist|brand specialist|motoring advisor)\b/i.test(role)||/\b(service|parts|after.?sales|finance|rental|marketing|cashier|reception)\b/i.test(role))return;
  if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||/^(sales|info|internet|contact|service|parts|support|newcars|usedcars|internetsales|noreply)@/i.test(email)||email.split('@')[1]!==source.hostname.replace(/^www\./,''))email='';
  found.push({name,role,email,source:source.href});
  }
@@ -195,7 +196,16 @@ module.exports=async(req,res)=>{
  data.salesAddress=String(data.salesAddress||'').toLowerCase();
  if(!data.carVin||!vinYearMatches(data.carVin,data.carYear)||!data.carMake||!data.carModel||!data.storeName)return res.status(422).json({reason:'unverified'});
  if(data.carVin!==vin)result=await market(req,u,data.carVin,signal);
- if(!result){if(data.salesAddress&&host(data.salesAddress.split('@')[1])!==host(u.href))data.salesAddress='';result={...data,url:u.href,carPrice:data.carPrice?+data.carPrice:null,distance:null,daysListed:null,daysMarket:null};result.proof=proof(result)}
+ if(!result){if(data.salesAddress&&host(data.salesAddress.split('@')[1])!==host(u.href))data.salesAddress='';result={...data,recordVersion:2,dealerWebsite:host(u.href),url:u.href,carPrice:data.carPrice?+data.carPrice:null,distance:null,daysListed:null,daysMarket:null};result.proof=proof(result)}
+ }
+ if(req.body.resolveContact===true&&!result.salesAddress){
+ const contactSignal=AbortSignal.timeout(6000);
+ const page=await read(new URL(result.url),contactSignal).catch(()=>'');
+ const data=parse(page,result.carVin);
+ const mailbox=String(data.salesAddress||'').toLowerCase();
+ if(mailbox&&host(mailbox.split('@')[1])===host(result.url))result.salesAddress=mailbox;
+ if(!result.salesAddress){const people=await directory(new URL(result.url)).catch(()=>[]);result.salesAddress=people.find(p=>p.email)?.email||''}
+ result.contactChecked=true;result.proof=proof(result);
  }
  return res.json(result);
 

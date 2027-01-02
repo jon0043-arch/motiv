@@ -14001,10 +14001,10 @@ let pending;const searchInventory=(function setupInventory(){
  const form=el('begin'),field=n=>form.elements.namedItem(n),names=['make','model','trim'],memo=new Map();
  let version=0;
  function clear(i){
- const f=field(names[i]);f.replaceChildren(new Option(['Any make','Any model','Any trim'][i],''));f.disabled=true;
+ const f=field(names[i]);f.replaceChildren(new Option(['Any make','Choose a make first','Choose a model first'][i],''));f.disabled=true;
  }
  function sync(){
- field('make').disabled=false;field('model').disabled=!field('make').value;field('trim').disabled=!field('model').value;
+ field('make').disabled=false;field('model').disabled=!field('make').value;field('trim').disabled=!field('model').value;field('trim').options[0].text=field('model').value?'Any trim':'Choose a model first';
  }
  async function loadOptions(i){
  const token=++version;
@@ -14023,7 +14023,7 @@ let pending;const searchInventory=(function setupInventory(){
  memo.set(key,d.items);
  }
  if(token!==version)return;
- clear(i);for(const item of memo.get(key))f.add(new Option(item,item));
+ clear(i);f.options[0].text=['Any make','Any model','Any trim'][i];for(const item of memo.get(key))f.add(new Option(item,item));
  f.disabled=f.options.length===1;
  if(f.disabled)hint.textContent='No matching '+name+' options. Try another selection.';
  }catch{if(token===version){clear(i);hint.textContent='Couldn’t load options. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>loadOptions(i);hint.append(retry)}}
@@ -14163,7 +14163,7 @@ locationButton.onclick=async()=>{
 let batch=null,at=0,view='Swipe',screen='Discover',historyStack=[];
 const keyOf=x=>'listing-'+x.carVin+'-'+new URL(x.url).hostname.replace(/^www\./,'');
 const codes='ABCDEFGHJKLMNPRSTVWXY123456789';
-function validRecord(x){try{return /^[A-HJ-NPR-Z0-9]{17}$/.test(x.carVin)&&+x.carYear>=1980&&+x.carYear<=new Date().getFullYear()+2&&codes[(+x.carYear-1980)%30]===x.carVin[9]&&!!x.carMake&&!!x.carModel&&!!x.storeName&&new URL(x.url).protocol==='https:'}catch{return false}}
+function validRecord(x){try{return /^[A-HJ-NPR-Z0-9]{17}$/.test(x.carVin)&&+x.carYear>=1980&&+x.carYear<=new Date().getFullYear()+2&&codes[(+x.carYear-1980)%30]===x.carVin[9]&&!!x.carMake&&!!x.carModel&&!!x.storeName&&new URL(x.url).protocol==='https:'&&!/\.(?:example|test|invalid|localhost)$/.test(new URL(x.url).hostname)}catch{return false}}
 const recordCache=new Map();
 function fromCar(c){return c.listingRecord||{carVin:c.vin,carYear:String(c.year),carMake:c.make,carModel:c.model,carPrice:c.price,url:c.url,storeName:c.dealer?.name,city:c.dealer?.city,salesPhone:c.dealer?.phone,salesAddress:c.salesEmail||'',photo:c.swPhoto,distance:c.swDistance,miles:c.mileage,condition:''}}
 function toCar(x){return {id:keyOf(x),fromLink:true,listingRecord:{...x},vin:x.carVin,name:titleOf(x),year:+x.carYear,make:x.carMake,model:x.carModel,trim:'',price:x.carPrice==null?null:+x.carPrice,url:x.url,dealer:{name:x.storeName,city:x.city,phone:x.salesPhone},salesEmail:x.salesAddress||'',salesPerson:'',features:[],photos:[],mileage:x.miles,swPhoto:x.photo,swDistance:x.distance}}
@@ -14191,7 +14191,7 @@ function keep(x){
  if(!state.savedOrder.includes(id))state.savedOrder.unshift(id);
  const c=state.saved[id]=toCar(x);recordCache.set(id,x);persistSaved();updateSavedBadge();return c
 }
-function forget(id){delete state.saved[id];state.savedOrder=state.savedOrder.filter(k=>k!==id);persistSaved();updateSavedBadge()}
+function forget(id){if(typeof packet!=='undefined'&&packet.carId===id&&!packet.deal){packet.carId=null;try{persistPacket()}catch{}}delete state.saved[id];state.savedOrder=state.savedOrder.filter(k=>k!==id);persistSaved();updateSavedBadge()}
 function titleOf(x){return [x.carYear,x.carMake,x.carModel].filter(Boolean).join(' ')}
 function priceOf(x){return x.carPrice?'$'+Number(x.carPrice).toLocaleString('en-US'):'Request price'}
 function milesOf(x){return x.miles==null?'Ask dealer':Number(x.miles).toLocaleString()+' mi'}
@@ -14210,14 +14210,14 @@ function review(item){
  add(box,'p','Next: review buying terms, sign in, then authorize Moe. No dealer is contacted yet.');
  const next=btn(box,'Continue with Moe →',async()=>{next.disabled=true;try{
  let x=pending;if(!x)return;
- if(x!==pending)return;if(!x.proof){const r=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:x.url,vin:x.carVin})});const d=await r.json();if(!r.ok||!validRecord(d)||d.carVin!==x.carVin)throw Error('Could not verify this listing. Search again.');if(titleOf(d)!==titleOf(x)||d.carPrice!==x.carPrice){review(d);return}if(x!==pending)return;x=d}
+ if(x!==pending)return;if(!x.proof||x.recordVersion!==2||!x.salesAddress&&!x.contactChecked){const r=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:x.url,vin:x.carVin,resolveContact:true})});const d=await r.json();if(!r.ok||!validRecord(d)||d.carVin!==x.carVin)throw Error('Could not verify this listing. Search again.');if(titleOf(d)!==titleOf(x)||d.carPrice!==x.carPrice){review(d);return}if(x!==pending)return;x=d}
  const c=keep(x);if(c)await openCar(c)
  }catch(e){add(box,'p',e.message||'Could not verify this listing.')}finally{next.disabled=false}},'primary');
  btn(box,'Save for later',()=>{keep(item);collection('Saved')});
 }
 window.reviewRecord=review;
 function conditionOf(x){return ({new:'New',used:'Used',certified:'Certified pre-owned'})[x.condition]||'Condition not verified'}
-function trust(x){return x.daysListed!=null?x.daysListed+' days at this dealership':x.daysMarket!=null?x.daysMarket+' days on market':''}
+function trust(x){if(!x.proof||x.recordVersion!==2)return 'Previously saved · recheck listing';return x.daysListed!=null?x.daysListed+' days at this dealership':x.daysMarket!=null?x.daysMarket+' days on market':''}
 function collection(name){
  controller?.abort();active(name);showResults();results.replaceChildren();
  btn(results,'← Discover',discover);add(results,'h2',name==='Moe'?'Choose a car for Moe':name==='Saved'?'Saved cars':name);
@@ -14400,7 +14400,7 @@ window.savedForMoe=()=>state.savedOrder.map(id=>state.saved[id]).filter(c=>c?.fr
  e.preventDefault();if(!el('inventoryFields').hidden)return searchInventory();let u;
  try{u=new URL(value('listing'));if(u.protocol!=='https:'||!u.hostname.includes('.')||u.username||u.password||u.pathname==='/'&&!u.search)throw Error()}catch{el('listing').setCustomValidity('Use a full HTTPS dealer vehicle link.');el('listing').reportValidity();return}
  u.hash='';const vin=u.href.toUpperCase().match(/(?:^|[^A-Z0-9])([A-HJ-NPR-Z0-9]{17})(?![A-Z0-9])/)?.[1]||'';
- const known=vin&&recordCache.get('listing-'+vin+'-'+u.hostname.replace(/^www\./,''));if(known?.proof)return review(known);
+ const known=vin&&recordCache.get('listing-'+vin+'-'+u.hostname.replace(/^www\./,''));if(known?.proof&&known.recordVersion===2)return review(known);
  panel('confirmCar');const box=el('confirmCar');box.replaceChildren();btn(box,'← Back',()=>{pending=null;panel('begin')});add(box,'h2','Checking this listing…');const token=pending={};
  try{const res=await fetch('/api/listing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href,vin}),signal:AbortSignal.timeout(12000)});const data=await res.json();if(!res.ok||!validRecord(data))throw Error();if(token===pending&&!box.hidden)review(data)}
  catch{if(token===pending&&!box.hidden){box.replaceChildren();add(box,'h2','Could not verify that vehicle');add(box,'p','Try the direct dealer listing or search by make and model. Moe will not guess vehicle details.');btn(box,'Try again',()=>panel('begin'),'primary')}}
@@ -14787,7 +14787,7 @@ function renderCampaign(d,id,demo=false,keepScroll=false){
  clear();window.markShoppingTab?.(accountTab);
  const rows=d.threads||[],messages=d.messages||[],shell=add('div');shell.className='negCampaign moeThread';
  const head=node(shell,'header');head.className='negHeader';
- negotiationButton(head,'‹',()=>demo?window.returnShoppingHome?.():inbox(),'negBack').setAttribute('aria-label','Back to My Deals');
+ negotiationButton(head,'‹',()=>demo?window.returnShoppingHome?.():inbox(),'negBack').setAttribute('aria-label',demo?'Back to Discover':'Back to '+accountTab);
  const heading=node(head,'div');heading.className='negHeading';
  node(heading,'h2',new Set(rows.map(t=>t.vehicle)).size===1?rows[0].vehicle:'Vehicle search');
  const contacted=new Set(rows.filter(t=>t.outbound>0).map(t=>t.dealer.toLowerCase())).size;
