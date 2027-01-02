@@ -14188,7 +14188,7 @@ function discover(){controller?.abort();if(batch)render();else home()}
 for(const [name,path,fn] of [
  ['Discover','M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',discover],
  ['Saved','M12 21 4 13C-3 5 7 0 12 7 17 0 27 5 20 13Z',()=>collection('Saved')],
- ['Moe','',()=>{if(el('app').classList.contains('working')&&el('view-agent').classList.contains('active'))return;if(!el('intake').hidden&&!el('confirmCar').hidden){el('confirmCar').scrollIntoView({block:'start'});return}if(screen==='Discover'&&view==='Swipe'&&!results.hidden&&batch?.items[at])review(batch.items[at]);else if(window.savedForMoe().length)collection('Moe');else{home();mode(false);el('listing').focus()}}],
+ ['Moe','',()=>{if(el('app').classList.contains('working')&&el('view-agent').classList.contains('active'))return;if(!el('intake').hidden&&!el('confirmCar').hidden){el('confirmCar').scrollIntoView({block:'start'});return}if(screen==='Discover'&&view==='Swipe'&&!results.hidden&&batch?.items[at])review(batch.items[at]);else {const fallback=()=>{if(window.savedForMoe().length)collection('Moe');else{home();mode(false);el('listing').focus()}};if(window.openNegotiations)window.openNegotiations(fallback);else fallback()}}],
  ['Compare','M3 7h17l-4-4M21 17H4l4 4',()=>collection('Compare')],
  ['My Deals','M4 6h16v15H4zM8 6V3h8v3M4 12h16M11 12v2h2v-2',()=>el('mine').click()]
 ]){
@@ -14476,8 +14476,9 @@ function quoteView(parent,t){
  const topPrice=present(q.otd)?['Out the door',q.otd,'otd']:present(q.monthly)?['Monthly payment',q.monthly,'monthly']:present(q.selling)?['Selling price',q.selling,'selling']:null;
  if(topPrice){const total=node(parent,'div');total.className='quoteTotal';node(total,'strong',money(topPrice[1]));node(total,'span',topPrice[0]);}
  if(!present(q.otd)){const hint=node(parent,'div','Out-the-door total not provided.');hint.className='quoteMissing'}
- const fields=[['Selling price',q.selling,'money','selling'],['Dealer fees',q.fees,'money','fees'],['Add-ons',q.extras,'money','extras'],['Monthly payment',q.monthly,'money','monthly'],['Down payment',q.down,'money','down'],['Term',q.term,'months','term'],['APR',q.apr,'percent','apr'],['Due at signing',q.due,'money','due'],['Miles per year',q.miles,'number','miles'],['Money factor',q.factor,'number','factor'],['Residual',q.residual,'percent','residual']];
+ const fields=[['Selling price',q.selling,'money','selling'],['Dealer fees (total)',q.fees,'money','fees'],['Doc fee'+(present(q.fees)?' (detail)':''),q.doc,'money','doc'],['Tax & title',q.taxes,'money','taxes'],['Add-ons',q.extras,'money','extras'],['Monthly payment',q.monthly,'money','monthly'],['Down payment',q.down,'money','down'],['Term',q.term,'months','term'],['APR',q.apr,'percent','apr'],['Due at signing',q.due,'money','due'],['Miles per year',q.miles,'number','miles'],['Money factor',q.factor,'number','factor'],['Residual',q.residual,'percent','residual']];
  for(const [k,v,fmt,key] of fields){if(!present(v)||topPrice?.[2]===key)continue;const row=node(parent,'div');row.className='offerRow';node(row,'span',k);const val=node(row,'b',fmt==='money'?money(v):fmt==='months'?v+' months':fmt==='percent'?v+'%':String(v));if(key==='extras')val.className=+v===0?'quoteNoExtras':'quoteHasExtras'}
+ if(present(q.fees)&&present(q.doc))node(parent,'small','Fee details may overlap. Use the quoted total.').className='quoteSource';
  for(const f of q.flags||[])node(parent,'div',f).className='quoteFlag';
  node(parent,'small',(q.source||'Written quote')+' · Verify against the original').className='quoteSource'
 }
@@ -14485,7 +14486,7 @@ function lowestComparable(items,demo){
  const groups=new Map(),best=new Set();
  for(const t of items){
  const q=t.quote;
- if(!q||t.method!=='Cash'||(!demo&&!t.batch)||!t.vehicle||!Number.isFinite(+q.otd)||!Number.isFinite(+q.selling)||+q.otd<=0||+q.selling<=0||+q.otd<+q.selling||q.pause||q.conditional||(q.flags||[]).some(f=>!f.startsWith('Above')&&f!=='Ask to remove add-ons'))continue;
+ if(t.decision||!q||t.method!=='Cash'||(!demo&&(!t.batch||!eligibleCash(t,q)))||!t.vehicle||!Number.isFinite(+q.otd)||!Number.isFinite(+q.selling)||+q.otd<=0||+q.selling<=0||+q.otd<+q.selling||q.pause||q.conditional||(q.flags||[]).some(f=>!f.startsWith('Above')&&f!=='Ask to remove add-ons'))continue;
  const key=[demo?'sample':t.batch,t.vehicle,t.method].join('|');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(t)
  }
  for(const batch of groups.values()){if(batch.length<2)continue;const min=Math.min(...batch.map(t=>+t.quote.otd));for(const t of batch)if(+t.quote.otd===min)best.add(t)}
@@ -14509,15 +14510,13 @@ function compare(rows,demo=false){
  if(lowest.has(t))node(card,'span','Lowest comparable total').className='quoteBestBadge';
  node(card,'h3',t.dealer);node(card,'p',t.vehicle);node(card,'small',(t.method||'Draft')+' · '+t.state+' · '+(t.sent_count||0)+' emails sent').className='offerMeta';
  quoteView(card,t);
- if(!demo){const open=node(card,'button','View conversation →');open.className='quoteReview';open.onclick=()=>thread(t)}
+ if(!demo){const open=node(card,'button','View conversation →');open.className='quoteReview';open.onclick=()=>openCampaign(t)}
  }
  }
  filters.onchange=paint;paint();
  if(!demo){const current=seq;const poll=async()=>{if(current!==seq||box.hidden||!grid.isConnected)return;try{const d=await api('list');if(seq!==current)return;if(!d.signedIn)return inbox();rows=d.threads;paint()}catch{status.textContent='Refresh unavailable. Retrying…'}setTimeout(poll,30000)};setTimeout(poll,30000)}
 }
-function sample(){
- compare(['Northside Motors','Valley Auto','West Street Cars'].map((dealer,i)=>({dealer,vehicle:'2027 Discovery S',vin:'Sample '+(i+1),sent_count:[3,2,1][i],state:i===0?'review needed':'active',method:'Cash',quote:i===2?null:{selling:[68900,69800][i],fees:[495,595][i],extras:[0,995][i],otd:[74120,76245][i],source:'Sample quote',flags:i?['Ask to remove add-ons']:[]}})),true)
-}
+function sample(){sampleCampaign()}
 function upload(t,d){
  if(d.reads>=3){add('p','All three worksheet attempts used.');return}
  const details=add('details');node(details,'summary','Analyze a worksheet · '+(3-d.reads)+' attempts left');
@@ -14586,7 +14585,8 @@ function buyerDashboard(d,prefs,editProfile,profileSaved=false){
  }
  if(profileSaved){const saved=elem(root,'p','dashSaved','Profile saved. New deals will use your preferences.');saved.setAttribute('role','status')}
  const deals=elem(root,'section','dashDeals');
- const dealsHead=elem(deals,'div','dashDealsHead');elem(dealsHead,'h3','dashSectionTitle','My deals');elem(dealsHead,'span','dashCount',String(d.threads.length));
+ const groups=new Map();for(const t of d.threads){const key=t.batch||t.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(t)}
+ const dealsHead=elem(deals,'div','dashDealsHead');elem(dealsHead,'h3','dashSectionTitle','My deals');elem(dealsHead,'span','dashCount',String(groups.size));
  if(!d.threads.length){
   const empty=elem(deals,'div','dashEmpty');
   const art=elem(empty,'div','dashEmptyArt');art.setAttribute('aria-hidden','true');
@@ -14596,11 +14596,12 @@ function buyerDashboard(d,prefs,editProfile,profileSaved=false){
   elem(empty,'p','dashEmptyText','Your saved deals and Moe negotiations will appear here.');
  }else{
   const list=elem(deals,'div','dashThreadList');
-  for(const t of d.threads){
-   const b=button('',()=>thread(t));b.className='dashThread';list.append(b);
+  for(const members of groups.values()){
+   const t=members.find(x=>liveState(x))||members.find(x=>x.state==='review needed')||members.find(x=>x.decision?.kind==='select')||members[0];
+   const b=button('',()=>openCampaign(t));b.className='dashThread';list.append(b);
    icon(elem(b,'span','dashThreadIcon'),'car');
-   const info=elem(b,'span','dashThreadInfo');elem(info,'strong','dashVehicle',t.vehicle);elem(info,'span','dashDealer',t.dealer);
-   const meta=elem(b,'span','dashThreadMeta');const status=elem(meta,'span','dashState',t.state||'Saved');if(['active','sending'].includes(t.state))status.classList.add('isActive');if(t.state==='review needed')status.classList.add('needsReview');icon(meta,'chevron');
+   const info=elem(b,'span','dashThreadInfo');elem(info,'strong','dashVehicle',t.vehicle);elem(info,'span','dashDealer',members.length>1?members.length+' dealerships · '+members.filter(x=>quoteIsWritten(x.quote)&&!x.decision).length+' written totals':t.dealer);
+   const meta=elem(b,'span','dashThreadMeta');const status=elem(meta,'span','dashState',dealState(t));if(['active','sending'].includes(t.state))status.classList.add('isActive');if(t.state==='review needed')status.classList.add('needsReview');icon(meta,'chevron');
   }
  }
  const newDeal=action(deals,'dashNew','+ New deal',()=>document.getElementById('fresh').click());
@@ -14746,7 +14747,7 @@ async function inbox(car,profileSaved=false){
  const zip=add('input');zip.placeholder='Registration ZIP code';zip.inputMode='numeric';zip.maxLength=5;zip.hidden=!plan;zip.setAttribute('aria-label','Registration ZIP code');
  api('profile').then(r=>{if(zip.isConnected&&!zip.value)zip.value=r.profile?.zip||''}).catch(()=>{});
  const existing=d.threads.find(t=>t.vin===car.vin&&t.state&&t.state!=='ready'&&t.recipient===(car.salesEmail||'').toLowerCase());
- if(existing)return thread(existing);
+ if(existing)return openCampaign(existing);
  const auto=!!(plan&&d.enabled);
  const additional=[];
  let analyze;
@@ -14795,12 +14796,157 @@ async function inbox(car,profileSaved=false){
  },true);
  }
  if(!d.threads.length)add('p','No deals saved to this account yet.');
- for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' · '+t.state+' →',()=>thread(t));
+ for(const t of d.threads)button(t.vehicle+' · '+t.dealer+' · '+dealState(t)+' →',()=>openCampaign(t));
  button('Browser drafts',window.dealHome)
 }
-async function thread(t){
+function negotiationButton(parent,label,fn,cls=''){
+ const b=node(parent,'button',label);b.type='button';b.className=cls;
+ b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){let err=parent.querySelector(':scope > .negError');if(!err){err=node(parent,'p');err.className='negError';err.setAttribute('role','alert')}err.textContent=e.message||'Unable to complete this request.'}finally{b.disabled=false}};
+ return b
+}
+const liveState=t=>['active','sending'].includes(t.state);
+const dealState=t=>({active:'Negotiating',sending:'Sending',ready:'Draft','review needed':'Review needed',selected:'Offer selected',declined:'Declined',stopped:'Stopped',expired:'Expired',limit:'Email limit','delivery issue':'Delivery issue'}[t.state]||t.state||'Unknown');
+const quoteIsWritten=q=>q&&['Dealer email','Dealer worksheet'].includes(q.source)&&Number.isFinite(q.otd)&&q.otd>0;
+function eligibleCash(t,q){
+ return t.method==='Cash'&&quoteIsWritten(q)&&q.vin===t.vin&&q.selling>0&&q.otd>=q.selling&&!q.conditional&&!q.pause&&!(q.flags||[]).some(f=>!f.startsWith('Above')&&f!=='Ask to remove add-ons')
+}
+function reduction(t){
+ if(!eligibleCash(t,t.quote))return null;
+ const first=(t.quote_history||[]).find(q=>eligibleCash(t,q));
+ if(!first||first.recorded===t.quote.recorded||first.otd<=t.quote.otd)return null;
+ return {amount:first.otd-t.quote.otd,first:first.otd,latest:t.quote.otd,dealer:t.dealer}
+}
+function bubble(chat,m,dealer,example=false){
+ const fromMoe=m.sender==='Moe',fromYou=m.sender==='You',fromSystem=m.sender==='Update';
+ const row=node(chat,'div');row.className='moeBubbleRow '+(fromMoe||fromSystem?'isMoe':fromYou?'isYou':'isDealer');
+ if(fromMoe||fromSystem){const icon=node(row,'span');icon.className='moe moe-live';icon.setAttribute('aria-hidden','true')}
+ const body=node(row,'div');body.className='moeBubble';
+ const label=fromMoe?'MOE → '+dealer:fromSystem?'MOE UPDATES':fromYou?'YOU → '+dealer:dealer.toUpperCase()+' → MOE';
+ node(body,'strong',label).className='moeSender';
+ const txt=node(body,'p',m.body);txt.className='moeMessageBody';
+ if(m.created)node(body,'small',new Date(m.created).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})).className='moeMessageTime';
+ if(example)node(body,'small','Example conversation').className='moeMessageTime';
+}
+function sampleCampaign(){
+ const now=Date.now();
+ const threads=['Faulkner Toyota','Sloane Toyota','Team Toyota'].map((dealer,i)=>({
+ id:'example-'+i,vehicle:'2026 Toyota RAV4 XLE',dealer,method:'Cash',batch:'sample',vin:'Example VIN '+(i+1),state:i===0?'review needed':'active',outbound:2,inbound:2,sent_count:2,
+ quote:{selling:[33410,33980,34750][i],doc:449,taxes:[1427,1511,1520][i],extras:[0,0,399][i],otd:[35286,35940,37118][i],flags:i===2?['Ask to remove add-ons']:[],source:'Example quote',recorded:new Date(now).toISOString()},
+ quote_history:[]
+ }));
+ const messages=[
+ {thread:threads[0].id,sender:'Moe',body:'Hi, I’m Moe, the buyer’s AI assistant. Please send your best itemized out-the-door price in writing, including all fees.'},
+ {thread:threads[0].id,sender:'Dealer',body:'We can do $589/mo with approved credit. When can you come in?'},
+ {thread:threads[0].id,sender:'Moe',body:'Thanks — I need the full out-the-door total in writing to compare fairly. Itemized, please.'},
+ {thread:threads[0].id,sender:'Dealer',body:'Selling price $33,410, doc fee $449, taxes and title $1,427. Total $35,286. No add-ons.'}
+ ];
+ renderCampaign({threads,messages,enabled:false},threads[0].id,true)
+}
+async function openCampaign(t){
+ const n=++seq;const d=await api('campaign',{id:t.id});if(n!==seq||box.hidden)return;if(!d.signedIn)return inbox();
+ renderCampaign(d,t.id)
+}
+function renderCampaign(d,id,demo=false,keepScroll=false){
+ const intake=document.getElementById('intake'),y=intake.scrollTop;
+ clear();window.markShoppingTab?.('Moe');
+ const rows=d.threads||[],messages=d.messages||[],shell=add('div');shell.className='negCampaign moeThread';
+ const head=node(shell,'header');head.className='negHeader';
+ negotiationButton(head,'‹',()=>inbox(),'negBack').setAttribute('aria-label','Back to My Deals');
+ const heading=node(head,'div');heading.className='negHeading';
+ node(heading,'h2',new Set(rows.map(t=>t.vehicle)).size===1?rows[0].vehicle:'Vehicle search');
+ const contacted=new Set(rows.filter(t=>t.outbound>0).map(t=>t.dealer.toLowerCase())).size;
+ const replied=new Set(rows.filter(t=>t.inbound>0).map(t=>t.dealer.toLowerCase())).size;
+ const written=rows.filter(t=>demo||quoteIsWritten(t.quote)).filter(t=>t.quote&&!t.decision).length;
+ const live=rows.some(liveState),review=rows.some(t=>t.state==='review needed'),selected=rows.filter(t=>t.decision?.kind==='select');
+ node(heading,'p',contacted+' dealer'+(contacted===1?'':'s')+' contacted · '+written+' written total'+(written===1?'':'s'));
+ const status=node(head,'span',live?'Negotiating':review?'Review needed':selected.length?'Offer selected':rows.every(t=>t.state==='ready')?'Draft':'Paused');status.className='moeThreadState'+(live?' isLive':'');
+ if(demo){const demoBanner=node(shell,'p','Example negotiation · No emails, payments or real offers.');demoBanner.className='negDemo'}
+ const stats=node(shell,'div');stats.className='negStats';
+ for(const [val,label] of [[contacted,'Contacted'],[replied,'Replied'],[written,'Written totals']]){
+ const stat=node(stats,'div');node(stat,'strong',String(val));node(stat,'span',label)}
+ const reductions=rows.map(reduction).filter(Boolean).sort((a,b)=>b.amount-a.amount);
+ if(reductions.length){
+ const r=reductions[0],savings=node(shell,'div');savings.className='negSavings';
+ node(savings,'span','Best verified price reduction');node(savings,'strong',money(r.amount));node(savings,'p',r.dealer+' · '+money(r.first)+' → '+money(r.latest)+' · same vehicle, written cash quotes')
+ }
+ for(const t of selected){
+ const q=t.decision.quote,win=node(shell,'section');win.className='negWinner';
+ node(win,'h3','You selected this offer');node(win,'p',t.vehicle+' · '+t.dealer);node(win,'strong',money(q.otd)+' out the door');
+ node(win,'p','Moe stopped negotiating with this dealer. No purchase was agreed, and selecting this offer did not send your name or contact details.');
+ const contact=t.contact||t.recipient;
+ if(contact){node(win,'small','Dealer email');const a=node(win,'a',contact);a.href='mailto:'+encodeURIComponent(contact).replace('%40','@')}
+ node(win,'p','1. Confirm availability and the written terms.\n2. Arrange your visit directly with the dealer.\n3. Review and sign only if everything matches.');
+ }
+ const activity=node(shell,'section');activity.className='negActivity';
+ const activityHead=node(activity,'div');activityHead.className='negSectionHead';node(activityHead,'h3','Moe’s activity');
+ if(!demo)negotiationButton(activityHead,'Refresh',async()=>{const next=await api('campaign',{id});if(!next.signedIn)return inbox();renderCampaign(next,id,false,true)},'negLink');
+ if(!messages.length)node(activity,'p','No messages yet. Sent emails and incoming replies will appear here.').className='moeThreadNotice';
+ else{
+ const map=new Map(rows.map(t=>[t.id,t.dealer]));
+ const visible=messages.slice(-5),chat=node(activity,'div');chat.className='moeChatTimeline';
+ for(const m of visible)bubble(chat,m,map.get(m.thread)||'Dealer',demo);
+ if(written)bubble(chat,{sender:'Update',body:written===1?'One written out-the-door total is ready to review.':written+' written out-the-door totals are ready to review.'},'',demo);
+ if(messages.length>5)node(activity,'p','Showing the latest activity. Open any dealer below for its message history.').className='negQuiet';
+ }
+ const offers=node(shell,'section');offers.className='negOffers';
+ const offerHead=node(offers,'div');offerHead.className='negSectionHead';node(offerHead,'h3','Written offers');if(demo)node(offerHead,'small','Example offers');
+ const lowest=lowestComparable(rows.filter(t=>!t.decision),demo);
+ const ordered=[...rows].sort((a,b)=>Number(lowest.has(b))-Number(lowest.has(a))||Number(!!b.quote)-Number(!!a.quote));
+ for(const t of ordered){
+ if(!t.quote||t.decision)continue;
+ const card=node(offers,'article');card.className='premiumOffer negOffer'+(lowest.has(t)?' quoteBest':'');
+ if(lowest.has(t))node(card,'span','Lowest comparable total').className='quoteBestBadge';
+ node(card,'h3',t.dealer);node(card,'p',t.vehicle);node(card,'small',dealState(t)+' · '+(t.method||'Purchase terms not set')).className='offerMeta';
+ quoteView(card,t);
+ if(Number(t.target)>0&&Number.isFinite(t.quote.otd)){const delta=Number(t.target)-t.quote.otd;node(card,'p',money(Math.abs(delta))+(delta>=0?' under your private target':' over your private target')).className=delta>=0?'negUnder':'negOver'}
+ const actions=node(card,'div');actions.className='negOfferActions';
+ const say=()=>{let p=card.querySelector('.negExampleNote');if(!p){p=node(card,'p','Example only. No action was sent to a dealer.');p.className='negExampleNote';p.setAttribute('role','status')}};
+ const canChoose=demo||t.state!=='sending'&&!!t.quote.recorded&&Number.isFinite(t.quote.otd)&&t.quote.otd>0&&(!t.quote.vin||t.quote.vin===t.vin);
+ const accept=negotiationButton(actions,'Accept',async()=>{
+ if(demo)return say();
+ if(!confirm('Select '+t.dealer+' at '+money(t.quote.otd)+' for you to follow up? This stops Moe for this dealer only. It does not accept a contract, share your details, or send a message. Check the original written offer before proceeding.'))return;
+ await api('offerAction',{id:t.id,kind:'select',recorded:t.quote.recorded,confirm:true});await openCampaign({id});
+ },'negPrimary');accept.disabled=!canChoose;
+ const canCounter=demo||d.enabled&&['active','review needed'].includes(t.state)&&t.quote.counterSafe===true&&!!t.quote.messageId&&!t.quote.pause&&!t.quote.conditional&&Number.isFinite(t.quote.otd)&&(!t.quote.vin||t.quote.vin===t.vin)&&t.sent_count<10&&t.started&&Date.now()-new Date(t.started).getTime()<604800000;
+ const counter=negotiationButton(actions,'Counter',async()=>{
+ if(demo)return say();
+ const existing=card.querySelector('.negCounterForm');if(existing){existing.remove();return}
+ const form=node(card,'div');form.className='negCounterForm';const l=node(form,'label','Your counter (out-the-door price)');const input=node(l,'input');input.type='number';input.inputMode='numeric';input.min='1';input.max=String(Math.ceil(t.quote.otd)-1);input.step='1';input.placeholder='Enter amount';input.required=true;
+ node(form,'p','Moe will email this nonbinding counter to the dealer and resume automatic negotiation. It will not commit you to a purchase.').className='negQuiet';
+ negotiationButton(form,'Review & send counter',async()=>{if(!input.reportValidity())return;const target=Number(input.value);if(!Number.isInteger(target)||target<1||target>=t.quote.otd)throw Error('Enter a whole-dollar amount below the dealer’s total.');if(!confirm('Authorize Moe to email a nonbinding counter of '+money(target)+' to '+t.dealer+'?'))return;await api('offerAction',{id:t.id,kind:'counter',recorded:t.quote.recorded,target,confirm:true});await openCampaign({id})},'negPrimary');
+ input.focus()
+ });counter.disabled=!canCounter;
+ const decline=negotiationButton(actions,'Decline',async()=>{if(demo)return say();if(!confirm('Decline this offer and stop Moe for '+t.dealer+'? No email will be sent.'))return;await api('offerAction',{id:t.id,kind:'decline',recorded:t.quote.recorded,confirm:true});await openCampaign({id})});decline.disabled=!demo&&(t.state==='sending'||!t.quote.recorded);
+ if(!demo&&!canCounter)node(card,'p','Counter is available after a current, safe dealer quote. Paused or uncertain offers need review.').className='negQuiet';
+ negotiationButton(card,'View dealer conversation →',()=>demo?showExampleDealer(d,t,id):thread(t,id),'negLink')
+ }
+ if(!rows.some(t=>t.quote&&!t.decision))node(offers,'p','No open written offers yet.').className='moeThreadNotice';
+ const dealers=node(shell,'section');dealers.className='negDealers';node(dealers,'h3','Dealer conversations');
+ for(const t of rows){const b=negotiationButton(dealers,'',()=>demo?showExampleDealer(d,t,id):thread(t,id),'negDealer');const info=node(b,'span');node(info,'strong',t.dealer);node(info,'small',(t.outbound||0)+' sent · '+(t.inbound||0)+' received');const state=node(b,'span',dealState(t));state.className='negDealerState'+(liveState(t)?' isLive':'');node(b,'span','›').className='negChevron'}
+ node(shell,'p','Moe cannot agree to a purchase. Selecting an offer keeps your buyer details private; you decide when to contact the dealer.').className='negPrivacy';
+ if(keepScroll)intake.scrollTop=y;
+ if(!demo){
+ const stamp=seq,signature=JSON.stringify(d);
+ const poll=async()=>{if(stamp!==seq||box.hidden||box.closest('[hidden]')||!shell.isConnected)return;
+ if(!document.hidden&&!shell.querySelector('.negCounterForm')&&!shell.querySelector('button:disabled:not(.negOfferActions button)')){
+ try{const next=await api('campaign',{id});if(stamp!==seq||box.hidden)return;if(!next.signedIn)return inbox();if(JSON.stringify(next)!==signature)return renderCampaign(next,id,false,true)}catch{}
+ }
+ setTimeout(poll,20000)};
+ setTimeout(poll,20000)
+ }
+}
+function showExampleDealer(d,t,id){
+ clear();window.markShoppingTab?.('Moe');negotiationButton(box,'← Example negotiation',()=>renderCampaign(d,id,true),'negLink');
+ const shell=add('div');shell.className='negCampaign moeThread';node(shell,'h2',t.dealer);node(shell,'p','Example conversation · No dealer was contacted.').className='negDemo';
+ const chat=node(shell,'div');chat.className='moeChatTimeline';const msgs=d.messages.filter(m=>m.thread===t.id);
+ for(const m of msgs)bubble(chat,m,t.dealer,true);
+ if(!msgs.length)node(chat,'p','No example messages for this dealer.');
+ const card=node(shell,'article');card.className='premiumOffer';quoteView(card,t);
+}
+
+async function thread(t,campaignId=t.id){
  const n=++seq,d=await api('messages',{id:t.id});if(n!==seq)return;if(!d.signedIn)return inbox();
- clear();top();
+ clear();window.markShoppingTab?.('Moe');button('← Negotiation',()=>openCampaign({id:campaignId}));
  const shell=add('div');shell.className='moeThread';
  const head=node(shell,'div');head.className='moeThreadHeader';
  const title=node(head,'div');node(title,'h2',t.vehicle);node(title,'p',t.dealer+' · '+t.vin);
@@ -14823,7 +14969,7 @@ async function thread(t){
  }
  if(!(d.messages||[]).length)node(chat,'p','No messages yet. Once Moe or the dealer sends a message, it will appear here.').className='moeThreadNotice';
  if(d.quote){const wrap=node(shell,'section');wrap.className='moeWritten';node(wrap,'h3','Written offer');const offer=node(wrap,'div');offer.className='premiumOffer singleOffer';node(offer,'h3',t.dealer);quoteView(offer,d)}
- upload(t,d);const stamp=seq;
+ if(!t.decision)upload(t,d);const stamp=seq;
  if(['active','sending'].includes(d.state)){
  const poll=async()=>{if(seq!==stamp||box.hidden||box.closest('[hidden]'))return;
  try{const next=await api('messages',{id:t.id});if(seq!==stamp)return;
@@ -14839,6 +14985,12 @@ async function thread(t){
 }
 mine.onclick=()=>inbox();
 window.openInbox=inbox;
+window.openNegotiations=async(fallback)=>{
+ try{const d=await api('list');if(!d.signedIn||!d.threads?.length)return fallback();
+ const t=d.threads.find(x=>liveState(x)||x.state==='review needed')||d.threads.find(x=>x.quote)||d.threads[0];
+ window.dealHome();clear();await openCampaign(t)
+ }catch{fallback()}
+};
 })();
 </script>
 <style id="buyer-dashboard-styles">
@@ -15069,5 +15221,72 @@ body #swDock .swSavedCount[hidden]{display:none!important}
 #intake #mylist .moeThread .singleOffer{max-width:600px}
 @media(min-width:700px){#intake #mylist:has(.moeThread){max-width:760px;padding:24px}#intake #mylist:has(.premiumOffers){padding:24px}#intake .moeBubble{max-width:80%;padding:15px 18px}#intake .moeBubble .moeMessageBody{font-size:15px}#intake #inventoryResults .swSavedCard{grid-template-columns:120px minmax(0,1fr) 120px}#intake #inventoryResults .swSavedCard .swPhoto{height:95px}}
 @media(prefers-reduced-motion:reduce){#intake #inventoryResults .swActive{transition:none!important}}
+</style>
+<style id="negotiation-campaign-styles">
+/* Campaign negotiation view. The dock stays fixed, with real space below the last control. */
+#intake:has(.negCampaign),#intake:has(.moeThread){background:#fff}
+#intake article:has(#mylist:not([hidden]) .moeThread){padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+#intake #mylist:has(.negCampaign){border:0;background:#fff;box-shadow:none;padding:8px 0 0;max-width:850px;margin:auto}
+#intake #mylist .negCampaign{gap:24px;color:#0d1d32}
+#intake #mylist .negCampaign h2,#intake #mylist .negCampaign h3,#intake #mylist .negCampaign p{margin:0}
+#intake #mylist .negCampaign .negHeader{display:flex;align-items:flex-start;height:auto;gap:10px;padding:0;margin:0;border:0;text-align:left}
+#intake #mylist .negHeader .negHeading{min-width:0;flex:1}
+#intake #mylist .negHeading h2{font-size:clamp(22px,5.6vw,32px);font-weight:800;line-height:1.14;letter-spacing:-.045em;overflow-wrap:anywhere}
+#intake #mylist .negHeading p{color:#67778a;font-size:12px;font-weight:550;margin-top:5px;line-height:1.35}
+#intake #mylist .negHeader .moeThreadState{font-size:10px;max-width:95px;line-height:1.3;flex:none;padding:8px 10px;margin:2px 0}
+#intake #mylist .negHeader .isLive:before{content:"";display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#34b781;vertical-align:middle}
+#intake #mylist .negCampaign button{cursor:pointer;text-decoration:none;line-height:1.3;min-height:44px;white-space:normal;text-align:center;box-sizing:border-box}
+#intake #mylist .negCampaign button:disabled{opacity:.45;cursor:not-allowed}
+#intake #mylist .negCampaign .negBack{display:grid;place-items:center;min-height:38px;width:38px;flex:none;padding:0;border:0;border-radius:50%;font-size:29px;line-height:1;background:#eef4f9;color:#142638}
+#intake #mylist .negStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #dce8f2;border-radius:16px;overflow:hidden;background:#f7fbff;padding:13px 0}
+#intake #mylist .negStats>div{display:grid;gap:5px;padding:3px 7px;border-left:1px solid #e1ebf4;text-align:center}
+#intake #mylist .negStats>div:first-child{border:0}
+#intake #mylist .negStats strong{color:#0078ed;font-size:25px;font-weight:800;letter-spacing:-.055em}
+#intake #mylist .negStats span{font-size:11px;font-weight:650;line-height:1.25;color:#536d85}
+#intake #mylist .negSavings,#intake #mylist .negWinner{display:grid;gap:6px;background:#eaf9f2;border:1px solid #c4e9d6;border-radius:16px;padding:16px;color:#135a40;text-align:left}
+#intake #mylist .negSavings>span{font-size:13px;font-weight:700}
+#intake #mylist .negSavings>strong,#intake #mylist .negWinner>strong{font-size:27px;font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere}
+#intake #mylist .negSavings p,#intake #mylist .negWinner p{font-size:13px;line-height:1.5;white-space:pre-line}
+#intake #mylist .negWinner a{color:#0756af;font-weight:650;overflow-wrap:anywhere}
+#intake #mylist .negDemo{background:#fffaeb;color:#755009;border:1px solid #f2dfa6;border-radius:12px;padding:10px 13px;font-size:12px;text-align:left}
+#intake #mylist .negSectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+#intake #mylist .negCampaign h3{font-size:23px;font-weight:790;letter-spacing:-.045em;line-height:1.2}
+#intake #mylist .negSectionHead small{font-size:11px;color:#788696;font-weight:650}
+#intake #mylist .negCampaign .negLink{min-height:40px;border:0;background:transparent;color:#075fba;padding:5px 0;width:auto;font-size:13px;box-shadow:none;font-weight:650}
+#intake #mylist .negCampaign .moeChatTimeline{gap:14px}
+#intake #mylist .negCampaign .moeBubble{max-width:calc(100% - 41px);padding:14px 15px;background:#e7f2ff;border-radius:19px 19px 19px 6px}
+#intake #mylist .negCampaign .isDealer .moeBubble,#intake #mylist .negCampaign .isYou .moeBubble{background:#f4f7fa;border-radius:19px 19px 6px 19px;max-width:89%;border:1px solid #e8edf3}
+#intake #mylist .negCampaign .moeBubble .moeMessageBody{margin:7px 0 0;font-size:15px;line-height:1.52;color:#102335}
+#intake #mylist .negCampaign .moeSender{font-size:10px;letter-spacing:.075em;color:#637e94;overflow-wrap:anywhere}
+#intake #mylist .negCampaign .moeMessageTime{display:block;margin:8px 0 0;color:#6c8193;font-size:10px}
+#intake #mylist .negQuiet,#intake #mylist .negExampleNote{font-size:12px;color:#647489;line-height:1.5;margin:9px 0 0}
+#intake #mylist .negOffers{display:flex;flex-direction:column;gap:13px}
+#intake #mylist .negOffers .negSectionHead{margin:0}
+#intake #mylist .negOffer{padding:18px 15px 12px}
+#intake #mylist .negOffer h3{font-size:20px;letter-spacing:-.035em;margin:0 0 4px}
+#intake #mylist .negOffer .quoteTotal strong{font-size:clamp(34px,10vw,45px)}
+#intake #mylist .negOffer .quoteBestBadge{font-size:9px;max-width:90%;background:linear-gradient(100deg,#007cf0,#1798f6,#35b9fa)}
+#intake #mylist .negOffer .quoteHasExtras{color:#af3548}
+#intake #mylist .negUnder,#intake #mylist .negOver{font-weight:750;font-size:13px;margin:7px 0!important}
+#intake #mylist .negUnder{color:#16814a}
+#intake #mylist .negOver{color:#a76119}
+#intake #mylist .negOfferActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:17px 0 0}
+#intake #mylist .negCampaign .negOfferActions button,#intake #mylist .negCampaign .negCounterForm button{width:100%;min-height:46px;border-radius:12px;background:#f2f6fa;border:1px solid #e1e8ef;padding:9px 5px;font-size:13px;font-weight:750;color:#142337}
+#intake #mylist .negCampaign button.negPrimary{background:linear-gradient(105deg,#007cf0,#1798f6,#35b9fa);color:#fff;border:0;box-shadow:0 5px 13px #1683e92c}
+#intake #mylist .negCounterForm{display:grid;gap:9px;text-align:left;padding:12px;border:1px solid #cce2f6;border-radius:12px;margin:10px 0;background:#f7fbff}
+#intake #mylist .negCounterForm label{font-size:13px;color:#20374c;font-weight:700}
+#intake #mylist .negCounterForm input{display:block;width:100%;margin:7px 0 0;border:1px solid #bed7ef;border-radius:9px;background:white;font-size:16px;color:#11253c;padding:11px}
+#intake #mylist .negError{background:#fff0ed;color:#a03732;font-size:12px;border-radius:8px;padding:9px;grid-column:1/-1}
+#intake #mylist .negDealers{display:grid;gap:9px}
+#intake #mylist .negDealers h3{margin:0 0 5px}
+#intake #mylist .negCampaign .negDealer{display:flex;width:100%;align-items:center;gap:8px;min-height:60px;text-align:left;border:1px solid #dfe8ef;background:#fff;border-radius:14px;padding:12px 11px;color:#13263a;font-size:13px;box-shadow:none}
+#intake #mylist .negDealer>span:first-child{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+#intake #mylist .negDealer strong{font-size:14px;font-weight:750}
+#intake #mylist .negDealer small{font-size:11px;color:#718397;font-weight:500}
+#intake #mylist .negDealerState{font-size:10px;color:#586d80;background:#f0f4f7;padding:5px 7px;border-radius:8px;max-width:95px;text-align:center}
+#intake #mylist .negDealerState.isLive{background:#e5f7ed;color:#117348}
+#intake #mylist .negChevron{font-size:22px;color:#62839b}
+#intake #mylist .negPrivacy{font-size:12px;line-height:1.5;color:#536e84;background:#f0f6fb;border:1px solid #e0eaf2;border-radius:13px;padding:13px 15px;text-align:left}
+@media(min-width:700px){#intake #mylist .negCampaign{gap:26px}#intake #mylist .negOfferActions button{font-size:15px}#intake #mylist .negCampaign .moeBubble{max-width:70%}}
 </style>
 </body></html>

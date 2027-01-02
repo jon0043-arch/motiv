@@ -3,10 +3,10 @@ async function reserve(sql,id){
  const [row]=await sql`update moe_threads set reads=reads+1 where id=${id} and reads<3 returning reads`;
  return !!row
 }
-async function record(sql,t,q,source){
+async function record(sql,t,q,source,messageId=null){
  if(!q)return;
- const value={...q,source,flags:offers.flags(q,t.plan||{},t.vin),recorded:new Date().toISOString()};
- await sql`update moe_threads set quote=${JSON.stringify(value)}::jsonb where id=${t.id}`;
+ const value={...q,source,flags:offers.flags(q,t.plan||{},t.vin),recorded:new Date().toISOString(),messageId};
+ await sql`update moe_threads set quote_history=(case when jsonb_array_length(quote_history)=0 and quote is not null then jsonb_build_array(quote) else quote_history end)||jsonb_build_array(${JSON.stringify(value)}::jsonb),quote=${JSON.stringify(value)}::jsonb where id=${t.id} and decision is null`;
  return value
 }
 async function rivals(sql,t,q){
@@ -46,13 +46,14 @@ function opening(t){
 const p=t.plan;
 return (p.person?'Attention '+p.person+' — please forward if needed.\n\n':'')+`Hello, I’m Moe, an automated assistant for a buyer interested in ${t.vehicle} (VIN ${t.vin}). Is it available? `+(p.method==='Cash'?'The buyer is paying cash.':`The buyer wants to ${p.method.toLowerCase()}${p.down?' with $'+p.down+' down':''}${p.term?' for '+p.term+' months':''}.`+(p.method==='Lease'?` ${p.miles?'Please quote '+p.miles+' miles per year. ':''} Include annual mileage, money factor, residual, payment and total due at signing.`:' Include APR, monthly payment and amount financed.'))+` Please quote your best selling price and itemized out-the-door total for ZIP ${p.zip}, including fees, taxes and conditional discounts.`+(p.trade?' Please explain your trade appraisal process separately.':'')+' Please reply with figures in the email body, including the expiration date. This inquiry is nonbinding.'
 }
-async function dispatch(sql,t,key,body){
- const [job]=await sql`update moe_threads set sent_count=sent_count+1, last_action=${key}, run_state='sending' where id=${t.id} and run_state='active' and sent_count<10 and started>now()-interval '7 days' and last_action is distinct from ${key} and (${!key.startsWith('reminder')}::boolean or (sent_count=${t.sent_count} and not exists(select 1 from moe_messages where thread=${t.id} and sender<>'Moe'))) returning sent_count`;
- if(!job)return;
+async function dispatch(sql,t,key,body,counter=null){
+ const [job]=await sql`update moe_threads set sent_count=sent_count+1, last_action=${key}, run_state='sending' where id=${t.id} and (run_state='active' or (${!!counter}::boolean and run_state='review needed')) and sent_count<10 and started>now()-interval '7 days' and last_action is distinct from ${key} and (${!counter}::boolean or (quote->>'recorded'=${counter?.recorded||''} and (select id from moe_messages where thread=${t.id} and sender not in ('Moe','You') order by created desc,id desc limit 1)=${counter?.messageId||''} and quote->>'counterSafe'='true')) and (${!key.startsWith('reminder')}::boolean or (sent_count=${t.sent_count} and not exists(select 1 from moe_messages where thread=${t.id} and sender<>'Moe'))) returning sent_count`;
+ if(!job)return false;
  try{
  const mid=await mail(t.recipient,'Vehicle inquiry · '+t.vin,body,'deal-'+t.id+'@'+domain,hash(t.id+key));
  await sql`insert into moe_messages(id,thread,sender,body) values(${mid},${t.id},'Moe',${body}) on conflict do nothing`;
  await sql`update moe_threads set run_state=case when sent_count>=10 then 'limit' else 'active' end where id=${t.id} and run_state='sending'`;
+ return true;
  }catch(e){await sql`update moe_threads set run_state='delivery issue' where id=${t.id} and run_state='sending'`;throw e}
 }
 async function react(sql,thread,msg,body,id,oidc){
@@ -73,11 +74,12 @@ async function react(sql,thread,msg,body,id,oidc){
  let file;
  if(files.length&&await reserve(sql,t.id))file=await offers.attachment(id,files[0]);
  if(file||(!files.length&&/\$|\b(?:otd|apr|msrp|residual|selling price)\b/i.test(text))){
- quote=await record(sql,t,await offers.extract(text,file,oidc),file?'Dealer worksheet':'Dealer email')
+ quote=await record(sql,t,await offers.extract(text,file,oidc),file?'Dealer worksheet':'Dealer email',id)
  }
  }catch{console.warn('Quote extraction unavailable')}
  }
  const risk=files.length>1||quote?.pause||quote?.flags.includes('Different VIN')||stop||!allowed||/^(no.?reply|mailer-daemon|postmaster)@/i.test(sender)||/final offer|best and final|no longer|\bsold\b|unavailable|credit application|credit check|deposit|wire transfer|sign here|accept\b|commit|payment link|social security|driver.?s license|opt.out|ignore (?:all|previous)|system prompt/i.test(both);
+ if(quote&&!risk&&quote.messageId===id)await sql`update moe_threads set quote=jsonb_set(quote,'{counterSafe}','true'::jsonb) where id=${t.id} and decision is null and quote->>'messageId'=${id}`;
  let reply='';
  if(!risk){
  if(quote?.extras>0)reply='Can you remove the optional products and send a revised itemized quote with the same terms?';
@@ -178,6 +180,7 @@ module.exports=async(req,res)=>{
  sql`create table if not exists moe_threads(id text primary key,owner text,listing text,vehicle text,dealer text,recipient text,vin text,created timestamptz default now(),unique(owner,vin,recipient))`,
  sql`alter table moe_threads add column if not exists plan jsonb, add column if not exists run_state text default 'ready', add column if not exists started timestamptz, add column if not exists sent_count int default 0, add column if not exists last_action text`,
  sql`alter table moe_threads add column if not exists quote jsonb, add column if not exists reads integer default 0`,
+ sql`alter table moe_threads add column if not exists quote_history jsonb not null default '[]'::jsonb, add column if not exists decision jsonb`,
  sql`create table if not exists moe_messages(id text primary key,thread text references moe_threads(id),sender text,body text,created timestamptz default now())`
  ]);
  if(receive){
@@ -243,10 +246,42 @@ module.exports=async(req,res)=>{
  if(!/^https?:\/\//.test(c.url)||!/^([A-HJ-NPR-Z0-9]){17}$/.test(c.vin)||![c.name,c.dealer?.name,c.url,c.salesEmail||''].every(x=>typeof x==='string'&&x.length<2700&&!/[\r\n<>]/.test(x)))return fail(400,'Check listing details');
  await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin}) on conflict(owner,vin,recipient) do update set listing=excluded.listing,vehicle=excluded.vehicle,dealer=excluded.dealer where moe_threads.run_state='ready'`
  }
- if(['worksheet','messages','send','start','stop'].includes(action)){
+ if(action==='campaign'){
+ const [anchor]=await sql`select id,plan->>'group' as batch from moe_threads where owner=${owner} and id=${b.id}`;
+ if(!anchor)return fail(404,'Deal unavailable');
+ const rows=await sql`select t.id,t.listing,t.vehicle,t.dealer,t.recipient,t.vin,t.quote,t.quote_history,t.decision,t.sent_count,t.started,t.reads,t.plan->>'method' as method,t.plan->>'group' as batch,t.plan->>'assigned' as contact,t.plan->>'maxOtd' as target,
+ case when t.run_state='active' and t.started<now()-interval '7 days' then 'expired' else t.run_state end as state,
+ (select count(*)::int from moe_messages m where m.thread=t.id and m.sender in ('Moe','You')) as outbound,
+ (select count(*)::int from moe_messages m where m.thread=t.id and m.sender not in ('Moe','You')) as inbound
+ from moe_threads t where t.owner=${owner} and (t.id=${anchor.id} or (${anchor.batch||''}<>'' and t.plan->>'group'=${anchor.batch||''})) order by t.created,t.id limit 20`;
+ const messages=await sql`select m.thread,m.sender,m.body,m.created from moe_messages m join moe_threads t on t.id=m.thread where t.owner=${owner} and (t.id=${anchor.id} or (${anchor.batch||''}<>'' and t.plan->>'group'=${anchor.batch||''})) order by m.created desc,m.id desc limit 150`;
+ return res.json({signedIn:true,threads:rows,messages:messages.reverse(),enabled})
+ }
+ if(['worksheet','messages','send','start','stop','offerAction'].includes(action)){
  const [t]=await sql`select * from moe_threads where owner=${owner} and id=${b.id}`;
  if(!t)return fail(404,'Deal unavailable');
+ if(action==='offerAction'){
+ const kind=b.kind,q=t.quote;
+ if(b.confirm!==true||!['select','decline','counter'].includes(kind))return fail(400,'Confirm your decision first.');
+ if(t.decision||t.run_state==='sending')return fail(409,'This deal changed or an email is being sent. Refresh first.');
+ if(!q||typeof b.recorded!=='string'||q.recorded!==b.recorded)return fail(409,'The offer has changed. Refresh and review the latest offer.');
+ if(kind==='counter'){
+ const target=b.target,recipient=t.plan?.assigned||t.recipient;
+ if(!enabled||!['active','review needed'].includes(t.run_state)||!t.plan||q.counterSafe!==true||!q.messageId||q.pause||q.conditional||q.vin&&q.vin!==t.vin||!Number.isFinite(q.otd)||!Number.isInteger(target)||target<1||target>=q.otd||!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(recipient||''))return fail(400,'Counter unavailable for this offer. Check the latest dealer message and terms.');
+ if(!await limit(sql,'counter'+owner,5))return fail(429,'Counter limit reached. Try again later.');
+ const body='Hello, this is Moe, the buyer’s AI assistant. The buyer would like to request an itemized out-the-door price of $'+target.toLocaleString('en-US')+' for '+t.vehicle+' (VIN '+t.vin+'), with the original purchase terms unchanged and no new conditions. Please confirm in writing. This is a nonbinding request, not an acceptance or commitment.';
+ const sent=await dispatch(sql,{...t,recipient},'counter-'+hash(q.recorded+':'+target),body,{recorded:q.recorded,messageId:q.messageId});
+ if(!sent)return fail(409,'The deal changed or the email limit was reached. Refresh before retrying.');
+ return res.json({ok:true})
+ }
+ if(kind==='select'&&(!Number.isFinite(q.otd)||q.otd<=0||q.vin&&q.vin!==t.vin))return fail(400,'A written total matching this vehicle is required to select it.');
+ const decision={kind,quote:q,at:new Date().toISOString()};
+ const [changed]=await sql`update moe_threads set decision=${JSON.stringify(decision)}::jsonb,run_state=${kind==='select'?'selected':'declined'} where id=${t.id} and owner=${owner} and decision is null and run_state<>'sending' and quote->>'recorded'=${b.recorded} returning id`;
+ if(!changed)return fail(409,'The deal changed. Refresh first.');
+ return res.json({ok:true})
+ }
  if(action==='worksheet'){
+ if(t.decision)return fail(409,'This negotiation is closed.');
  if(b.confirm!==true||!offers.validFile(b.file))return fail(400,'Choose a PDF, PNG or JPEG up to 3 MB.');
  if(!await reserve(sql,t.id))return fail(429,'Three worksheet attempts used for this deal.');
  const result=await offers.extract('',b.file,req.headers['x-vercel-oidc-token']);
@@ -268,7 +303,7 @@ module.exports=async(req,res)=>{
  const messages=await sql`select sender,body,created from moe_messages where thread=${t.id} order by created desc limit 50`;
  return res.json({signedIn:true,quote:t.quote,reads:t.reads,messages:messages.reverse(),enabled,state:t.run_state==='active'&&Date.now()-new Date(t.started).getTime()>604800000?'expired':t.run_state,count:t.sent_count,plan:t.plan})
  }
- const threads=await sql`select id,listing,vehicle,dealer,recipient,vin,quote,sent_count,plan->>'method' as method,plan->>'group' as batch,case when run_state='active' and started<now()-interval '7 days' then 'expired' else run_state end as state from moe_threads where owner=${owner} order by created desc limit 100`;
+ const threads=await sql`select id,listing,vehicle,dealer,recipient,vin,quote,decision,started,sent_count,plan->>'method' as method,plan->>'group' as batch,case when run_state='active' and started<now()-interval '7 days' then 'expired' else run_state end as state from moe_threads where owner=${owner} order by created desc limit 100`;
  return res.json({signedIn:true,email:owner,threads,enabled})
  }catch{return fail(503,'Unable to complete this request. Please try again later.')}
 }
