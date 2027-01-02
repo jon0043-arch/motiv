@@ -3207,6 +3207,17 @@ body #swDock .moe{display:block;margin:0;width:34px;height:31px}
 html body #app.working :is(#view-agent,#view-terms,#view-privacy) .wbody{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 #intake,html body #app.working .wbody{scroll-padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 body #swDock button:focus-visible{outline:2px solid #066ce4}
+</style><style>
+#intake #mylist:has(.buyerPlan){max-width:580px}
+#intake .buyerPlan label{display:block;font:650 14px Inter;color:#183047;margin:14px 0 0}
+#intake .buyerPlan label input,#intake .buyerPlan label select{font:500 16px Inter;margin:5px 0 0;padding:10px 12px;min-height:44px}
+#intake .buyerPlan input[type=range]{display:block;width:100%;height:36px;min-height:36px;margin:0;padding:0;background:transparent;border:none;appearance:auto;-webkit-appearance:auto;accent-color:#006aef;cursor:pointer}
+#intake .buyerPlan section{position:sticky;top:4px;z-index:2;background:#eef7ff;border:1px solid #cfe6fb;border-radius:18px;padding:16px;margin:16px 0;line-height:1.45}
+#intake .buyerPlan section small{display:block;text-align:left;margin:0;font-size:13px;color:#415976}
+#intake .buyerPlan output{display:block;font:750 28px Inter;letter-spacing:-.04em;color:#0061dc}
+#intake #mylist .buyerPlan+button{margin-top:20px;text-align:center}
+#intake .buyerPlan [hidden]{display:none!important}
+@media(max-height:600px){#intake .buyerPlan section{position:static}}
 </style></head>
 <body><style>#intake #scenic[hidden],#intake #inventoryResults[hidden],#intake #inventoryFields[hidden],#intake #linkEntry[hidden]{display:none!important}
 html body #app #tabbar,html body #app #deskNav,#deskNav,#moeGuide,#swipeTour,#app>.view:not(#view-agent):not(#view-privacy):not(#view-terms),#app>nav,.tabbar,#app:not(.working){display:none!important}
@@ -12376,7 +12387,7 @@ function startAgent(car){
    screen instead of starting a second ask. Otherwise Moe collects
    only what's still missing (askNeededSteps) and lands on the
    review/send screen for this car. */
-function startAskNumbers(car){
+function startAskNumbers(car,defaults){
   if(!car) return;
   var asked = askedDealFor(car.id);
   if(asked){
@@ -12387,13 +12398,23 @@ function startAskNumbers(car){
     renderDealScreen(); go('agent');
     return;
   }
+  const freshProfile=defaults&&packet.carId!==car.id;
   maybeStartNewDeal(car.id);
+  if(freshProfile){
+    packet.structure=defaults.method||'';packet.down=defaults.down||'';packet.monthly=defaults.monthly||'';packet.term=defaults.term||'';packet.miles=defaults.miles||'';
+    packet.zip=defaults.zip||packet.zip;
+    if(defaults.name)packet.contact.name=defaults.name;
+    packet.trade=defaults.trade?{ymm:defaults.trade,vin:'',miles:defaults.tradeMiles||'',owe:defaults.payoff||'',condition:'',photos:[]}:null;
+    packet.profileEquity=defaults.trade?(+defaults.tradeValue||0)-(+defaults.payoff||0):0;
+    packet.profileBudget=defaults.budget||'';
+  }
   packet.carId = car.id; agentPickedCar = true;
   agentLocked = true; saidOnce = {};
   $('chatLog').innerHTML = '';
   botSay('I&rsquo;ll ask <b>' + esc(car.dealer.name) + '</b> for their numbers on this car — best out-the-door price, monthly payment, trade-in appraisal, and whether it&rsquo;s still available.');
   carBubble(car);
   askSteps = askNeededSteps();
+  if(freshProfile&&defaults.trade&&!askSteps.includes(3))askSteps.push(3);
   persistPacket();
   if(!askSteps.length){
     botSay('Your info&rsquo;s already on file — here&rsquo;s the packet for this car. Review it and send when you&rsquo;re ready.');
@@ -13041,7 +13062,7 @@ function renderStep(){
       '<div id="leaseMiles"><label for="annualMiles">Annual lease mileage</label><select id="annualMiles"><option value="">Ask dealer for options</option>'+[7500,10000,12000,15000,18000,20000].map(n=>'<option value="'+n+'">'+n.toLocaleString('en-US')+' miles</option>').join('')+'</select></div><p style="font-size:13px">Your monthly target and maximum total stay private.</p>' +
       wizNav('Next →', { back: wizBackFor(2) }) + '</div>';
     box.querySelectorAll('#stChips .achip').forEach(function(ch){ ch.addEventListener('click', function(){ box.querySelectorAll('#stChips .achip').forEach(function(x){x.setAttribute('aria-pressed','false');}); ch.setAttribute('aria-pressed','true'); }); });
-    const price=packetCar()?.price||'',slide=$('downSlide'),down=$('stDown'),term=$('stTerm');
+    const price=packetCar()?.price||packet.profileBudget||'',slide=$('downSlide'),down=$('stDown'),term=$('stTerm');
     down.value=packet.down||'';term.value=packet.term||'';$('stMonthly').value=packet.monthly||'';$('stMaxOtd').value=packet.maxOtd||'';
     $('estPrice').value=$('estMSRP').value=price;
     $('annualMiles').value=packet.miles||'';let previous='',slideLimit=0,rates={Lease:'0.00250',Finance:'6'},terms={Lease:'',Finance:''};
@@ -13064,11 +13085,12 @@ function renderStep(){
       const cost=num('estPrice'),d=down.value.trim()?num('stDown'):0,n=term.value.trim()?num('stTerm'):lease?36:60,r=num('estRate'),msrp=num('estMSRP'),pct=num('estResidual'),rv=msrp*pct/100;
       const max=slideLimit=Math.max(slideLimit,1000,Math.ceil((cost>0?cost*.3:20000)/1000)*1000,Number.isFinite(d)?Math.ceil(d/1000)*1000:0);
       slide.max=max;slide.value=d>=0?d:0;slide.setAttribute('aria-valuetext',dollars(+slide.value));$('downTop').textContent=dollars(max);
-      const valid=cost>0&&d>=0&&d<=cost&&Number.isInteger(n)&&n>0&&n<=120&&r>=0&&r<=(lease?0.05:100)&&(!lease||msrp>0&&pct>=0&&pct<=100&&rv<=cost-d);
-      const amount=valid?(lease?((cost-d-rv)/n+(cost-d+rv)*r):pmtFor(cost-d,r,n)):0;
+      const equity=packet.trade?(Number(packet.profileEquity)||0):0,net=cost-d-equity;
+      const valid=cost>0&&d>=0&&net>=0&&Number.isInteger(n)&&n>0&&n<=120&&r>=0&&r<=(lease?0.05:100)&&(!lease||msrp>0&&pct>=0&&pct<=100&&rv<=net);
+      const amount=valid?(lease?((net-rv)/n+(net+rv)*r):pmtFor(net,r,n)):0;
       $('estPay').textContent=valid?dollars(amount)+' / mo':!price&&!cost?'Enter a price':'Check inputs';
       $('estTerms').textContent=(valid?n+' mo · '+(lease?r+' factor · '+pct+'% residual':r+'% APR'):'Edit assumptions')+' ▾';
-      $('estNotes').textContent=(valid?'Illustration using '+dollars(cost)+' and '+dollars(d)+' down. ':'')+(lease?'Confirm MSRP, mileage, money factor and residual with the dealer. ':'')+'Excludes tax, fees, trade and incentives. Only your entered terms go to Moe.';
+      $('estNotes').textContent=(valid?'Illustration using '+dollars(cost)+' and '+dollars(d)+' down. ':'')+(lease?'Confirm MSRP, mileage, money factor and residual with the dealer. ':'')+(equity?'Includes saved trade equity of '+dollars(equity)+'. ':'')+(!packetCar()?.price&&packet.profileBudget?'Using your budget as the starting price. ':'')+'Excludes tax, fees and incentives.';
     }
     slide.addEventListener('input',()=>{down.value=slide.value;refreshTerms()});
     for(const id of ['stDown','stTerm','estPrice','estRate','estMSRP','estResidual'])$(id).addEventListener('input',refreshTerms);
@@ -13945,7 +13967,13 @@ function list(){
  if(!count)box.append(document.createElement('p'),'Your listing drafts will appear here.');
  let add=document.createElement('button');add.textContent='+ New deal';add.onclick=()=>el('fresh').click();box.append(add)
 }
-function openCar(c){startAskNumbers(c)}
+let opening=0;
+async function openCar(c){
+ const id=++opening,source=el('confirmCar').hidden?el('mylist'):el('confirmCar');
+ let profile=null;
+ try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'profile'}),signal:AbortSignal.timeout(4000)});if(r.ok){const data=await r.json();if(data.signedIn)profile=data.profile}}catch{}
+ if(id===opening&&!source.hidden&&!el('intake').hidden)startAskNumbers(c,profile)
+}
 el('fresh').onclick=()=>{el('begin').reset();panel('begin')};
 el('mine').onclick=list;el('editLink').onclick=()=>panel('begin');
 el('legalP').onclick=()=>go('privacy');el('legalT').onclick=()=>go('terms');
@@ -14033,7 +14061,7 @@ let pending;const searchInventory=(function setupInventory(){
 })();
  el('shopMode').onclick=()=>{mode(true);syncFilters()};el('linkMode').onclick=()=>mode(false);
 function readWish(raw,makes){
- let q=' '+raw.toLowerCase().replace(/(\d),(\d)/g,'$1$2').replace(/[-/]/g,' ').replace(/[!?]/g,' ')+' ';
+ let q=' '+raw.toLowerCase().replace(/[‐‑‒–—]/g,'-').replace(/\bchevy\b/g,'chevrolet').replace(/\bvw\b/g,'volkswagen').replace(/(\d),(\d)/g,'$1$2').replace(/[-/]/g,' ').replace(/[!?]/g,' ')+' ';
  const out={},labels=[];
  function take(rx,fn){q=q.replace(rx,(...m)=>{fn(...m);return ' '})}
  take(/\b(?:near|zip|in)\s+(\d{5})\b/,(_,z)=>{out.zip=z;labels.push(z)});
@@ -14050,10 +14078,21 @@ function readWish(raw,makes){
  for(const [key,items] of Object.entries(terms))for(const [term,v] of Object.entries(items))take(new RegExp('\\b'+term+'s?\\b'),()=>{(out[key]??=[]).push(v);labels.push(term)});
  q=q.replace(/\b(find|show|me|i|want|looking|for|an|a|the|with|and|or|please|car|cars|vehicle|vehicles|exterior|in|my|budget|dollars)\b|[,.$]/g,' ').replace(/\s+/g,' ').trim();
  if(out.year && +out.year<new Date().getFullYear()-1&&!out.car_type){out.car_type='used';labels.push('Used')}
- const models={'sierra':['GMC','Sierra 1500'],'sierra 1500':['GMC','Sierra 1500'],'sierra 2500hd':['GMC','Sierra 2500HD'],'sierra 3500hd':['GMC','Sierra 3500HD'],'f 150':['Ford','F-150'],'silverado':['Chevrolet','Silverado 1500'],'defender':['Land Rover','Defender'],'range rover':['Land Rover','Range Rover'],'range rover sport':['Land Rover','Range Rover Sport'],'camry':['Toyota','Camry'],'civic':['Honda','Civic'],'rav4':['Toyota','RAV4']};
- if(Object.hasOwn(models,q)&&(!out.make||out.make===models[q][0])){
- [out.make,out.model]=models[q];labels.push(out.model);q=''
- }else if(out.make&&/^[a-z0-9 ]{1,40}$/.test(q)){out.model=q;labels.push(q);q=''}
+ const catalog={"Honda":"CR-V|HR-V|Civic|Accord|Pilot|Odyssey|Passport|Ridgeline|Fit|Prologue","Toyota":"RAV4|Camry|Corolla|Highlander|Grand Highlander|4Runner|Tacoma|Tundra|Sienna|Prius|C-HR|Land Cruiser|Sequoia|bZ4X","Ford":"F-150|F-250 Super Duty|F-350 Super Duty|Bronco|Bronco Sport|Escape|Explorer|Expedition|Mustang|Mustang Mach-E|Maverick|Ranger|Edge","GMC":"Sierra 1500|Sierra 2500HD|Sierra 3500HD|Yukon|Yukon XL|Acadia|Terrain","Chevrolet":"Silverado 1500|Silverado 2500HD|Silverado 3500HD|Tahoe|Equinox|Suburban|Traverse|Trax|Colorado|Corvette","Land Rover":"Defender|Discovery|Discovery Sport|Range Rover|Range Rover Sport|Range Rover Velar|Range Rover Evoque","Jaguar":"F-PACE|E-PACE|I-PACE|F-TYPE|XF|XE","Mazda":"CX-3|CX-30|CX-5|CX-50|CX-7|CX-9|CX-90|CX-70|MX-5 Miata|Mazda3","BMW":"X1|X2|X3|X4|X5|X6|X7|3 Series|5 Series|7 Series","Tesla":"Model 3|Model S|Model X|Model Y|Cybertruck","Jeep":"Wrangler|Grand Cherokee|Grand Cherokee L|Cherokee|Compass|Gladiator","Subaru":"Outback|Crosstrek|Forester|Ascent|Impreza|WRX","Nissan":"Rogue|Pathfinder|Altima|Sentra|Frontier|Murano|GT-R","Kia":"Telluride|Sorento|Sportage|EV6|EV9|K5","Hyundai":"Tucson|Santa Fe|Palisade|Elantra|Sonata|IONIQ 5","Volvo":"XC40|XC60|XC90","Volkswagen":"Tiguan|Atlas|Jetta|Golf|ID.4","Audi":"Q3|Q5|Q7|Q8|A4|A6","Lexus":"RX 350|NX 350|GX 460|GX 550"};
+ const compact=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const alias={sierra:'sierra1500',silverado:'silverado1500',f250:'f250superduty',f350:'f350superduty',rrsport:'rangeroversport',rrs:'rangeroversport',rr:'rangerover'};
+ const key=compact(q);
+ let found=false;
+ for(const [brand,line] of Object.entries(catalog)){
+ if(out.make&&compact(out.make)!==compact(brand))continue;
+ let tail=key.startsWith(compact(brand))?key.slice(compact(brand).length):key;
+ if(brand==='Mazda'&&tail==='3')tail='mazda3';
+ const model=line.split('|').find(v=>compact(v)===(Object.hasOwn(alias,tail)?alias[tail]:tail));
+ if(!model)continue;
+ if(!out.make)labels.push(brand);
+ out.make=brand;out.model=model;labels.push(model);q='';found=true;break
+ }
+ if(!found&&out.make&&/^[a-z0-9 ]{1,40}$/.test(q)){out.model=q;labels.push(q);q=''}
  return {out,labels,unknown:q}
 }
 const wish=el('wish'),note=el('askNote');
@@ -14366,7 +14405,7 @@ async function inbox(car){
  status.remove();
  if(!d.signedIn){
  box.replaceChildren();add('h2','My Deals').className='authTitle';
- add('p','Sign in to track negotiations and compare offers across devices.');
+ add('p','Sign in to set your buyer profile, track negotiations and compare offers.');
  add('label','Email address').htmlFor='dealEmail';
  const email=add('input');email.id='dealEmail';email.required=true;email.placeholder='you@example.com';email.type='email';email.autocomplete='email';email.setAttribute('aria-label','Email address');
  const send=button('Send sign-in code',async()=>{
@@ -14383,22 +14422,61 @@ async function inbox(car){
  if(window.savedForMoe().length)button('View drafts on this device',window.dealHome);
  return
  }
- button('Buyer profile',async()=>{
+ button('Buyer profile · Budget, payment & trade-in',async()=>{
  const result=await api('profile');if(!result.signedIn)return inbox(car);
  clear();button('← Back',()=>inbox(car));add('h2','Buyer profile');add('p',d.email);
- add('p','Private preferences. Confirm terms separately for each deal. Contact preferences do not change existing notifications.');
- const inputs={};
- for(const [key,title,values] of [['name','Name'],['zip','Registration ZIP'],['budget','Maximum budget ($)'],['method','Buying method',['Cash','Finance','Lease']],['trade','Trade-in vehicle'],['contact','Preferred contact',['Email','In app']]]){
- const label=add('label',title),input=inputs[key]=node(label,values?'select':'input');
+ add('p','Set defaults for new deals. Your budget and monthly target stay private. Review each request before Moe contacts a dealer.');
+ const prefs=result.profile,inputs={};
+ const form=node(box,'div');form.className='buyerPlan';
+ const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
+ function field(k,title,opts,range){
+ const wrap=node(form,'div'),label=node(wrap,'label',title),input=inputs[k]=node(label,opts?'select':'input');
  input.className='buyerField';
- if(values){input.add(new Option('No preference',''));for(const v of values)input.add(new Option(v,v))}
- else{input.maxLength=key==='zip'?5:key==='budget'?7:100;if(['zip','budget'].includes(key))input.inputMode='numeric'}
- input.value=result.profile[key]||''
+ if(opts){input.add(new Option('No preference',''));for(const v of opts)input.add(new Option(v,v))}
+ else if(k==='name'||k==='trade')input.maxLength=100;
+ else{input.inputMode='numeric';input.maxLength=k==='zip'?5:7;input.placeholder='Optional'}
+ input.value=prefs[k]||'';
+ if(range){
+ const slider=node(wrap,'input');slider.type='range';slider.min=0;slider.step=range[1];slider.setAttribute('aria-label',title+' slider');
+ function sync(){slider.max=Math.max(range[0],Math.ceil((+input.value||0)/range[1])*range[1]);slider.value=input.value||0;slider.setAttribute('aria-valuetext',usd(+slider.value))}
+ slider.oninput=()=>{input.value=slider.value;sync();paint()};input.oninput=sync;sync()
  }
+ return wrap
+ }
+ field('method','How are you buying?',['Finance','Lease','Cash']);
+ const total=node(form,'section'),caption=node(total,'small'),pay=node(total,'output');pay.setAttribute('aria-live','polite');const hint=node(total,'div'),terms=node(total,'small');
+ field('budget','Vehicle budget ($)',null,[150000,500]);
+ const downField=field('down','Down payment ($)',null,[30000,100]);
+ const monthlyField=field('monthly','Monthly target ($)',null,[3000,25]);
+ const termField=field('term','Term in months');
+ const milesField=field('miles','Annual lease mileage',['7500','10000','12000','15000','18000','20000']);
+ node(form,'h3','Trade-in');
+ field('trade','Year, make and model');field('tradeMiles','Odometer (miles)');field('tradeValue','Estimated trade value ($)');field('payoff','Remaining payoff ($)');
+ node(form,'h3','Contact details');field('name','Name');field('zip','Registration ZIP');field('contact','Preferred contact',['Email','In app']);
+ function paint(){
+ const val=k=>inputs[k].value,m=val('method'),lease=m==='Lease',cash=m==='Cash',n=+val('term')||(lease?36:60);
+ const cost=+val('budget'),equity=+val('tradeValue')-val('payoff'),net=cost-equity-(cash?0:+val('down')),rv=cost*.6;
+ for(const f of [downField,monthlyField,termField])f.hidden=cash;
+ milesField.hidden=!lease;inputs.term.placeholder=lease?'36':'60';
+ const amount=cash?net:lease?(net-rv)/n+(net+rv)*.0025:pmtFor(net,6,n);
+ caption.textContent=cash?'Estimated cash due':lease?'Estimated lease payment':'Estimated finance payment';
+ const valid=cost>0&&net>=0&&Number.isFinite(net)&&(cash||Number.isInteger(n)&&n>0&&n<=120&&(!lease||net>=rv));
+ pay.textContent=!cost?'Set your budget':valid?usd(amount)+(cash?'':' / mo'):'Check your terms';
+ const diff=Math.round(amount)-Number(val('monthly'));
+ hint.textContent='Trade equity '+usd(equity)+(valid&&!cash&&val('monthly')?' · '+(diff===0?'On target':usd(Math.abs(diff))+(diff>0?' over':' under')+' target'):'');
+ terms.textContent=(cash?'':n+' months · '+(lease?'0.0025 money factor · 60% residual using budget as MSRP':'6% APR')+'. ')+'Estimate only. Excludes tax, fees and incentives.';
+ }
+ let lastMethod=inputs.method.value;
+ inputs.method.addEventListener('change',()=>{if(lastMethod!==inputs.method.value)inputs.term.value='';lastMethod=inputs.method.value;paint()});
+ form.addEventListener('input',paint);form.addEventListener('change',paint);paint();
  button('Save profile',async()=>{
  const profile=Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.value.trim()]));
+ if(!profile.trade&&(profile.tradeValue||profile.payoff||profile.tradeMiles))throw Error('Enter your trade-in year, make and model.');
+ if(profile.method==='Cash')profile.down=profile.monthly=profile.term='';
+ if(profile.method!=='Lease')profile.miles='';
  const saved=await api('updateProfile',{profile});if(!saved.signedIn)throw Error('Sign in again.');
- document.getElementById('localZip').value=profile.zip;await inbox(car)
+ document.getElementById('localZip').value=profile.zip;
+ await inbox(car);if(!box.hidden){const msg=add('p','Profile saved. New deals will use your preferences.');box.querySelector('h2')?.after(msg)}
  },true)
  });
  if(d.threads.length)button('Compare offers →',()=>compare(d.threads),true);
