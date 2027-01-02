@@ -165,6 +165,10 @@ module.exports=async(req,res)=>{
  b=req.body||{}
  }
  const action=b.action;
+ if(action==='nearby'){
+ const zip=req.headers['x-vercel-ip-postal-code'];
+ return res.json({zip:req.headers['x-vercel-ip-country']==='US'&&/^\d{5}$/.test(zip)?zip:''})
+ }
  try{
  const sql=neon(process.env.DATABASE_URL);
  await sql.transaction([
@@ -214,6 +218,18 @@ module.exports=async(req,res)=>{
  const [user]=await sql`select email from moe_sessions where h=${hash(sid)} and expires>now()`;
  if(!user)return res.json({signedIn:false});
  const owner=user.email;
+ if(action==='profile'||action==='updateProfile'){
+ await sql`create table if not exists moe_profiles(owner text primary key,preferences jsonb not null)`;
+ if(action==='updateProfile'){
+ const {name='',zip='',budget='',method='',trade='',contact=''}=b.profile||{};
+ if(![name,zip,budget,method,trade,contact].every(x=>typeof x==='string'&&x.length<=100)||
+ !/^(?:\d{5})?$/.test(zip)||!/^\d{0,7}$/.test(budget)||!['','Cash','Lease','Finance'].includes(method)||!['','Email','In app'].includes(contact))return fail(400,'Check your ZIP and budget.');
+ const data=JSON.stringify({name,zip,budget,method,trade,contact});
+ await sql`insert into moe_profiles values(${owner},${data}::jsonb) on conflict(owner) do update set preferences=excluded.preferences`
+ }
+ const [row]=await sql`select preferences from moe_profiles where owner=${owner}`;
+ return res.json({signedIn:true,profile:row?.preferences||{}})
+ }
  if(action==='save'){
  const c=b.car||{};
  if(!/^https?:\/\//.test(c.url)||!/^([A-HJ-NPR-Z0-9]){17}$/.test(c.vin)||![c.name,c.dealer?.name,c.url,c.salesEmail||''].every(x=>typeof x==='string'&&x.length<2700&&!/[\r\n<>]/.test(x)))return fail(400,'Check listing details');
