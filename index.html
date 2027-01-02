@@ -3561,9 +3561,10 @@ body #swDock{background:#fff!important}
 #intake #scenic #moeCard img{height:clamp(156px,24.2svh,270px)}}
 #intake #askBar{gap:4px;padding:4px 6px}
 #intake #askBar button,#intake #locate{display:grid;place-items:center;padding:0;border:none;border-radius:50%;background:transparent;color:#06e;width:38px;height:38px;flex:none;margin:0}
-#intake #scenic #inventoryFields #askBar{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;align-items:center;gap:6px;padding:2px 4px 2px 8px}
+#intake #scenic #inventoryFields #askBar{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;grid-template-rows:44px;align-items:center;gap:0 5px;padding:1px 3px 1px 8px;box-sizing:border-box;height:48px}
+#intake #scenic #inventoryFields #askBar>*{grid-row:1;order:0;align-self:center}
 #intake #scenic #inventoryFields #askBar .moe{width:36px;height:36px;grid-column:1}
-#intake #scenic #inventoryFields #askBar #wish{grid-column:2;width:100%;min-width:0;padding:0;margin:0;font-size:16px}
+#intake #scenic #inventoryFields #askBar #wish{grid-column:2;grid-row:1;order:0;height:40px;width:100%;min-width:0;padding:0;margin:0;font-size:16px}
 #intake #scenic #inventoryFields #askBar #wish::placeholder{color:#4c647c;font-size:clamp(13px,3.9vw,16px);opacity:1}
 #intake #scenic #inventoryFields #askBar #mic{grid-column:3;order:0;display:grid;place-items:center;margin:0;padding:0;width:44px;height:44px;min-width:0;justify-self:end}
 #intake #scenic #inventoryFields #zipCell #locate{margin:0;padding:0;top:50%;transform:translateY(-50%);width:30px;height:38px}
