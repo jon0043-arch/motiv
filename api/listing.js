@@ -1,3 +1,4 @@
+const {canonical,vinYearMatches,proof,host}=require('../lib/listing-record');
 const https=require('node:https'),dns=require('node:dns').promises;
 function safe(url){
  if(url.protocol!=='https:'||url.port||url.username||url.password||!/^([a-z0-9-]+\.)+[a-z]{2,63}$/.test(url.hostname))throw Error('address');
@@ -44,21 +45,17 @@ function parse(html,vin){
  const dealer=offer.seller||car.seller||rows.find(x=>/AutoDealer/i.test(x['@type']))||{};
  const price=clean(offer.price).replace(/[$,]/g,'');
  const emails=[clean(dealer.email).replace(/^mailto:/i,''),...Array.from(html.matchAll(/href\s*=\s*["']mailto:([^?"'\s]+)/gi),m=>m[1]).filter(e=>/^(sales|internet|internetsales|info|newcars|usedcars)@/i.test(e))];
- return {carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:listedPrice(html,vin||id(car))||((!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:''),storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
+ const img=Array.isArray(car.image)?car.image[0]:car.image;const imgUrl=clean(img?.url||img);const rawCondition=clean(car.itemCondition||offer.itemCondition).toLowerCase();
+ return {photo:imgUrl.startsWith('https://')?imgUrl:'',miles:Number.isFinite(+car.mileageFromOdometer?.value)?+car.mileageFromOdometer.value:null,condition:rawCondition.endsWith('newcondition')?'new':rawCondition.endsWith('usedcondition')?'used':'',carVin:id(car),carMake:clean(car.brand?.name||car.brand||car.manufacturer?.name),carModel:clean(car.model?.name||car.model),carYear:clean(car.vehicleModelDate||car.modelDate||car.productionDate||car.name).match(/\b(?:19|20)\d\d\b/)?.[0],carPrice:listedPrice(html,vin||id(car))||((!offer.priceCurrency||offer.priceCurrency==='USD')&&/^\d{3,8}(\.\d{1,2})?$/.test(price)?price:''),storeName:clean(dealer.name),salesAddress:emails.find(e=>/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(e)),salesPhone:clean(dealer.telephone||html.match(/href\s*=\s*["']tel:([+0-9(). -]+)/i)?.[1]).slice(0,30)}
 }
 function matchMarket(rows,vin,url){
- const host=value=>{try{return new URL(/^https?:\/\//i.test(value)?value:'https://'+value).hostname.replace(/^www\./,'')}catch{return ''}};
- const clean=x=>typeof x==='string'&& !/[<>\x00-\x1f]/.test(x)?x.trim().slice(0,110):'';
- const found=rows.filter(x=>x?.vin?.toUpperCase()===vin&&host(x.dealer?.website||x.mc_dealership?.website||x.vdp_url)===host(url.href));
- if(!found.length||new Set(found.map(x=>x.dealer?.id||x.dealer?.name)).size>1)return null;
- const x=found[0],dealer=x.dealer||x.mc_dealership||{},b=x.build||{};
- const prices=new Set(found.map(y=>Number(y.price)).filter(n=>n>=1000&&n<1e8&&Number.isInteger(n*100)));
- const email=clean(dealer.seller_email);
- return {carVin:vin,carYear:/^(19|20)\d\d$/.test(b.year)?String(b.year):'',carMake:clean(b.make),carModel:[clean(b.model),clean(b.trim)].filter(Boolean).join(' '),storeName:clean(dealer.name),salesPhone:clean(dealer.phone),salesAddress:/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)?email:'',carPrice:prices.size===1?String([...prices][0]):''};
+ const found=rows.map(canonical).filter(x=>x&&x.carVin===vin&&host(x.url)===host(url.href));
+ if(!found.length||new Set(found.map(x=>x.storeName)).size>1)return null;
+ return found[0];
 }
 async function market(req,url,vin,signal,search){
  const key=process.env.MARKETCHECK_API_KEY;
- if(!key||!process.env.DATABASE_URL||(!search&&(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!url.href.toUpperCase().includes(vin))))return null;
+ if(!key||!process.env.DATABASE_URL||(!search&&(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))))return null;
  try{
  if(process.env.DATABASE_URL){
  const sql=require('@neondatabase/serverless').neon(process.env.DATABASE_URL);
@@ -73,26 +70,30 @@ async function market(req,url,vin,signal,search){
  if(budget.calls%25===1)await sql`delete from moe_market_usage where expires<now()`;
  }
  const endpoint=new URL('https://api.marketcheck.com/v2/search/car/active');
- endpoint.search=new URLSearchParams({api_key:key,...(search||{vin,nodedup:'true',rows:'10'})});
+ endpoint.search=new URLSearchParams({api_key:key,append_api_key:'false',...(search||{vin,nodedup:'true',rows:'10'})});
  const response=await fetch(endpoint,{signal,redirect:'error',headers:{accept:'application/json'}});
  if(!response.ok){console.warn('Inventory status',response.status);return null}
  const payload=await response.json();
  if(search?.facets){
  const name=search.facets.split('|')[0];
- return (payload.facets?.[name]||[]).filter(x=>x.count>0&&x.item).map(x=>String(x.item)).filter(validOption).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ const unique=new Map();for(const x of payload.facets?.[name]||[]){const v=String(x.item||'');if(x.count>0&&v&&validOption(v)){const k=v.toLowerCase().replace(/[^a-z0-9]/g,'');if(!unique.has(k)||v===v.toUpperCase())unique.set(k,v)}}return [...unique.values()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
  }
  const rows=payload.listings||[];
  if(!search)return matchMarket(rows,vin,url);
- return rows.flatMap(x=>{
- try{
- const u=new URL(x.vdp_url);safe(u);
- if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(x.vin)||u.href.includes(key))return [];
- const item=matchMarket([x],x.vin,u);
- if(!item||!item.storeName||!item.carModel)return [];
- const photo=x.media?.photo_links?.find(v=>typeof v==='string'&&v.startsWith('https://')&&!v.includes(key)&&!v.includes('api_key='));
- return [{...item,paint:String(x.exterior_color||x.base_ext_color||'').slice(0,72),cabin:String(x.interior_color||x.base_int_color||x.base_interior_color||'').slice(0,72),photo,distance:Number.isFinite(x.dist)?Math.round(x.dist):null,url:u.href,city:String(x.dealer?.city||'').slice(0,60),miles:Number.isFinite(x.miles)?x.miles:null}];
- }catch{return []}
- })
+ const items=[],seen=new Set();
+ const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const within=(v,range)=>{if(!range)return true;const [lo,hi]=range.split('-').map(Number);return v!=null&&Number(v)>=lo&&Number(v)<=hi};
+ for(const x of rows){
+ const item=canonical(x);if(!item||item.url.includes(key)||item.photo.includes(key))continue;
+ const wanted=search.is_certified?'certified':search.car_type||'any';
+ if(wanted!=='any'&&item.condition!==wanted)continue;
+ if(search.make&&norm(search.make)!==norm(item.carMake)||search.model&&norm(search.model)!==norm(item.modelBase)||search.trim&&norm(search.trim)!==norm(item.trim)||search.year&&Number(search.year)!==Number(item.carYear))continue;
+ if(!within(item.carPrice,search.price_range)||!within(item.miles,search.miles_range)||!within(item.carYear,search.year_range))continue;
+ if(search.body_type&&item.bodyType&&!search.body_type.split(',').some(v=>norm(v)===norm(item.bodyType)))continue;
+ const id=item.carVin+'-'+host(item.url);if(seen.has(id))continue;seen.add(id);items.push(item);
+ }
+ return {items,hasMore:Number.isFinite(+payload.num_found)?+payload.num_found>+(search.start||0)+rows.length:rows.length>=+(search.rows||12)};
+
  }catch{console.warn('Inventory lookup unavailable');return null}
 }
 function validOption(x){return typeof x==='string'&&x.length<=95&&!/[<>,|\x00-\x1f]/.test(x)}
@@ -147,11 +148,11 @@ module.exports=async(req,res)=>{
  const {make='',model='',trim='',year='',zip,car_type,radius,facet,price='',sort='',page=0}=req.body.search;
  const invalid=()=>res.status(400).json({error:'Check your search filters.'});
  if(![make,model,trim].every(validOption)||!['new','used','certified','any'].includes(car_type)||year&&!/^(19|20)\d\d$/.test(year)||model&&!make||trim&&!model)return invalid();
- const params=car_type==='any'?{}:{car_type};
+ const params=car_type==='any'?{}:car_type==='certified'?{car_type:'used',is_certified:'1'}:car_type==='used'?{car_type:'used',exclude_certified:'true'}:{car_type:'new'};
  for(const [k,v] of Object.entries({year,make,model,trim}))if(v)params[k]=v;
  if(facet){
  if(!['make','model','trim','high_value_features','options_packages'].includes(facet)||facet==='model'&&!make||facet==='trim'&&!model)return invalid();
- params.facets=facet+'|0|100|1';params.rows='0';
+ if(car_type==='new'&&!year)params.year_range=(new Date().getFullYear()-1)+'-'+(new Date().getFullYear()+1);params.facets=facet+'|0|100|1';params.rows='0';
  }else{
  if(!/^\d{5}$/.test(zip)||!['10','20','25','30','40','50','75','100','150','200','250','500','1000','all'].includes(radius)||!Number.isInteger(page)||page<0||page>7||price&&!/^\d{4,6}$/.test(price)||!['','price','dist','miles'].includes(sort))return invalid();
  Object.assign(params,{zip,radius,rows:'12',start:String(page*12)});
@@ -182,32 +183,21 @@ module.exports=async(req,res)=>{
  if(sort)Object.assign(params,{sort_by:sort,sort_order:'asc'});
  }
  const items=await market(req,null,null,AbortSignal.timeout(7500),params);
- return items?res.json({items}):res.status(503).json({error:'Inventory unavailable. Try a listing link instead.'})
+ return items?res.json(Array.isArray(items)?{items}:items):res.status(503).json({error:'Inventory unavailable. Try a listing link instead.'})
  }
  const u=new URL(req.body.url);if(u.href.length>2600||u.pathname==='/'&&!u.search)throw Error();
  const signal=AbortSignal.timeout(7500);
  safe(u);
- const contacts=directory(u).catch(()=>[]);
- const inventory=market(req,u,String(req.body.vin||"").toUpperCase(),signal);
- let html=await read(u,signal).catch(()=>''),data=parse(html,req.body.vin);
- if(!data.carPrice && u.hostname==='www.landroverwillowgrove.com' && /^\/inventory\/2027-land-rover-discovery-s-all-wheel-drive-suv-[a-hj-npr-z0-9]{17}\/?$/i.test(u.pathname)){
- const alternate=new URL(u.pathname.replace('all-wheel-drive','3-0l-6-cylinder-awd'),u);
- const other=await read(alternate,signal).catch(()=>'');
- const match=parse(other,req.body.vin);
- if(match.carPrice){html=other;data=match}
+ const vin=String(req.body.vin||'').toUpperCase();
+ let result=await market(req,u,vin,signal);
+ if(!result){
+ const html=await read(u,signal).catch(()=>''),data=parse(html,vin||null);
+ data.salesAddress=String(data.salesAddress||'').toLowerCase();
+ if(!data.carVin||!vinYearMatches(data.carVin,data.carYear)||!data.carMake||!data.carModel||!data.storeName)return res.status(422).json({reason:'unverified'});
+ if(data.carVin!==vin)result=await market(req,u,data.carVin,signal);
+ if(!result){if(data.salesAddress&&host(data.salesAddress.split('@')[1])!==host(u.href))data.salesAddress='';result={...data,url:u.href,carPrice:data.carPrice?+data.carPrice:null,distance:null,daysListed:null,daysMarket:null};result.proof=proof(result)}
  }
- const result=await inventory;
- if(result){
- for(const [k,v] of Object.entries(result))if(v&&!data[k]){data[k]=v;if(k==='carPrice')data.priceSource='MarketCheck'}
- data.inventoryMatch=true;
- }
- data.people=await contacts;
- if(!html&&!result&&!data.people.length)return res.status(422).json({reason:'unavailable'});
- if(!data.salesAddress||!data.salesPhone){
- const link=Array.from(html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']{1,240})["']/gi),m=>m[1]).find(x=>/\/contact(?:-?us)?(?:\.html?|\.aspx)?\/?$/i.test(x));
- if(link)try{const page=new URL(link,u);if(page.origin===u.origin&&page.href!==u.href){const more=parse(await read(page,signal),null);for(let k of ['salesAddress','salesPhone','storeName'])if(!data[k])data[k]=more[k];data.contactPage=page.href}}catch{}
- }
- if(!data.salesAddress)data.salesAddress=data.people.find(p=>p.email)?.email||'';
- return res.status(200).json(data)
+ return res.json(result);
+
  }catch{return res.status(422).json({})}
 };

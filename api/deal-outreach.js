@@ -97,6 +97,8 @@ module.exports = async function(req, res) {
     }
   }
   body = body || {};
+  // The legacy direct lead sends the buyer's identity to the dealer. Only offline previews remain supported.
+  if (body.dryRun !== true) return res.status(410).json({ok:false,error:'Use the reviewed Moe negotiation flow.'});
 
   // --- Validation: never send without the essentials + consent. ---
   const missing = [];

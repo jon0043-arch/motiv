@@ -1,3 +1,4 @@
+const {matches:verifiedListing}=require('../lib/listing-record');
 const offers=require('../lib/offers');
 async function reserve(sql,id){
  const [row]=await sql`update moe_threads set reads=reads+1 where id=${id} and reads<3 returning reads`;
@@ -98,6 +99,7 @@ async function react(sql,thread,msg,body,id,oidc){
  }
 }
 async function start(sql,t,b,owner,res,fail){
+ if(!t.route_verified)return fail(400,'Review a verified listing before starting Moe');
  const {method,term,down,monthly,zip,trade,miles='',maxOtd='',person=''}=b.plan||{};
  const p={analyze:b.plan?.analyze===true,group:/^[a-f0-9-]{36}$/.test(b.plan?.group||'')?b.plan.group:null,method,term,down,monthly,zip,trade:trade===true,miles,maxOtd,person,follow:b.plan?.follow===true};
  if(typeof person!=='string'||!/^[\p{L}.'’ -]{0,64}$/u.test(person)||typeof maxOtd!=='string'||!/^(?:\d{1,8}(?:\.\d{1,2})?)?$/.test(maxOtd)||!['','7500','10000','12000','15000','18000','20000'].includes(miles))return fail(400,'Check the buyer preferences');
@@ -178,7 +180,7 @@ module.exports=async(req,res)=>{
  sql`create table if not exists moe_codes(email text primary key,h text,expires timestamptz)`,
  sql`create table if not exists moe_sessions(h text primary key,email text,expires timestamptz)`,
  sql`create table if not exists moe_threads(id text primary key,owner text,listing text,vehicle text,dealer text,recipient text,vin text,created timestamptz default now(),unique(owner,vin,recipient))`,
- sql`alter table moe_threads add column if not exists plan jsonb, add column if not exists run_state text default 'ready', add column if not exists started timestamptz, add column if not exists sent_count int default 0, add column if not exists last_action text`,
+ sql`alter table moe_threads add column if not exists plan jsonb, add column if not exists run_state text default 'ready', add column if not exists started timestamptz, add column if not exists sent_count int default 0, add column if not exists last_action text, add column if not exists route_verified boolean default false, add column if not exists listing_snapshot jsonb`,
  sql`alter table moe_threads add column if not exists quote jsonb, add column if not exists reads integer default 0`,
  sql`alter table moe_threads add column if not exists quote_history jsonb not null default '[]'::jsonb, add column if not exists decision jsonb`,
  sql`create table if not exists moe_messages(id text primary key,thread text references moe_threads(id),sender text,body text,created timestamptz default now())`
@@ -243,8 +245,9 @@ module.exports=async(req,res)=>{
  }
  if(action==='save'){
  const c=b.car||{};
+ if(!verifiedListing(c,c.listingRecord))return fail(400,'Review a verified listing before saving');
  if(!/^https?:\/\//.test(c.url)||!/^([A-HJ-NPR-Z0-9]){17}$/.test(c.vin)||![c.name,c.dealer?.name,c.url,c.salesEmail||''].every(x=>typeof x==='string'&&x.length<2700&&!/[\r\n<>]/.test(x)))return fail(400,'Check listing details');
- await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin}) on conflict(owner,vin,recipient) do update set listing=excluded.listing,vehicle=excluded.vehicle,dealer=excluded.dealer where moe_threads.run_state='ready'`
+ await sql`insert into moe_threads(id,owner,listing,vehicle,dealer,recipient,vin,route_verified,listing_snapshot) values(${token()},${owner},${c.url},${c.name.slice(0,160)},${c.dealer.name.slice(0,120)},${(c.salesEmail||'').toLowerCase()},${c.vin},true,${JSON.stringify(c.listingRecord)}::jsonb) on conflict(owner,vin,recipient) do update set listing=excluded.listing,vehicle=excluded.vehicle,dealer=excluded.dealer,route_verified=true,listing_snapshot=excluded.listing_snapshot where moe_threads.run_state='ready'`
  }
  if(action==='campaign'){
  const [anchor]=await sql`select id,plan->>'group' as batch from moe_threads where owner=${owner} and id=${b.id}`;
@@ -293,13 +296,7 @@ module.exports=async(req,res)=>{
  await sql`update moe_threads set run_state='stopped' where id=${t.id} and run_state in ('active','sending')`;return res.json({ok:true})
  }
  if(action==='start')return await start(sql,t,b,owner,res,fail);
- if(action==='send'){
- if(t.run_state!=='ready')return fail(409,'Managed deal');
- if(!enabled||b.confirm!==true||!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(t.recipient)||typeof b.text!=='string'||!b.text.trim()||b.text.length>2500)return fail(400,'Sending unavailable');
- if(!await limit(sql,'send'+owner,10))return fail(429,'Message limit reached');
- const messageId=await mail(t.recipient,'Vehicle inquiry · '+t.vin,b.text,'deal-'+t.id+'@'+domain,hash(t.id+':'+b.text));
- await sql`insert into moe_messages(id,thread,sender,body) values(${messageId},${t.id},'You',${b.text}) on conflict do nothing`
- }
+ if(action==='send')return fail(410,'Use the reviewed Moe negotiation flow');
  const messages=await sql`select sender,body,created from moe_messages where thread=${t.id} order by created desc limit 50`;
  return res.json({signedIn:true,quote:t.quote,reads:t.reads,messages:messages.reverse(),enabled,state:t.run_state==='active'&&Date.now()-new Date(t.started).getTime()>604800000?'expired':t.run_state,count:t.sent_count,plan:t.plan})
  }
