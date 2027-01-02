@@ -14481,7 +14481,90 @@ function upload(t,d){
  }catch(e){note.textContent=e.message||'Unable to read file.'}finally{go.disabled=false}}
 }
 
-async function inbox(car){
+
+function buyerDashboard(d,prefs,editProfile,profileSaved=false){
+ box.replaceChildren();
+ const root=node(box,'div');root.className='buyerDashboard';
+ const initials=(prefs?.name||d.email||'M').trim().charAt(0).toUpperCase()||'M';
+ const firstName=prefs?.name?.trim().split(/\s+/)[0];
+ function elem(parent,tag,cls,txt=''){const el=node(parent,tag,txt);el.className=cls;return el}
+ const glyphs={
+  edit:'<path d="m14 5 5 5M4 20l4-1 12-12a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>',
+  wallet:'<path d="M3 7V6a2 2 0 0 1 2-2l13-2v4M3 7h17a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2V7Z"/><path d="M22 12h-6a2.5 2.5 0 0 0 0 5h6"/>',
+  coins:'<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 1.7 2.7 3 6 3M3 10v4c0 1.7 2.7 3 6 3M3 14v4c0 1.7 2.7 3 6 3"/><ellipse cx="16" cy="12" rx="5" ry="2.5"/><path d="M11 12v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4m-10 4v4c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4"/>',
+  car:'<path d="m3.5 10 2-5h13l2 5m-17 0h17l1.5 3v5h-3v-2H5v2H2v-5l1.5-3Z"/><path d="M5 13h3m8 0h3"/>',
+  compare:'<path d="M4 7h16m-5-5 5 5-5 5M20 17H4m5-5-5 5 5 5"/>',
+  folder:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>',
+  chevron:'<path d="m9 5 7 7-7 7"/>',
+  signout:'<path d="M10 4H4v16h6m4-13 5 5-5 5m5-5H9"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18m-11 0v3h4v-3"/>'
+ };
+ function icon(parent,name){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');svg.innerHTML=glyphs[name];parent.append(svg);return svg
+ }
+ function action(parent,cls,label,fn,ico,end=false){
+  const b=button('',fn);b.className=cls;
+  if(ico)icon(elem(b,'span','dashActionIcon'),ico);
+  elem(b,'span','dashActionText',label);
+  if(end)icon(elem(b,'span','dashChevron'),'chevron');
+  parent.append(b);return b
+ }
+ const heading=elem(root,'div','dashHeading');
+ const greet=elem(heading,'div','dashGreeting');
+ elem(greet,'h2','dashTitle',firstName?'Hey, '+firstName:'Welcome back');
+ elem(greet,'p','dashSubtitle','Your buyer dashboard.');
+ const avatar=action(heading,'dashAvatar',initials,editProfile);avatar.setAttribute('aria-label','Edit buyer profile');
+ const profile=elem(root,'section','dashProfile');
+ const head=elem(profile,'div','dashProfileHead');
+ elem(head,'span','dashInitial',initials);
+ elem(head,'h3','dashProfileTitle','Buyer profile');
+ const edit=action(head,'dashEdit','Edit',editProfile,'edit');edit.setAttribute('aria-label','Edit buyer profile');
+ if(prefs?.method)elem(profile,'span','dashMethod',prefs.method);
+ const metrics=elem(profile,'div','dashMetrics');
+ const fmt=v=>v!==''&&v!=null&&Number.isFinite(Number(v))?'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0}):null;
+ const noValue=prefs===null?'Unavailable':null;
+ const cash=prefs?.method==='Cash';
+ const budget=cash?'Vehicle budget':prefs?.monthly||!prefs?.budget?'Monthly budget':'Vehicle budget';
+ const budgetValue=cash?fmt(prefs?.budget):prefs?.monthly?fmt(prefs.monthly):fmt(prefs?.budget);
+ const rows=[
+  [budget,budgetValue||noValue||'Set budget','wallet'],
+  ['Down payment',cash?'Cash purchase':fmt(prefs?.down)||noValue||'Not set','coins'],
+  ['Trade-in',prefs?.trade||noValue||'Not added','car']
+ ];
+ for(const [label,value,ico] of rows){
+  const m=elem(metrics,'div','dashMetric');icon(m,ico);const v=elem(m,'div','dashMetricText');elem(v,'span','dashMetricLabel',label);elem(v,'strong','dashMetricValue',value);
+ }
+ if(profileSaved){const saved=elem(root,'p','dashSaved','Profile saved. New deals will use your preferences.');saved.setAttribute('role','status')}
+ const deals=elem(root,'section','dashDeals');
+ const dealsHead=elem(deals,'div','dashDealsHead');elem(dealsHead,'h3','dashSectionTitle','My deals');elem(dealsHead,'span','dashCount',String(d.threads.length));
+ if(!d.threads.length){
+  const empty=elem(deals,'div','dashEmpty');
+  const art=elem(empty,'div','dashEmptyArt');art.setAttribute('aria-hidden','true');
+  const car=elem(art,'div','dashArtCar');elem(car,'div','dashArtGlass');elem(car,'i','dashArtLight left');elem(car,'i','dashArtLight right');elem(car,'div','dashArtGrille');
+  const briefcase=elem(art,'div','dashArtCase');elem(briefcase,'div','dashArtHandle');elem(briefcase,'div','dashArtLatch');
+  elem(empty,'h4','dashEmptyTitle','Ready when you are.');
+  elem(empty,'p','dashEmptyText','Your saved deals and Moe negotiations will appear here.');
+ }else{
+  const list=elem(deals,'div','dashThreadList');
+  for(const t of d.threads){
+   const b=button('',()=>thread(t));b.className='dashThread';list.append(b);
+   icon(elem(b,'span','dashThreadIcon'),'car');
+   const info=elem(b,'span','dashThreadInfo');elem(info,'strong','dashVehicle',t.vehicle);elem(info,'span','dashDealer',t.dealer);
+   const meta=elem(b,'span','dashThreadMeta');const status=elem(meta,'span','dashState',t.state||'Saved');if(['active','sending'].includes(t.state))status.classList.add('isActive');if(t.state==='review needed')status.classList.add('needsReview');icon(meta,'chevron');
+  }
+ }
+ const newDeal=action(deals,'dashNew','+ New deal',()=>document.getElementById('fresh').click());
+ if(!d.enabled)elem(deals,'p','dashOffline','Automatic negotiation is offline. You can still save vehicles.');
+ const links=elem(deals,'div','dashLinks');
+ const comparison=action(links,'dashLink',d.threads.length?'Compare offers':'Sample comparison',d.threads.length?()=>compare(d.threads):sample,'compare',true);
+ if(d.threads.length)action(links,'dashLink dashSample','See a sample comparison',sample,'compare',true);
+ action(links,'dashLink','Browser drafts',window.dealHome,'folder',true);
+ const account=elem(root,'div','dashAccount');
+ const email=elem(account,'div','dashEmail');elem(email,'span','dashAccountLabel','Signed in as');elem(email,'strong','dashEmailValue',d.email);
+ action(account,'dashSignout','Sign out',async()=>{await api('logout');clear();await inbox()},'signout');
+}
+
+async function inbox(car,profileSaved=false){
  window.dealHome();clear();const n=seq;add('h2','My Deals');
  button('+ New deal',()=>document.getElementById('fresh').click());
  button('See a sample comparison',sample);
@@ -14509,8 +14592,8 @@ async function inbox(car){
  if(window.savedForMoe().length)button('View drafts on this device',window.dealHome);
  return
  }
- button('Buyer profile · Budget, payment & trade-in',async()=>{
- const result=await api('profile');if(!result.signedIn)return inbox(car);
+ const editProfile=async()=>{
+ const result=await api('profile');if(n!==seq||box.hidden)return;if(!result.signedIn)return inbox(car);
  clear();button('← Back',()=>inbox(car));add('h2','Buyer profile');add('p',d.email);
  add('p','Set defaults for new deals. Your budget and monthly target stay private. Review each request before Moe contacts a dealer.');
  const prefs=result.profile,inputs={};
@@ -14563,9 +14646,16 @@ async function inbox(car){
  if(profile.method!=='Lease')profile.miles='';
  const saved=await api('updateProfile',{profile});if(!saved.signedIn)throw Error('Sign in again.');
  document.getElementById('localZip').value=profile.zip;
- await inbox(car);if(!box.hidden){const msg=add('p','Profile saved. New deals will use your preferences.');box.querySelector('h2')?.after(msg)}
+ await inbox(car,true);if(car&&!box.hidden){const msg=add('p','Profile saved. New deals will use your preferences.');box.querySelector('h2')?.after(msg)}
  },true)
- });
+ };
+ if(!car){
+ let prefs=null;
+ try{const result=await api('profile');if(n!==seq||box.hidden)return;if(!result.signedIn)return inbox();prefs=result.profile||{}}catch{}
+ if(n!==seq||box.hidden)return;
+ return buyerDashboard(d,prefs,editProfile,profileSaved);
+ }
+ button('Buyer profile · Budget, payment & trade-in',editProfile);
  if(d.threads.length)button('Compare offers →',()=>compare(d.threads),true);
  add('p',d.email);button('Sign out',async()=>{await api('logout');clear();await inbox()});
  if(!d.enabled)add('p','Automatic negotiation is offline. You can save this vehicle, but no emails will be sent.');
@@ -14659,4 +14749,95 @@ async function thread(t){
 mine.onclick=()=>inbox();
 window.openInbox=inbox;
 })();
-</script></body></html>
+</script>
+<style id="buyer-dashboard-styles">
+#intake #mylist:has(>.buyerDashboard){padding:0;border:0;background:none;box-shadow:none;max-width:1000px;margin:0 auto;text-align:left}
+#intake article:has(>#mylist:not([hidden])>.buyerDashboard)>header{margin-bottom:18px}
+#intake article:has(>#mylist:not([hidden])>.buyerDashboard)>small{font-size:11px;margin:18px auto 7px}
+#intake .buyerDashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;color:#102035;text-align:left;font-family:Inter,sans-serif;min-width:0}
+#intake .buyerDashboard *{min-width:0}
+#intake .buyerDashboard h2,#intake .buyerDashboard h3,#intake .buyerDashboard h4,#intake .buyerDashboard p{margin:0}
+#intake .buyerDashboard svg{width:20px;height:20px;display:block;flex:none}
+#intake #mylist .buyerDashboard button{font-family:Inter,sans-serif;line-height:1.25;font-weight:700;text-align:left;display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;overflow-wrap:normal;box-shadow:none}
+#intake #mylist .buyerDashboard button:focus-visible{outline:3px solid #63bdff;outline-offset:3px}
+#intake #mylist .buyerDashboard button:disabled{opacity:.6;cursor:wait}
+#intake .dashHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#intake .dashTitle{font-size:clamp(29px,7vw,40px);line-height:1.12;letter-spacing:-.05em;font-weight:780;overflow-wrap:anywhere}
+#intake .dashSubtitle{font-size:14px;color:#536a80;margin-top:5px!important}
+#intake #mylist .buyerDashboard .dashAvatar,#intake .dashInitial{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#e2f4ff,#add7f9);color:#122e45;font-size:20px;font-weight:800;border:1px solid #d5ecfd;box-shadow:0 3px 10px #223d5e0d}
+#intake .dashProfile{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 95% 5%,#0060b4 0,#11365a 30%,#0b2037 58%,#071d32 100%);border:1px solid #1f5a88;border-radius:23px;color:#fff;padding:20px 16px 17px;box-shadow:0 12px 30px #0e3b672a}
+#intake .dashProfile:before{content:"";position:absolute;z-index:-1;width:100%;height:120%;right:-34%;top:-65%;transform:rotate(-27deg);border-radius:50%;background:linear-gradient(155deg,#1683e500 45%,#0c9af8 76%,#0074e8 94%);box-shadow:0 12px 25px #0084ff45;pointer-events:none}
+#intake .dashProfileHead{display:flex;gap:12px;align-items:center;margin-bottom:23px}
+#intake .dashProfileTitle{font-size:19px;letter-spacing:-.03em;line-height:1.2;font-weight:750;flex:1}
+#intake .dashInitial{width:40px;height:40px;border:1px solid #c6eaff;font-size:19px}
+#intake #mylist .buyerDashboard .dashEdit{width:auto;flex:none;min-height:40px;color:#fff;font-size:14px;padding:5px 7px;gap:6px;border-radius:9px;background:#ffffff12}
+#intake .dashEdit svg{width:16px;height:16px}
+#intake .dashMethod{display:inline-block;margin:-6px 0 14px;background:#ffffff15;border:1px solid #ffffff28;border-radius:20px;padding:4px 9px;font-size:11px;color:#def0ff;font-weight:650}
+#intake .dashMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+#intake .dashMetric{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:0 12px;border-left:1px solid #ffffff36}
+#intake .dashMetric:first-child{border-left:0;padding-left:0}
+#intake .dashMetric:last-child{padding-right:0}
+#intake .dashMetric svg{width:19px;height:19px;color:#d8edff}
+#intake .dashMetricText{display:flex;flex-direction:column;gap:3px}
+#intake .dashMetricLabel{display:block;color:#bed7ef;font-size:10px;font-weight:550;line-height:1.25;white-space:normal}
+#intake .dashMetricValue{display:block;color:#fff;font-size:13px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+#intake .dashSaved{font-size:12px;color:#12634a!important;background:#e7f9f0;border:1px solid #c3e9d7;padding:9px 12px;border-radius:11px}
+#intake .dashDeals{background:#fff;border:1px solid #e3edf5;border-radius:23px;padding:18px 16px 16px;box-shadow:0 8px 30px #224f7510}
+#intake .dashDealsHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:13px;border-bottom:1px solid #e3edf4}
+#intake .dashSectionTitle{font-size:21px;letter-spacing:-.045em;font-weight:760}
+#intake .dashCount{border-radius:999px;background:#e3f4ff;color:#1460a6;padding:4px 11px;font-size:14px;font-weight:800;min-width:31px;text-align:center}
+#intake .dashEmpty{display:flex;flex-direction:column;align-items:center;padding:15px 0 13px;text-align:center;gap:6px}
+#intake .dashEmptyArt{position:relative;width:154px;height:83px;margin:1px auto 0}
+#intake .dashEmptyArt:after{content:"";position:absolute;width:134px;height:10px;left:8px;bottom:3px;z-index:0;background:#86c3ed65;border-radius:50%;filter:blur(6px)}
+#intake .dashArtCar{position:absolute;left:10px;top:27px;width:116px;height:45px;border-radius:23px 23px 14px 14px;background:linear-gradient(165deg,#dff3ff 5%,#9dcef0 51%,#7db9e5);box-shadow:inset 0 -4px 7px #5fa9e450,0 4px 12px #94c3df45;z-index:1}
+#intake .dashArtGlass{position:absolute;left:18px;right:18px;top:-21px;height:31px;border-radius:27px 27px 4px 4px;transform:perspective(75px) rotateX(17deg);background:linear-gradient(#b4d7f3,#73b0dd);border:2px solid #c7e5fb}
+#intake .dashArtLight{position:absolute;top:14px;width:22px;height:5px;border-radius:5px;background:#fff;box-shadow:0 0 7px #fff}
+#intake .dashArtLight.left{left:7px;transform:rotate(8deg)}#intake .dashArtLight.right{right:7px;transform:rotate(-8deg)}
+#intake .dashArtGrille{position:absolute;left:35px;right:35px;height:7px;bottom:8px;border-radius:6px;background:#5e9dd0}
+#intake .dashArtCase{position:absolute;right:4px;bottom:4px;width:63px;height:42px;z-index:2;border:1px solid #8dbce0;border-radius:9px;background:linear-gradient(160deg,#d9efff 0,#a6d5f6 49%,#81b9e5);box-shadow:0 4px 10px #347cba35,inset 0 -4px 7px #599cd233}
+#intake .dashArtCase:after{content:"";position:absolute;top:14px;left:0;right:0;border-top:1px solid #70b0e1}
+#intake .dashArtHandle{position:absolute;width:24px;height:13px;border:3px solid #82b5dc;left:18px;top:-10px;border-bottom:0;border-radius:7px 7px 0 0}
+#intake .dashArtLatch{position:absolute;width:11px;height:10px;background:#448ac4;top:10px;left:25px;border-radius:2px;z-index:1}
+#intake .dashEmptyTitle{font-size:19px;color:#112238;letter-spacing:-.035em}
+#intake .dashEmptyText{font-size:12px;color:#62788a;line-height:1.4;max-width:245px}
+#intake #mylist .buyerDashboard .dashNew{width:100%;min-height:48px;justify-content:center;background:linear-gradient(110deg,#057ef0,#0062ca);border-radius:15px;color:white;font-size:16px;box-shadow:0 5px 12px #0077e821;text-align:center;margin:5px 0 15px}
+#intake .dashLinks{display:grid;gap:8px}
+#intake #mylist .buyerDashboard .dashLink{min-height:52px;width:100%;border:1px solid #e0eaf2;border-radius:12px;padding:9px 11px;font-size:14px;gap:10px;background:#fbfdff;color:#152a40}
+#intake .dashActionIcon,#intake .dashThreadIcon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#edf5fc;color:#3976a6}
+#intake .dashEdit .dashActionIcon,#intake .dashSignout .dashActionIcon{width:auto;height:auto;background:none;color:inherit;border-radius:0}
+#intake .dashChevron{margin-left:auto;color:#446178;flex:none}
+#intake .dashChevron svg{width:17px;height:17px}
+#intake .dashThreadList{display:grid;gap:7px;margin:12px 0}
+#intake #mylist .buyerDashboard .dashThread{width:100%;padding:10px;border-radius:13px;border:1px solid #e1ebf4;background:#fbfdff;color:#132b43;gap:10px}
+#intake .dashThreadInfo{display:flex;flex-direction:column;flex:1;gap:4px}
+#intake .dashVehicle{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+#intake .dashDealer{font-size:11px;color:#657b8d;overflow-wrap:anywhere}
+#intake .dashThreadMeta{display:flex;align-items:center;gap:4px;flex:none}
+#intake .dashThreadMeta svg{width:13px}
+#intake .dashState{font-size:10px;text-transform:capitalize;background:#edf3f7;border-radius:8px;color:#4d6275;padding:5px 7px;max-width:95px}
+#intake .dashState.isActive{background:#e3f7ee;color:#0f7651}
+#intake .dashState.needsReview{background:#fff3d9;color:#865a12}
+#intake .dashOffline{font-size:12px;color:#765620;background:#fff6e5;border-radius:10px;padding:10px;margin:0 0 12px!important}
+#intake .dashAccount{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+#intake .dashEmail{display:flex;flex-direction:column;gap:3px}
+#intake .dashAccountLabel{font-size:10px;color:#71869a}
+#intake .dashEmailValue{font-size:12px;font-weight:650;color:#435d76;overflow-wrap:anywhere}
+#intake #mylist .buyerDashboard .dashSignout{flex:none;min-height:44px;width:auto;padding:5px;font-size:12px;color:#44647e;gap:5px}
+#intake .dashSignout svg{width:17px;height:17px}
+@media(min-width:500px){#intake .dashProfile{padding:24px}#intake .dashMetric{flex-direction:row;gap:9px}#intake .dashMetricLabel{font-size:12px}#intake .dashMetricValue{font-size:15px}}
+@media(min-width:900px){
+ #intake .buyerDashboard{grid-template-columns:minmax(0,.92fr) minmax(0,1.2fr);gap:18px 24px;align-items:start}
+ #intake .dashHeading{grid-column:1/-1}
+ #intake .dashProfile{grid-column:1;grid-row:2;padding:24px 20px}
+ #intake .dashDeals{grid-column:2;grid-row:2/span 3;padding:23px}
+ #intake .dashAccount{grid-column:1;grid-row:3}
+ #intake .dashSaved{grid-column:1;grid-row:4}
+ #intake .dashMetric{flex-direction:column;gap:9px}
+ #intake .dashTitle{font-size:39px}
+ #intake .dashProfileTitle{font-size:23px}
+ #intake .dashEmpty{padding:23px 0}
+ #intake .dashEmptyArt{transform:scale(1.08);margin:5px auto}
+}
+@media(max-width:360px){#intake .dashProfile{padding:17px 12px 15px}#intake .dashMetric{padding:0 8px}#intake .dashMetricLabel{font-size:9px}#intake .dashMetricValue{font-size:12px}#intake .dashProfileTitle{font-size:17px}}
+</style>
+</body></html>
